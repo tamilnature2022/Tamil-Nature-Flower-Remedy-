@@ -7524,6 +7524,7 @@ private fun appendStep114RankAgreementRobustness(
             appendStep173ShiftMagnitudeStatistics(result, step50CoreNumbers, step67CrossShellEdges)
             appendStep174ShiftMagnitudeDispersion(result, step50CoreNumbers, step67CrossShellEdges)
             appendStep175ShiftMagnitudeRobustSpread(result, step50CoreNumbers, step67CrossShellEdges)
+            appendStep176ShiftDistributionShape(result, step50CoreNumbers, step67CrossShellEdges)
 
     }
 
@@ -8636,6 +8637,43 @@ private fun appendStep114RankAgreementRobustness(
         result.append("Median absolute deviation (MAD): %.3f\n".format(mad175))
         result.append("Magnitude range: %.3f to %.3f\n".format(min175, max175))
         result.append("Robust spread measures are descriptive only, not validated or predictive.\n")
+    }
+
+    private fun appendStep176ShiftDistributionShape(
+        result: StringBuilder,
+        step50CoreNumbers: Map<String, Int>,
+        step67CrossShellEdges: List<Pair<String, String>>
+    ) {
+        result.append("\n--- Step 176: Shift Distribution Shape Analysis ---\n")
+        val shifts176 = step67CrossShellEdges.mapNotNull { (a, b) ->
+            val sa = step50CoreNumbers[a]
+            val sb = step50CoreNumbers[b]
+            if (sa != null && sb != null) (sb - sa).toDouble() else null
+        }
+        if (shifts176.size < 2) {
+            result.append("Shape analysis unavailable: insufficient valid observations (need at least 2).\n")
+            return
+        }
+        val mean176 = shifts176.average()
+        val centered176 = shifts176.map { it - mean176 }
+        val m2_176 = centered176.map { it * it }.average()
+        if (m2_176 == 0.0) {
+            result.append("Mean signed shift: %.3f\n".format(mean176))
+            result.append("Skewness: undefined (zero variance)\n")
+            result.append("Excess kurtosis: undefined (zero variance)\n")
+            result.append("Shape indicators are descriptive only.\n")
+            return
+        }
+        val m3_176 = centered176.map { it * it * it }.average()
+        val m4_176 = centered176.map { it * it * it * it }.average()
+        val skew176 = m3_176 / Math.pow(m2_176, 1.5)
+        val kurtosis176 = m4_176 / (m2_176 * m2_176) - 3.0
+        result.append("Valid observations: %d\n".format(shifts176.size))
+        result.append("Mean signed shift: %.3f\n".format(mean176))
+        result.append("Skewness: %.3f\n".format(skew176))
+        result.append("Excess kurtosis: %.3f\n".format(kurtosis176))
+        result.append("Positive/negative asymmetry indicator: %.3f\n".format(skew176))
+        result.append("Shape indicators are descriptive only; not validated or predictive.\n")
     }
 
 }
