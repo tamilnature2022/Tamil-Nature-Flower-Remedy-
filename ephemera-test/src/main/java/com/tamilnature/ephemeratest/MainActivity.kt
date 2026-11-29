@@ -7529,6 +7529,7 @@ private fun appendStep114RankAgreementRobustness(
             appendStep178ShiftKurtosisClassification(result, step50CoreNumbers, step67CrossShellEdges)
             appendStep179ShiftTailObservationRate(result, step50CoreNumbers, step67CrossShellEdges)
             appendStep180DirectionalTailRate(result, step50CoreNumbers, step67CrossShellEdges)
+            appendStep181DirectionalTailImbalance(result, step50CoreNumbers, step67CrossShellEdges)
 
     }
 
@@ -8830,6 +8831,57 @@ private fun appendStep114RankAgreementRobustness(
         result.append("Upper tail beyond +2 SD: %d (%.1f%%)\n".format(upper2, 100.0 * upper2 / shifts180.size))
         result.append("Lower tail beyond -2 SD: %d (%.1f%%)\n".format(lower2, 100.0 * lower2 / shifts180.size))
         result.append("Directional tail rates are descriptive only; they are not predictive or validated.\n")
+    }
+
+
+    private fun appendStep181DirectionalTailImbalance(
+        result: StringBuilder,
+        step50CoreNumbers: Map<Int, Int>,
+        step67CrossShellEdges: List<Pair<Int, Int>>
+    ) {
+        result.append("\n--- Step 181: Directional Tail Imbalance ---\n")
+        val shifts181 = step67CrossShellEdges.mapNotNull { (a, b) ->
+            val sa = step50CoreNumbers[a]
+            val sb = step50CoreNumbers[b]
+            if (sa != null && sb != null) (sb - sa).toDouble() else null
+        }
+        if (shifts181.size < 2) {
+            result.append("Analysis unavailable: insufficient valid observations.\n")
+            return
+        }
+        val mean181 = shifts181.average()
+        val sd181 = kotlin.math.sqrt(shifts181.map { (it - mean181) * (it - mean181) }.average())
+        result.append("Valid observations: %d\n".format(shifts181.size))
+        result.append("Mean signed shift: %.3f\n".format(mean181))
+        result.append("Standard deviation: %.3f\n".format(sd181))
+        if (sd181 == 0.0) {
+            result.append("Tail imbalance: 0.0 percentage points (constant values)\n")
+            result.append("Classification: Neutral\n")
+            return
+        }
+        val upper1 = shifts181.count { it > mean181 + sd181 }
+        val lower1 = shifts181.count { it < mean181 - sd181 }
+        val upper2 = shifts181.count { it > mean181 + 2.0 * sd181 }
+        val lower2 = shifts181.count { it < mean181 - 2.0 * sd181 }
+        val rateUpper1 = 100.0 * upper1 / shifts181.size
+        val rateLower1 = 100.0 * lower1 / shifts181.size
+        val rateUpper2 = 100.0 * upper2 / shifts181.size
+        val rateLower2 = 100.0 * lower2 / shifts181.size
+        val imbalance1 = rateUpper1 - rateLower1
+        val imbalance2 = rateUpper2 - rateLower2
+        result.append("Upper tail (+1 SD): %d (%.1f%%)\n".format(upper1, rateUpper1))
+        result.append("Lower tail (-1 SD): %d (%.1f%%)\n".format(lower1, rateLower1))
+        result.append("Imbalance at 1 SD (upper minus lower): %.1f percentage points\n".format(imbalance1))
+        result.append("Upper tail (+2 SD): %d (%.1f%%)\n".format(upper2, rateUpper2))
+        result.append("Lower tail (-2 SD): %d (%.1f%%)\n".format(lower2, rateLower2))
+        result.append("Imbalance at 2 SD (upper minus lower): %.1f percentage points\n".format(imbalance2))
+        val classification181 = when {
+            kotlin.math.abs(imbalance1) < 5.0 -> "Neutral (difference below 5 percentage points)"
+            imbalance1 > 0.0 -> "Upper-dominant (descriptive)"
+            else -> "Lower-dominant (descriptive)"
+        }
+        result.append("1 SD imbalance classification: %s\n".format(classification181))
+        result.append("Tail imbalance is a descriptive comparison only; it is not predictive or validated.\n")
     }
 
 
