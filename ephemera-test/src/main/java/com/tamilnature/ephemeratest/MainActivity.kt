@@ -7507,6 +7507,7 @@ private fun appendStep114RankAgreementRobustness(
             appendStep156GapIntervalCumulativeShares(result, step50CoreNumbers, step67CrossShellEdges)
             appendStep157GapIntervalThresholdMilestones(result, step50CoreNumbers, step67CrossShellEdges)
             appendStep158GapIntervalPercentileAnchors(result, step50CoreNumbers, step67CrossShellEdges)
+            appendStep159GapIntervalPercentileSpread(result, step50CoreNumbers, step67CrossShellEdges)
 
     }
 
@@ -7901,5 +7902,39 @@ private fun appendStep114RankAgreementRobustness(
         }
         result.append("Percentile anchors summarize the sorted observed gap values; descriptive only.\n")
     }
+
+    private fun appendStep159GapIntervalPercentileSpread(
+        result: StringBuilder,
+        step50CoreNumbers: Map<String, Int>,
+        step67CrossShellEdges: List<Pair<String, String>>
+    ) {
+        result.append("\n--- Step 159: Gap Interval Percentile Spread ---\n")
+        val gaps159 = step67CrossShellEdges.mapNotNull { (a, b) ->
+            val sa = step50CoreNumbers[a]
+            val sb = step50CoreNumbers[b]
+            if (sa != null && sb != null) kotlin.math.abs(sa - sb) else null
+        }.sorted()
+        if (gaps159.isEmpty()) {
+            result.append("Percentile spread unavailable: no valid observations.\n")
+            return
+        }
+        fun percentile159(p: Int): Int {
+            val index = (((p / 100.0) * gaps159.size).toInt() - 1).coerceIn(0, gaps159.lastIndex)
+            return gaps159[index]
+        }
+        val p10_159 = percentile159(10)
+        val p25_159 = percentile159(25)
+        val p50_159 = percentile159(50)
+        val p75_159 = percentile159(75)
+        val p90_159 = percentile159(90)
+        val p95_159 = percentile159(95)
+        result.append("Valid observations: %d\n".format(gaps159.size))
+        result.append("P90-P10 spread: %d\n".format(p90_159 - p10_159))
+        result.append("P75-P25 interquartile spread: %d\n".format(p75_159 - p25_159))
+        result.append("P95-P50 upper spread: %d\n".format(p95_159 - p50_159))
+        result.append("P50-P10 lower spread: %d\n".format(p50_159 - p10_159))
+        result.append("Percentile spread indicators describe dispersion in observed gap values; descriptive only.\n")
+    }
+
 
 }
