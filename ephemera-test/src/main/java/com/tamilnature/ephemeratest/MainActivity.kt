@@ -7521,6 +7521,7 @@ private fun appendStep114RankAgreementRobustness(
             appendStep170SymmetryShiftBandDistribution(result, step50CoreNumbers, step67CrossShellEdges)
             appendStep171SymmetryShiftDirectionSummary(result, step50CoreNumbers, step67CrossShellEdges)
             appendStep172SignedShiftMagnitudeDistribution(result, step50CoreNumbers, step67CrossShellEdges)
+            appendStep173ShiftMagnitudeStatistics(result, step50CoreNumbers, step67CrossShellEdges)
 
     }
 
@@ -8531,5 +8532,36 @@ private fun appendStep114RankAgreementRobustness(
         result.append("Signed magnitude bands are descriptive, not predictive or validated.\n")
     }
 
+
+
+
+    private fun appendStep173ShiftMagnitudeStatistics(
+        result: StringBuilder,
+        step50CoreNumbers: Map<String, Int>,
+        step67CrossShellEdges: List<Pair<String, String>>
+    ) {
+        result.append("\n--- Step 173: Shift Magnitude Statistics ---\n")
+        val shifts173 = step67CrossShellEdges.mapNotNull { (a, b) ->
+            val sa = step50CoreNumbers[a]
+            val sb = step50CoreNumbers[b]
+            if (sa != null && sb != null) sb - sa else null
+        }
+        if (shifts173.isEmpty()) {
+            result.append("Shift magnitude statistics unavailable: no valid observations.\n")
+            return
+        }
+        val magnitudes173 = shifts173.map { kotlin.math.abs(it) }.sorted()
+        val mean173 = magnitudes173.average()
+        val median173 = if (magnitudes173.size % 2 == 1) magnitudes173[magnitudes173.size / 2].toDouble() else
+            (magnitudes173[magnitudes173.size / 2 - 1] + magnitudes173[magnitudes173.size / 2]) / 2.0
+        val max173 = magnitudes173.last()
+        val zero173 = magnitudes173.count { it == 0 }
+        result.append("Valid observations: %d\n".format(magnitudes173.size))
+        result.append("Mean absolute shift: %.3f\n".format(mean173))
+        result.append("Median absolute shift: %.3f\n".format(median173))
+        result.append("Maximum absolute shift: %d\n".format(max173))
+        result.append("Zero magnitude: %d (%.1f%%)\n".format(zero173, zero173 * 100.0 / magnitudes173.size))
+        result.append("Absolute-shift statistics are descriptive only, not validated or predictive.\n")
+    }
 
 }
