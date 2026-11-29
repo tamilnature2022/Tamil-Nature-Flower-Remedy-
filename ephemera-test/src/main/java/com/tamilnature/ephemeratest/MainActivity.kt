@@ -7535,7 +7535,50 @@ private fun appendStep114RankAgreementRobustness(
             appendStep184OutlierSensitivity(result, step50CoreNumbers, step67CrossShellEdges)
             appendStep185LeaveOneOutStability(result, step50CoreNumbers, step67CrossShellEdges)
             appendStep186MeanUncertaintySummary(result, step50CoreNumbers, step67CrossShellEdges)
+            appendStep187BootstrapMeanInterval(result, step50CoreNumbers, step67CrossShellEdges)
+            appendStep188BootstrapMedianInterval(result, step50CoreNumbers, step67CrossShellEdges)
+            appendStep189BootstrapMedianAbsoluteDeviation(result, step50CoreNumbers, step67CrossShellEdges)
+            appendStep190BootstrapIqrInterval(result, step50CoreNumbers, step67CrossShellEdges)
+            appendStep191BootstrapTrimmedMeanInterval(result, step50CoreNumbers, step67CrossShellEdges)
+            appendStep192BootstrapWinsorizedMeanInterval(result, step50CoreNumbers, step67CrossShellEdges)
+            appendStep193BootstrapShiftVariance(result, step50CoreNumbers, step67CrossShellEdges)
+            appendStep194BootstrapShiftSdInterval(result, step50CoreNumbers, step67CrossShellEdges)
+            appendStep195BootstrapShiftSkewnessInterval(result, step50CoreNumbers, step67CrossShellEdges)
 
+    }
+
+
+    private fun appendStep187BootstrapMeanInterval(
+        result: StringBuilder,
+        step50CoreNumbers: Map<String, Int>,
+        step67CrossShellEdges: List<Pair<String, String>>
+    ) {
+        result.append("\n--- Step 187: Bootstrap Mean Shift Interval ---\n")
+        val shifts187 = step67CrossShellEdges.mapNotNull { (a, b) ->
+            val sa = step50CoreNumbers[a]
+            val sb = step50CoreNumbers[b]
+            if (sa != null && sb != null) (sb - sa).toDouble() else null
+        }
+        if (shifts187.size < 3) {
+            result.append("Insufficient observations for bootstrap summary (need at least 3).\n")
+            return
+        }
+        val reps187 = 2000
+        val random187 = kotlin.random.Random(187)
+        val bootMeans187 = (0 until reps187).map {
+            var total187 = 0.0
+            repeat(shifts187.size) { total187 += shifts187[random187.nextInt(shifts187.size)] }
+            total187 / shifts187.size
+        }.sorted()
+        val lowerIndex187 = (0.025 * (reps187 - 1)).toInt().coerceIn(0, reps187 - 1)
+        val upperIndex187 = (0.975 * (reps187 - 1)).toInt().coerceIn(0, reps187 - 1)
+        val lower187 = bootMeans187[lowerIndex187]
+        val upper187 = bootMeans187[upperIndex187]
+        result.append("Observations: %d\n".format(shifts187.size))
+        result.append("Original mean shift: %.3f\n".format(shifts187.average()))
+        result.append("Bootstrap resamples: %d\n".format(reps187))
+        result.append("Approximate bootstrap 95%% interval: %.3f to %.3f\n".format(lower187, upper187))
+        result.append("Bootstrap interval is descriptive; resampling assumptions and dependence between observations may affect interpretation.\n")
     }
 
     private fun appendStep148GapIntervalCoverage(
@@ -9093,5 +9136,369 @@ private fun appendStep114RankAgreementRobustness(
         result.append("This interval is descriptive and relies on assumptions; it is not proof of significance or predictive validity.\n")
     }
 
+
+
+
+    private fun appendStep188BootstrapMedianInterval(
+        result: StringBuilder,
+        step50CoreNumbers: Map<String, Int>,
+        step67CrossShellEdges: List<Pair<String, String>>
+    ) {
+        result.append("\n--- Step 188: Bootstrap Median Shift Interval ---\n")
+        val shifts188 = step67CrossShellEdges.mapNotNull { (a, b) ->
+            val sa = step50CoreNumbers[a]
+            val sb = step50CoreNumbers[b]
+            if (sa != null && sb != null) (sb - sa).toDouble() else null
+        }
+        if (shifts188.size < 3) {
+            result.append("Insufficient observations for bootstrap median summary (need at least 3).\n")
+            return
+        }
+        fun median188(values: List<Double>): Double {
+            val sorted = values.sorted()
+            val n = sorted.size
+            return if (n % 2 == 1) sorted[n / 2] else (sorted[n / 2 - 1] + sorted[n / 2]) / 2.0
+        }
+        val originalMedian188 = median188(shifts188)
+        val reps188 = 2000
+        val random188 = kotlin.random.Random(188)
+        val bootstrapMedians188 = (0 until reps188).map {
+            val sample188 = List(shifts188.size) { shifts188[random188.nextInt(shifts188.size)] }
+            median188(sample188)
+        }.sorted()
+        val lowerIndex188 = (0.025 * (reps188 - 1)).toInt().coerceIn(0, reps188 - 1)
+        val upperIndex188 = (0.975 * (reps188 - 1)).toInt().coerceIn(0, reps188 - 1)
+        val lower188 = bootstrapMedians188[lowerIndex188]
+        val upper188 = bootstrapMedians188[upperIndex188]
+        result.append("Observations: %d\n".format(shifts188.size))
+        result.append("Median shift: %.3f\n".format(originalMedian188))
+        result.append("Bootstrap resamples: %d\n".format(reps188))
+        result.append("Approximate 95%% bootstrap interval for median: %.3f to %.3f\n".format(lower188, upper188))
+        val note188 = when {
+            lower188 > 0.0 -> "Interval lies above zero (descriptive)"
+            upper188 < 0.0 -> "Interval lies below zero (descriptive)"
+            else -> "Interval includes zero (descriptive)"
+        }
+        result.append("Interval summary: %s\n".format(note188))
+        result.append("Bootstrap interval is descriptive and does not establish predictive or causal validity.\n")
+    }
+
+
+
+    private fun appendStep189BootstrapMedianAbsoluteDeviation(
+        result: StringBuilder,
+        step50CoreNumbers: Map<String, Int>,
+        step67CrossShellEdges: List<Pair<String, String>>
+    ) {
+        result.append("\n--- Step 189: Bootstrap Median Absolute Deviation Interval ---\n")
+        val shifts189 = step67CrossShellEdges.mapNotNull { edge ->
+            val a = step50CoreNumbers[edge.first]
+            val b = step50CoreNumbers[edge.second]
+            if (a != null && b != null) (b - a).toDouble() else null
+        }
+        if (shifts189.size < 3) {
+            result.append("Insufficient observations for bootstrap MAD summary (need at least 3).\n")
+            return
+        }
+        fun median189(values: List<Double>): Double {
+            val sorted = values.sorted()
+            val n = sorted.size
+            return if (n % 2 == 1) sorted[n / 2] else (sorted[n / 2 - 1] + sorted[n / 2]) / 2.0
+        }
+        fun mad189(values: List<Double>): Double {
+            val med = median189(values)
+            return median189(values.map { kotlin.math.abs(it - med) })
+        }
+        val originalMad189 = mad189(shifts189)
+        val reps189 = 2000
+        val random189 = kotlin.random.Random(189)
+        val bootstrapMads189 = (0 until reps189).map {
+            val sample = List(shifts189.size) { shifts189[random189.nextInt(shifts189.size)] }
+            mad189(sample)
+        }.sorted()
+        val lowerIndex189 = (0.025 * (reps189 - 1)).toInt().coerceIn(0, reps189 - 1)
+        val upperIndex189 = (0.975 * (reps189 - 1)).toInt().coerceIn(0, reps189 - 1)
+        val lower189 = bootstrapMads189[lowerIndex189]
+        val upper189 = bootstrapMads189[upperIndex189]
+        result.append("Observations: %d\n".format(shifts189.size))
+        result.append("Median absolute deviation (MAD): %.3f\n".format(originalMad189))
+        result.append("Bootstrap resamples: %d\n".format(reps189))
+        result.append("Approximate 95%% bootstrap interval for MAD: %.3f to %.3f\n".format(lower189, upper189))
+        result.append("MAD summarizes robust spread around the median; interval is descriptive, not predictive or causal.\n")
+    }
+
+
+
+    private fun appendStep190BootstrapIqrInterval(
+        result: StringBuilder,
+        step50CoreNumbers: Map<String, Int>,
+        step67CrossShellEdges: List<Pair<String, String>>
+    ) {
+        result.append("\n--- Step 190: Bootstrap IQR Interval ---\n")
+        val shifts190 = step67CrossShellEdges.mapNotNull { edge ->
+            val a = step50CoreNumbers[edge.first]
+            val b = step50CoreNumbers[edge.second]
+            if (a != null && b != null) (b - a).toDouble() else null
+        }
+        if (shifts190.size < 3) {
+            result.append("Insufficient observations for bootstrap IQR summary (need at least 3).\n")
+            return
+        }
+        fun quantile190(values: List<Double>, p: Double): Double {
+            val sorted = values.sorted()
+            if (sorted.isEmpty()) return Double.NaN
+            val position = p.coerceIn(0.0, 1.0) * (sorted.size - 1)
+            val lower = position.toInt()
+            val upper = kotlin.math.ceil(position).toInt()
+            val fraction = position - lower
+            return sorted[lower] * (1.0 - fraction) + sorted[upper] * fraction
+        }
+        fun iqr190(values: List<Double>): Double = quantile190(values, 0.75) - quantile190(values, 0.25)
+        val originalIqr190 = iqr190(shifts190)
+        val reps190 = 2000
+        val random190 = kotlin.random.Random(190)
+        val bootstrapIqr190 = (0 until reps190).map {
+            val sample = List(shifts190.size) { shifts190[random190.nextInt(shifts190.size)] }
+            iqr190(sample)
+        }.sorted()
+        val lowerIndex190 = (0.025 * (reps190 - 1)).toInt().coerceIn(0, reps190 - 1)
+        val upperIndex190 = (0.975 * (reps190 - 1)).toInt().coerceIn(0, reps190 - 1)
+        val lower190 = bootstrapIqr190[lowerIndex190]
+        val upper190 = bootstrapIqr190[upperIndex190]
+        result.append("Observations: %d\n".format(shifts190.size))
+        result.append("IQR (75th percentile - 25th percentile): %.3f\n".format(originalIqr190))
+        result.append("Bootstrap resamples: %d\n".format(reps190))
+        result.append("Approximate 95%% bootstrap interval for IQR: %.3f to %.3f\n".format(lower190, upper190))
+        result.append("IQR describes distribution spread; the bootstrap interval is descriptive and does not establish predictive or causal validity.\n")
+    }
+
+
+
+    private fun appendStep191BootstrapTrimmedMeanInterval(
+        result: StringBuilder,
+        step50CoreNumbers: Map<String, Int>,
+        step67CrossShellEdges: List<Pair<String, String>>
+    ) {
+        result.append("\n--- Step 191: Bootstrap Trimmed Mean Interval ---\n")
+        val shifts191 = step67CrossShellEdges.mapNotNull { edge ->
+            val a = step50CoreNumbers[edge.first]
+            val b = step50CoreNumbers[edge.second]
+            if (a != null && b != null) (b - a).toDouble() else null
+        }
+        if (shifts191.size < 5) {
+            result.append("Insufficient observations for bootstrap trimmed-mean summary (need at least 5).\n")
+            return
+        }
+        fun trimmedMean191(values: List<Double>): Double {
+            val sorted = values.sorted()
+            val trimCount = (sorted.size * 0.10).toInt()
+            val kept = sorted.subList(trimCount, sorted.size - trimCount)
+            return if (kept.isEmpty()) sorted.average() else kept.average()
+        }
+        val original191 = trimmedMean191(shifts191)
+        val reps191 = 2000
+        val random191 = kotlin.random.Random(191)
+        val bootstrap191 = (0 until reps191).map {
+            val sample = List(shifts191.size) { shifts191[random191.nextInt(shifts191.size)] }
+            trimmedMean191(sample)
+        }.sorted()
+        val lowerIndex191 = (0.025 * (reps191 - 1)).toInt().coerceIn(0, reps191 - 1)
+        val upperIndex191 = (0.975 * (reps191 - 1)).toInt().coerceIn(0, reps191 - 1)
+        val lower191 = bootstrap191[lowerIndex191]
+        val upper191 = bootstrap191[upperIndex191]
+        result.append("Observations: %d\n".format(shifts191.size))
+        result.append("10% trimmed mean shift: %.3f\n".format(original191))
+        result.append("Bootstrap resamples: %d\n".format(reps191))
+        result.append("Approximate 95%% bootstrap interval: %.3f to %.3f\n".format(lower191, upper191))
+        val summary191 = when {
+            lower191 > 0.0 -> "Interval lies above zero (descriptive)"
+            upper191 < 0.0 -> "Interval lies below zero (descriptive)"
+            else -> "Interval includes zero (descriptive)"
+        }
+        result.append("Interval summary: %s\n".format(summary191))
+        result.append("Trimmed mean reduces sensitivity to extremes; interval is descriptive and does not establish predictive or causal validity.\n")
+    }
+
+
+    private fun appendStep192BootstrapWinsorizedMeanInterval(
+        result: StringBuilder,
+        step50CoreNumbers: Map<String, Int>,
+        step67CrossShellEdges: List<Pair<String, String>>
+    ) {
+        result.append("\n--- Step 192: Bootstrap Winsorized Mean Interval ---\n")
+        val shifts192 = step67CrossShellEdges.mapNotNull { edge ->
+            val a = step50CoreNumbers[edge.first]
+            val b = step50CoreNumbers[edge.second]
+            if (a != null && b != null) (b - a).toDouble() else null
+        }
+        if (shifts192.size < 5) {
+            result.append("Insufficient observations for bootstrap winsorized-mean summary (need at least 5).\n")
+            return
+        }
+        val sorted192 = shifts192.sorted()
+        fun winsorizedMean192(values: List<Double>): Double {
+            if (values.isEmpty()) return Double.NaN
+            val sorted = values.sorted()
+            val trim = (sorted.size * 0.10).toInt().coerceAtMost((sorted.size - 1) / 2)
+            val lower = sorted[trim]
+            val upper = sorted[sorted.size - 1 - trim]
+            return values.map { it.coerceIn(lower, upper) }.average()
+        }
+        val observed192 = winsorizedMean192(shifts192)
+        val reps192 = 2000
+        val random192 = kotlin.random.Random(192)
+        val boot192 = (0 until reps192).map {
+            val sample = List(shifts192.size) { shifts192[random192.nextInt(shifts192.size)] }
+            winsorizedMean192(sample)
+        }.sorted()
+        val lo192 = boot192[(0.025 * (reps192 - 1)).toInt().coerceIn(0, reps192 - 1)]
+        val hi192 = boot192[(0.975 * (reps192 - 1)).toInt().coerceIn(0, reps192 - 1)]
+        result.append("Observations: %d\n".format(shifts192.size))
+        result.append("Winsorization: 10% tails, capped at empirical cut points\n")
+        result.append("Winsorized mean shift: %.3f\n".format(observed192))
+        result.append("Bootstrap resamples: %d\n".format(reps192))
+        result.append("Approximate 95%% bootstrap interval: %.3f to %.3f\n".format(lo192, hi192))
+        val interpretation192 = when {
+            lo192 > 0.0 -> "Interval lies above zero (descriptive)"
+            hi192 < 0.0 -> "Interval lies below zero (descriptive)"
+            else -> "Interval includes zero (descriptive)"
+        }
+        result.append("Interval summary: %s\n".format(interpretation192))
+        result.append("Winsorization caps extreme values; this interval is descriptive and does not establish predictive or causal validity.\n")
+    }
+
+
+    private fun appendStep193BootstrapShiftVariance(
+        result: StringBuilder,
+        step50CoreNumbers: Map<String, Int>,
+        step67CrossShellEdges: List<Pair<String, String>>
+    ) {
+        result.append("\n--- Step 193: Bootstrap Shift Variance Interval ---\n")
+        val shifts193 = step67CrossShellEdges.mapNotNull { edge ->
+            val a = step50CoreNumbers[edge.first]
+            val b = step50CoreNumbers[edge.second]
+            if (a != null && b != null) (b - a).toDouble() else null
+        }
+        if (shifts193.size < 5) {
+            result.append("Insufficient observations for bootstrap variance summary (need at least 5).\n")
+            return
+        }
+        fun variance193(values: List<Double>): Double {
+            if (values.size < 2) return Double.NaN
+            val mean = values.average()
+            return values.sumOf { (it - mean) * (it - mean) } / (values.size - 1)
+        }
+        val observed193 = variance193(shifts193)
+        val reps193 = 2000
+        val random193 = kotlin.random.Random(193)
+        val boot193 = (0 until reps193).map {
+            val sample = List(shifts193.size) { shifts193[random193.nextInt(shifts193.size)] }
+            variance193(sample)
+        }.filter { it.isFinite() }.sorted()
+        if (boot193.isEmpty()) {
+            result.append("Bootstrap variance estimates unavailable.\n")
+            return
+        }
+        val loIndex193 = (0.025 * (boot193.size - 1)).toInt().coerceIn(0, boot193.size - 1)
+        val hiIndex193 = (0.975 * (boot193.size - 1)).toInt().coerceIn(0, boot193.size - 1)
+        val lo193 = boot193[loIndex193]
+        val hi193 = boot193[hiIndex193]
+        result.append("Observations: %d\n".format(shifts193.size))
+        result.append("Sample shift variance: %.3f\n".format(observed193))
+        result.append("Bootstrap resamples: %d\n".format(reps193))
+        result.append("Approximate 95%% bootstrap interval for variance: %.3f to %.3f\n".format(lo193, hi193))
+        result.append("Variance interval summarizes descriptive dispersion uncertainty; it is not predictive or causal evidence.\n")
+    }
+
+
+    private fun appendStep194BootstrapShiftSdInterval(
+        result: StringBuilder,
+        step50CoreNumbers: Map<String, Int>,
+        step67CrossShellEdges: List<Pair<String, String>>
+    ) {
+        result.append("\n--- Step 194: Bootstrap Shift SD Interval ---\n")
+        val shifts194 = step67CrossShellEdges.mapNotNull { edge ->
+            val a = step50CoreNumbers[edge.first]
+            val b = step50CoreNumbers[edge.second]
+            if (a != null && b != null) (b - a).toDouble() else null
+        }
+        if (shifts194.size < 5) {
+            result.append("Insufficient observations for bootstrap SD summary (need at least 5).\n")
+            return
+        }
+        fun sd194(values: List<Double>): Double {
+            if (values.size < 2) return Double.NaN
+            val mean = values.average()
+            val variance = values.sumOf { (it - mean) * (it - mean) } / (values.size - 1)
+            return kotlin.math.sqrt(variance)
+        }
+        val observed194 = sd194(shifts194)
+        val reps194 = 2000
+        val random194 = kotlin.random.Random(194)
+        val boot194 = (0 until reps194).map {
+            val sample = List(shifts194.size) { shifts194[random194.nextInt(shifts194.size)] }
+            sd194(sample)
+        }.filter { it.isFinite() }.sorted()
+        if (boot194.isEmpty()) {
+            result.append("Bootstrap SD estimates unavailable.\n")
+            return
+        }
+        val loIndex194 = (0.025 * (boot194.size - 1)).toInt().coerceIn(0, boot194.size - 1)
+        val hiIndex194 = (0.975 * (boot194.size - 1)).toInt().coerceIn(0, boot194.size - 1)
+        val lo194 = boot194[loIndex194]
+        val hi194 = boot194[hiIndex194]
+        result.append("Observations: %d\n".format(shifts194.size))
+        result.append("Sample shift SD: %.3f\n".format(observed194))
+        result.append("Bootstrap resamples: %d\n".format(reps194))
+        result.append("Approximate 95%% bootstrap interval for SD: %.3f to %.3f\n".format(lo194, hi194))
+        result.append("SD interval summarizes descriptive spread uncertainty; it is not predictive or causal evidence.\n")
+    }
+
+
+
+    private fun appendStep195BootstrapShiftSkewnessInterval(
+        result: StringBuilder,
+        step50CoreNumbers: Map<String, Int>,
+        step67CrossShellEdges: List<Pair<String, String>>
+    ) {
+        result.append("\n--- Step 195: Bootstrap Shift Skewness Interval ---\n")
+        val shifts195 = step67CrossShellEdges.mapNotNull { edge ->
+            val a = step50CoreNumbers[edge.first]
+            val b = step50CoreNumbers[edge.second]
+            if (a != null && b != null) (b - a).toDouble() else null
+        }
+        if (shifts195.size < 5) {
+            result.append("Insufficient observations for bootstrap skewness summary (need at least 5).\n")
+            return
+        }
+        fun skewness195(values: List<Double>): Double {
+            if (values.size < 3) return Double.NaN
+            val mean = values.average()
+            val m2 = values.sumOf { (it - mean) * (it - mean) } / values.size
+            if (m2 <= 0.0) return Double.NaN
+            val m3 = values.sumOf { (it - mean) * (it - mean) * (it - mean) } / values.size
+            return m3 / (m2 * kotlin.math.sqrt(m2))
+        }
+        val observed195 = skewness195(shifts195)
+        val reps195 = 2000
+        val random195 = kotlin.random.Random(195)
+        val boot195 = (0 until reps195).map {
+            val sample = List(shifts195.size) { shifts195[random195.nextInt(shifts195.size)] }
+            skewness195(sample)
+        }.filter { it.isFinite() }.sorted()
+        if (boot195.isEmpty() || !observed195.isFinite()) {
+            result.append("Bootstrap skewness estimates unavailable (distribution may be constant).\n")
+            return
+        }
+        val loIndex195 = (0.025 * (boot195.size - 1)).toInt().coerceIn(0, boot195.size - 1)
+        val hiIndex195 = (0.975 * (boot195.size - 1)).toInt().coerceIn(0, boot195.size - 1)
+        val lo195 = boot195[loIndex195]
+        val hi195 = boot195[hiIndex195]
+        result.append("Observations: %d\n".format(shifts195.size))
+        result.append("Sample shift skewness: %.3f\n".format(observed195))
+        result.append("Bootstrap resamples: %d\n".format(reps195))
+        result.append("Approximate 95%% bootstrap interval for skewness: %.3f to %.3f\n".format(lo195, hi195))
+        result.append("Skewness interval describes asymmetry uncertainty; it is not predictive or causal evidence.\n")
+    }
 
 }
