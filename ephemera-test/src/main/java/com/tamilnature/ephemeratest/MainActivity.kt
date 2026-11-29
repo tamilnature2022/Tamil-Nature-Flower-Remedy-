@@ -7518,6 +7518,7 @@ private fun appendStep114RankAgreementRobustness(
             appendStep167PercentileBandSymmetryStability(result, step50CoreNumbers, step67CrossShellEdges)
             appendStep168SymmetryStabilityTrendProfile(result, step50CoreNumbers, step67CrossShellEdges)
             appendStep169SymmetryShiftMagnitudeBands(result, step50CoreNumbers, step67CrossShellEdges)
+            appendStep170SymmetryShiftBandDistribution(result, step50CoreNumbers, step67CrossShellEdges)
 
     }
 
@@ -8438,6 +8439,36 @@ private fun appendStep114RankAgreementRobustness(
         result.append("Magnitude band: %s\n".format(magnitudeBand))
         result.append("Bands are descriptive thresholds for this dataset, not predictive or validated classifications.\n")
     }
+
+    private fun appendStep170SymmetryShiftBandDistribution(
+        result: StringBuilder,
+        step50CoreNumbers: Map<String, Int>,
+        step67CrossShellEdges: List<Pair<String, String>>
+    ) {
+        result.append("\n--- Step 170: Symmetry Shift Band Distribution ---\n")
+        val values170 = step67CrossShellEdges.mapNotNull { (a, b) ->
+            val sa = step50CoreNumbers[a]
+            val sb = step50CoreNumbers[b]
+            if (sa != null && sb != null) kotlin.math.abs(sa - sb) else null
+        }
+        if (values170.isEmpty()) {
+            result.append("Band distribution unavailable: no valid observations.\n")
+            return
+        }
+        val bands170 = listOf(
+            "0-1 (Near-zero)" to values170.count { it <= 1 },
+            "2-3 (Small)" to values170.count { it in 2..3 },
+            "4-6 (Moderate)" to values170.count { it in 4..6 },
+            "7+ (Higher)" to values170.count { it >= 7 }
+        )
+        result.append("Valid observations: %d\n".format(values170.size))
+        bands170.forEach { (label, count) ->
+            val share = count.toDouble() * 100.0 / values170.size
+            result.append("%s: %d (%.1f%%)\n".format(label, count, share))
+        }
+        result.append("Band boundaries are descriptive and applied consistently to absolute shift values.\n")
+    }
+
 
 
 }
