@@ -7525,6 +7525,7 @@ private fun appendStep114RankAgreementRobustness(
             appendStep174ShiftMagnitudeDispersion(result, step50CoreNumbers, step67CrossShellEdges)
             appendStep175ShiftMagnitudeRobustSpread(result, step50CoreNumbers, step67CrossShellEdges)
             appendStep176ShiftDistributionShape(result, step50CoreNumbers, step67CrossShellEdges)
+            appendStep177ShiftDistributionShapeClassification(result, step50CoreNumbers, step67CrossShellEdges)
 
     }
 
@@ -8674,6 +8675,52 @@ private fun appendStep114RankAgreementRobustness(
         result.append("Excess kurtosis: %.3f\n".format(kurtosis176))
         result.append("Positive/negative asymmetry indicator: %.3f\n".format(skew176))
         result.append("Shape indicators are descriptive only; not validated or predictive.\n")
+    }
+
+
+    private fun appendStep177ShiftDistributionShapeClassification(
+        result: StringBuilder,
+        step50CoreNumbers: Map<String, Int>,
+        step67CrossShellEdges: List<Pair<String, String>>
+    ) {
+        result.append("\n--- Step 177: Shift Distribution Shape Classification ---\n")
+        val shifts177 = step67CrossShellEdges.mapNotNull { (a, b) ->
+            val sa = step50CoreNumbers[a]
+            val sb = step50CoreNumbers[b]
+            if (sa != null && sb != null) (sb - sa).toDouble() else null
+        }
+        if (shifts177.size < 3) {
+            result.append("Classification unavailable: insufficient valid observations (need at least 3).\n")
+            return
+        }
+        val mean177 = shifts177.average()
+        val centered177 = shifts177.map { it - mean177 }
+        val m2_177 = centered177.map { it * it }.average()
+        if (m2_177 == 0.0) {
+            result.append("Distribution: Constant / zero variance\n")
+            result.append("Skewness classification: Undefined\n")
+            result.append("Classification thresholds are descriptive conventions only.\n")
+            return
+        }
+        val m3_177 = centered177.map { it * it * it }.average()
+        val skew177 = m3_177 / Math.pow(m2_177, 1.5)
+        val absSkew177 = kotlin.math.abs(skew177)
+        val magnitudeLabel177 = when {
+            absSkew177 < 0.5 -> "Approximately symmetric"
+            absSkew177 < 1.0 -> "Moderate skew"
+            else -> "High skew"
+        }
+        val directionLabel177 = when {
+            skew177 > 0.0 -> "Right-skewed (positive)"
+            skew177 < 0.0 -> "Left-skewed (negative)"
+            else -> "No directional skew"
+        }
+        result.append("Valid observations: %d\n".format(shifts177.size))
+        result.append("Skewness value: %.3f\n".format(skew177))
+        result.append("Magnitude classification: %s\n".format(magnitudeLabel177))
+        result.append("Direction classification: %s\n".format(directionLabel177))
+        result.append("Convention: |skewness| < 0.5 approximately symmetric; 0.5–1 moderate; >= 1 high.\n")
+        result.append("Classification is descriptive only; thresholds are not validated or predictive.\n")
     }
 
 }
