@@ -7516,6 +7516,7 @@ private fun appendStep114RankAgreementRobustness(
             appendStep165PercentileBandRelativeBalance(result, step50CoreNumbers, step67CrossShellEdges)
             appendStep166PercentileBandSymmetryScore(result, step50CoreNumbers, step67CrossShellEdges)
             appendStep167PercentileBandSymmetryStability(result, step50CoreNumbers, step67CrossShellEdges)
+            appendStep168SymmetryStabilityTrendProfile(result, step50CoreNumbers, step67CrossShellEdges)
 
     }
 
@@ -8336,5 +8337,58 @@ private fun appendStep114RankAgreementRobustness(
         result.append("Descriptive comparison only; not predictive or causal.\n")
     }
 
+
+
+    private fun appendStep168SymmetryStabilityTrendProfile(
+        result: StringBuilder,
+        step50CoreNumbers: Map<String, Int>,
+        step67CrossShellEdges: List<Pair<String, String>>
+    ) {
+        result.append("\n--- Step 168: Symmetry Stability Trend Profile ---\n")
+        val values = step67CrossShellEdges.mapNotNull { (a, b) ->
+            val sa = step50CoreNumbers[a]
+            val sb = step50CoreNumbers[b]
+            if (sa != null && sb != null) kotlin.math.abs(sa - sb) else null
+        }.sorted()
+        if (values.isEmpty()) {
+            result.append("Trend profile unavailable: no valid observations.\n")
+            return
+        }
+        fun q168(p: Double): Int {
+            val idx = ((p * values.size).toInt() - 1).coerceIn(0, values.lastIndex)
+            return values[idx]
+        }
+        val p10 = q168(0.10); val p25 = q168(0.25); val p50 = q168(0.50)
+        val p75 = q168(0.75); val p90 = q168(0.90)
+        val innerLower = (p50 - p25).toDouble()
+        val innerUpper = (p75 - p50).toDouble()
+        val outerLower = (p25 - p10).toDouble()
+        val outerUpper = (p90 - p75).toDouble()
+        val innerTotal = innerLower + innerUpper
+        val outerTotal = outerLower + outerUpper
+        val innerBalance = if (innerTotal == 0.0) 0.0 else (innerUpper - innerLower) / innerTotal
+        val outerBalance = if (outerTotal == 0.0) 0.0 else (outerUpper - outerLower) / outerTotal
+        val shift = outerBalance - innerBalance
+        val magnitude = kotlin.math.abs(shift)
+        val direction = when {
+            magnitude < 0.10 -> "No pronounced inner-to-outer balance shift"
+            shift > 0.0 -> "Balance shifts toward relatively wider upper outer span"
+            else -> "Balance shifts toward relatively wider lower outer span"
+        }
+        val profile = when {
+            magnitude < 0.10 -> "Low shift magnitude"
+            magnitude < 0.30 -> "Moderate shift magnitude"
+            else -> "High shift magnitude"
+        }
+        result.append("Valid observations: %d\n".format(values.size))
+        result.append("Percentile anchors P10/P25/P50/P75/P90: %d / %d / %d / %d / %d\n".format(p10,p25,p50,p75,p90))
+        result.append("Inner balance: %.3f\n".format(innerBalance))
+        result.append("Outer balance: %.3f\n".format(outerBalance))
+        result.append("Outer-minus-inner balance shift: %.3f\n".format(shift))
+        result.append("Shift magnitude: %.3f\n".format(magnitude))
+        result.append("Shift direction: %s\n".format(direction))
+        result.append("Shift profile: %s\n".format(profile))
+        result.append("Snapshot comparison only; it does not represent a temporal trend or prediction.\n")
+    }
 
 }
