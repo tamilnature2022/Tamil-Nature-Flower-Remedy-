@@ -7514,6 +7514,7 @@ private fun appendStep114RankAgreementRobustness(
             appendStep163GapIntervalTailExtension(result, step50CoreNumbers, step67CrossShellEdges)
             appendStep164GapIntervalInnerOuterSpread(result, step50CoreNumbers, step67CrossShellEdges)
             appendStep165PercentileBandRelativeBalance(result, step50CoreNumbers, step67CrossShellEdges)
+            appendStep166PercentileBandSymmetryScore(result, step50CoreNumbers, step67CrossShellEdges)
 
     }
 
@@ -8234,6 +8235,53 @@ private fun appendStep114RankAgreementRobustness(
         result.append("Relative balance: %s\n".format(label))
         result.append("Descriptive percentile-band balance only; not predictive or causal.\n")
     }
+
+    private fun appendStep166PercentileBandSymmetryScore(
+        result: StringBuilder,
+        step50CoreNumbers: Map<String, Int>,
+        step67CrossShellEdges: List<Pair<String, String>>
+    ) {
+        result.append("\n--- Step 166: Percentile Band Symmetry Score ---\n")
+        val values = step67CrossShellEdges.mapNotNull { (a, b) ->
+            val sa = step50CoreNumbers[a]
+            val sb = step50CoreNumbers[b]
+            if (sa != null && sb != null) kotlin.math.abs(sa - sb) else null
+        }.sorted()
+        if (values.isEmpty()) {
+            result.append("Percentile-band symmetry unavailable: no valid observations.\n")
+            return
+        }
+        fun q166(p: Double): Int {
+            val idx = ((p * values.size).toInt() - 1).coerceIn(0, values.lastIndex)
+            return values[idx]
+        }
+        val p10 = q166(0.10); val p25 = q166(0.25); val p50 = q166(0.50)
+        val p75 = q166(0.75); val p90 = q166(0.90)
+        val lowerHalf = (p50 - p25).toDouble()
+        val upperHalf = (p75 - p50).toDouble()
+        val total = lowerHalf + upperHalf
+        val symmetry = if (total == 0.0) 0.0 else (upperHalf - lowerHalf) / total
+        val deviation = kotlin.math.abs(symmetry)
+        val ratio = if (lowerHalf == 0.0) {
+            if (upperHalf == 0.0) 1.0 else Double.POSITIVE_INFINITY
+        } else upperHalf / lowerHalf
+        val label = when {
+            total == 0.0 -> "Both inner half-spans are zero"
+            deviation < 0.10 -> "Approximately symmetric inner bands"
+            symmetry > 0.0 -> "Upper inner half-span is wider"
+            else -> "Lower inner half-span is wider"
+        }
+        result.append("Valid observations: %d\n".format(values.size))
+        result.append("P10/P25/P50/P75/P90: %d / %d / %d / %d / %d\n".format(p10,p25,p50,p75,p90))
+        result.append("Lower inner half-span (P50-P25): %.2f\n".format(lowerHalf))
+        result.append("Upper inner half-span (P75-P50): %.2f\n".format(upperHalf))
+        result.append("Upper-to-lower half-span ratio: %s\n".format(if (ratio.isInfinite()) "infinite (lower span zero)" else "%.3f".format(ratio)))
+        result.append("Normalized symmetry score (-1 to +1): %.3f\n".format(symmetry))
+        result.append("Deviation from ideal symmetry (0 to 1): %.3f\n".format(deviation))
+        result.append("Symmetry profile: %s\n".format(label))
+        result.append("Descriptive percentile symmetry only; not predictive or causal.\n")
+    }
+
 
 
 }
