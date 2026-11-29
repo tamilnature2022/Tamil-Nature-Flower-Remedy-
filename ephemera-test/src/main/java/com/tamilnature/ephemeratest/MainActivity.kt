@@ -7531,6 +7531,7 @@ private fun appendStep114RankAgreementRobustness(
             appendStep180DirectionalTailRate(result, step50CoreNumbers, step67CrossShellEdges)
             appendStep181DirectionalTailImbalance(result, step50CoreNumbers, step67CrossShellEdges)
             appendStep182TailImbalanceConsistency(result, step50CoreNumbers, step67CrossShellEdges)
+            appendStep183RobustDispersionProfile(result, step50CoreNumbers, step67CrossShellEdges)
 
     }
 
@@ -8925,6 +8926,51 @@ private fun appendStep114RankAgreementRobustness(
         result.append("This threshold comparison is descriptive only.\n")
     }
 
+
+
+    private fun appendStep183RobustDispersionProfile(
+        result: StringBuilder,
+        step50CoreNumbers: Map<String, Int>,
+        step67CrossShellEdges: List<Pair<String, String>>
+    ) {
+        result.append("\n--- Step 183: Robust Dispersion Profile ---\n")
+        val shifts183 = step67CrossShellEdges.mapNotNull { (a, b) ->
+            val sa = step50CoreNumbers[a]
+            val sb = step50CoreNumbers[b]
+            if (sa != null && sb != null) (sb - sa).toDouble() else null
+        }
+        if (shifts183.size < 2) {
+            result.append("Analysis unavailable: insufficient valid observations.\n")
+            return
+        }
+        val sorted183 = shifts183.sorted()
+        fun median183(values: List<Double>): Double {
+            val sorted = values.sorted()
+            val n = sorted.size
+            return if (n % 2 == 1) sorted[n / 2] else (sorted[n / 2 - 1] + sorted[n / 2]) / 2.0
+        }
+        val median183 = median183(sorted183)
+        val deviations183 = sorted183.map { kotlin.math.abs(it - median183) }
+        val mad183 = median183(deviations183)
+        val mean183 = shifts183.average()
+        val sd183 = kotlin.math.sqrt(shifts183.map { (it - mean183) * (it - mean183) }.average())
+        val q1_183 = median183(sorted183.take(sorted183.size / 2))
+        val q3_183 = median183(sorted183.drop((sorted183.size + 1) / 2))
+        val iqr183 = q3_183 - q1_183
+        result.append("Valid observations: %d\n".format(shifts183.size))
+        result.append("Median signed shift: %.3f\n".format(median183))
+        result.append("Median absolute deviation (MAD): %.3f\n".format(mad183))
+        result.append("Interquartile range (IQR): %.3f\n".format(iqr183))
+        result.append("Standard deviation: %.3f\n".format(sd183))
+        val profile183 = when {
+            sd183 == 0.0 -> "Constant observations"
+            mad183 / sd183 < 0.5 -> "MAD relatively small compared with SD (descriptive)"
+            mad183 / sd183 > 0.8 -> "MAD comparatively large relative to SD (descriptive)"
+            else -> "Intermediate robust dispersion profile (descriptive)"
+        }
+        result.append("Dispersion profile: %s\n".format(profile183))
+        result.append("Robust dispersion metrics are descriptive only, not predictive or validated.\n")
+    }
 
 
 }
