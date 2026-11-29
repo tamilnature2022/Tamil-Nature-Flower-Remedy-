@@ -7544,6 +7544,7 @@ private fun appendStep114RankAgreementRobustness(
             appendStep193BootstrapShiftVariance(result, step50CoreNumbers, step67CrossShellEdges)
             appendStep194BootstrapShiftSdInterval(result, step50CoreNumbers, step67CrossShellEdges)
             appendStep195BootstrapShiftSkewnessInterval(result, step50CoreNumbers, step67CrossShellEdges)
+            appendSteps196To200(result, step50CoreNumbers, step67CrossShellEdges)
 
     }
 
@@ -9499,6 +9500,78 @@ private fun appendStep114RankAgreementRobustness(
         result.append("Bootstrap resamples: %d\n".format(reps195))
         result.append("Approximate 95%% bootstrap interval for skewness: %.3f to %.3f\n".format(lo195, hi195))
         result.append("Skewness interval describes asymmetry uncertainty; it is not predictive or causal evidence.\n")
+    }
+
+
+    private fun appendSteps196To200(
+        result: StringBuilder, core: Map<String, Int>, edges: List<Pair<String, String>>
+    ) {
+        appendStep196BootstrapKurtosis(result, core, edges)
+        appendStep197BootstrapRange(result, core, edges)
+        appendStep198PositiveShiftRate(result, core, edges)
+        appendStep199BootstrapAbsoluteMean(result, core, edges)
+        appendStep200IntegratedShiftProfile(result, core, edges)
+    }
+
+    private fun shiftValues196(edges: List<Pair<String, String>>, core: Map<String, Int>): List<Double> =
+        edges.mapNotNull { (a, b) -> val x = core[a]; val y = core[b]; if (x != null && y != null) (y - x).toDouble() else null }
+
+    private fun appendStep196BootstrapKurtosis(result: StringBuilder, core: Map<String, Int>, edges: List<Pair<String, String>>) {
+        result.append("\n--- Step 196: Bootstrap Shift Kurtosis Interval ---\n")
+        val values = shiftValues196(edges, core)
+        fun kurt(v: List<Double>): Double {
+            if (v.size < 4) return Double.NaN
+            val m = v.average(); val m2 = v.sumOf { (it-m)*(it-m) } / v.size
+            if (m2 <= 0.0) return Double.NaN
+            val m4 = v.sumOf { (it-m)*(it-m)*(it-m)*(it-m) } / v.size
+            return m4 / (m2*m2) - 3.0
+        }
+        if (values.size < 5) { result.append("Insufficient observations (need at least 5).\n"); return }
+        val observed = kurt(values); val rng = kotlin.random.Random(196); val reps = 2000
+        val boot = (0 until reps).map { kurt(List(values.size) { values[rng.nextInt(values.size)] }) }.filter { it.isFinite() }.sorted()
+        if (!observed.isFinite() || boot.isEmpty()) { result.append("Kurtosis estimates unavailable (distribution may be constant).\n"); return }
+        val lo = boot[(0.025*(boot.size-1)).toInt().coerceIn(0,boot.size-1)]; val hi = boot[(0.975*(boot.size-1)).toInt().coerceIn(0,boot.size-1)]
+        result.append("Observations: %d\nExcess kurtosis: %.3f\nBootstrap resamples: %d\nApproximate 95%% interval: %.3f to %.3f\n".format(values.size,observed,reps,lo,hi))
+        result.append("Kurtosis describes tail shape; this interval is descriptive only.\n")
+    }
+
+    private fun appendStep197BootstrapRange(result: StringBuilder, core: Map<String, Int>, edges: List<Pair<String, String>>) {
+        result.append("\n--- Step 197: Bootstrap Shift Range Interval ---\n")
+        val values = shiftValues196(edges, core)
+        if (values.size < 5) { result.append("Insufficient observations (need at least 5).\n"); return }
+        fun range(v: List<Double>) = v.maxOrNull()!! - v.minOrNull()!!
+        val observed = range(values); val rng = kotlin.random.Random(197); val reps = 2000
+        val boot = (0 until reps).map { range(List(values.size) { values[rng.nextInt(values.size)] }) }.sorted()
+        val lo = boot[(0.025*(reps-1)).toInt()]; val hi = boot[(0.975*(reps-1)).toInt()]
+        result.append("Observations: %d\nShift range: %.3f\nBootstrap resamples: %d\nApproximate 95%% interval: %.3f to %.3f\n".format(values.size,observed,reps,lo,hi))
+        result.append("Range reflects observed extremes and may be sensitive to sample size.\n")
+    }
+
+    private fun appendStep198PositiveShiftRate(result: StringBuilder, core: Map<String, Int>, edges: List<Pair<String, String>>) {
+        result.append("\n--- Step 198: Positive / Negative / Zero Shift Rate ---\n")
+        val values = shiftValues196(edges, core); if (values.isEmpty()) { result.append("No valid observations.\n"); return }
+        val pos = values.count { it > 0 }; val neg = values.count { it < 0 }; val zero = values.count { it == 0.0 }; val n = values.size
+        result.append("Observations: %d\nPositive shifts: %d (%.1f%%)\nNegative shifts: %d (%.1f%%)\nZero shifts: %d (%.1f%%)\n".format(n,pos,100.0*pos/n,neg,100.0*neg/n,zero,100.0*zero/n))
+        result.append("Directional rates are descriptive and do not establish causality.\n")
+    }
+
+    private fun appendStep199BootstrapAbsoluteMean(result: StringBuilder, core: Map<String, Int>, edges: List<Pair<String, String>>) {
+        result.append("\n--- Step 199: Bootstrap Mean Absolute Shift Interval ---\n")
+        val values = shiftValues196(edges, core).map { kotlin.math.abs(it) }; if (values.size < 5) { result.append("Insufficient observations (need at least 5).\n"); return }
+        val observed = values.average(); val rng = kotlin.random.Random(199); val reps = 2000
+        val boot = (0 until reps).map { List(values.size) { values[rng.nextInt(values.size)] }.average() }.sorted()
+        val lo = boot[(0.025*(reps-1)).toInt()]; val hi = boot[(0.975*(reps-1)).toInt()]
+        result.append("Observations: %d\nMean absolute shift: %.3f\nBootstrap resamples: %d\nApproximate 95%% interval: %.3f to %.3f\n".format(values.size,observed,reps,lo,hi))
+        result.append("Absolute shift measures magnitude without direction; descriptive only.\n")
+    }
+
+    private fun appendStep200IntegratedShiftProfile(result: StringBuilder, core: Map<String, Int>, edges: List<Pair<String, String>>) {
+        result.append("\n=============================\nSTEP 200 - INTEGRATED CROSS-SHELL SHIFT PROFILE\n=============================\n")
+        val values = shiftValues196(edges, core); if (values.isEmpty()) { result.append("No valid shift observations.\n"); return }
+        val mean = values.average(); val sorted = values.sorted(); val med = if (sorted.size % 2 == 1) sorted[sorted.size/2] else (sorted[sorted.size/2-1]+sorted[sorted.size/2])/2.0
+        val sd = if (values.size > 1) kotlin.math.sqrt(values.sumOf { (it-mean)*(it-mean) }/(values.size-1)) else 0.0
+        result.append("Observations: %d\nMean shift: %.3f\nMedian shift: %.3f\nSD: %.3f\nMean absolute shift: %.3f\nPositive share: %.1f%%\nNegative share: %.1f%%\nZero share: %.1f%%\n".format(values.size,mean,med,sd,values.map { kotlin.math.abs(it) }.average(),100.0*values.count { it>0 }/values.size,100.0*values.count { it<0 }/values.size,100.0*values.count { it==0.0 }/values.size))
+        result.append("Integrated profile consolidates descriptive measures; it is not predictive, causal, or scientific validation.\n")
     }
 
 }
