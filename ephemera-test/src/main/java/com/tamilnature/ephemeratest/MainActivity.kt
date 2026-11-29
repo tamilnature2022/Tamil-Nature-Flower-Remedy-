@@ -7513,6 +7513,7 @@ private fun appendStep114RankAgreementRobustness(
             appendStep162GapIntervalTailBalance(result, step50CoreNumbers, step67CrossShellEdges)
             appendStep163GapIntervalTailExtension(result, step50CoreNumbers, step67CrossShellEdges)
             appendStep164GapIntervalInnerOuterSpread(result, step50CoreNumbers, step67CrossShellEdges)
+            appendStep165PercentileBandRelativeBalance(result, step50CoreNumbers, step67CrossShellEdges)
 
     }
 
@@ -8191,5 +8192,48 @@ private fun appendStep114RankAgreementRobustness(
         result.append("Spread comparison: %s\n".format(comparison))
         result.append("Descriptive percentile-band comparison; not a predictive or causal measure.\n")
     }
+
+    private fun appendStep165PercentileBandRelativeBalance(
+        result: StringBuilder,
+        step50CoreNumbers: Map<String, Int>,
+        step67CrossShellEdges: List<Pair<String, String>>
+    ) {
+        result.append("\n--- Step 165: Percentile Band Relative Balance ---\n")
+        val values = step67CrossShellEdges.mapNotNull { (a, b) ->
+            val sa = step50CoreNumbers[a]
+            val sb = step50CoreNumbers[b]
+            if (sa != null && sb != null) kotlin.math.abs(sa - sb) else null
+        }.sorted()
+        if (values.isEmpty()) {
+            result.append("Relative percentile-band balance unavailable: no valid observations.\n")
+            return
+        }
+        fun q165(p: Double): Int {
+            val idx = ((p * values.size).toInt() - 1).coerceIn(0, values.lastIndex)
+            return values[idx]
+        }
+        val p10 = q165(0.10); val p25 = q165(0.25); val p50 = q165(0.50)
+        val p75 = q165(0.75); val p90 = q165(0.90)
+        val lowerOuter = (p25 - p10).toDouble()
+        val upperOuter = (p90 - p75).toDouble()
+        val outerTotal = lowerOuter + upperOuter
+        val lowerShare = if (outerTotal == 0.0) 0.0 else lowerOuter / outerTotal * 100.0
+        val upperShare = if (outerTotal == 0.0) 0.0 else upperOuter / outerTotal * 100.0
+        val balance = if (outerTotal == 0.0) 0.0 else (upperOuter - lowerOuter) / outerTotal
+        val label = when {
+            outerTotal == 0.0 -> "Outer percentile spans are both zero"
+            kotlin.math.abs(balance) < 0.10 -> "Outer bands are relatively balanced"
+            balance > 0.0 -> "Upper outer band is wider"
+            else -> "Lower outer band is wider"
+        }
+        result.append("Valid observations: %d\n".format(values.size))
+        result.append("P10/P25/P50/P75/P90: %d / %d / %d / %d / %d\n".format(p10,p25,p50,p75,p90))
+        result.append("Lower outer span (P25-P10): %.2f (%.1f%%)\n".format(lowerOuter,lowerShare))
+        result.append("Upper outer span (P90-P75): %.2f (%.1f%%)\n".format(upperOuter,upperShare))
+        result.append("Normalized outer-band balance (-1 to +1): %.3f\n".format(balance))
+        result.append("Relative balance: %s\n".format(label))
+        result.append("Descriptive percentile-band balance only; not predictive or causal.\n")
+    }
+
 
 }
