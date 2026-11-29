@@ -7510,6 +7510,7 @@ private fun appendStep114RankAgreementRobustness(
             appendStep159GapIntervalPercentileSpread(result, step50CoreNumbers, step67CrossShellEdges)
             appendStep160GapIntervalPercentileAsymmetry(result, step50CoreNumbers, step67CrossShellEdges)
             appendStep161GapIntervalShapeClassification(result, step50CoreNumbers, step67CrossShellEdges)
+            appendStep162GapIntervalTailBalance(result, step50CoreNumbers, step67CrossShellEdges)
 
     }
 
@@ -8031,6 +8032,56 @@ private fun appendStep114RankAgreementRobustness(
         result.append("Interquartile shape: %s\n".format(iqrClassification))
         result.append("Normalized interquartile asymmetry: %.3f\n".format(iqrAsymmetry))
         result.append("Shape labels are descriptive summaries of observed values, not inferential or predictive results.\n")
+    }
+
+
+
+    private fun appendStep162GapIntervalTailBalance(
+        result: StringBuilder,
+        step50CoreNumbers: Map<String, Int>,
+        step67CrossShellEdges: List<Pair<String, String>>
+    ) {
+        result.append("\n--- Step 162: Gap Interval Tail Balance ---\n")
+        val values = step67CrossShellEdges.mapNotNull { (a, b) ->
+            val sa = step50CoreNumbers[a]
+            val sb = step50CoreNumbers[b]
+            if (sa != null && sb != null) kotlin.math.abs(sa - sb) else null
+        }.sorted()
+        if (values.isEmpty()) {
+            result.append("Tail balance unavailable: no valid observations.\n")
+            return
+        }
+        fun q162(p: Double): Int {
+            val idx = ((p * values.size).toInt() - 1).coerceIn(0, values.lastIndex)
+            return values[idx]
+        }
+        val p10 = q162(0.10)
+        val p25 = q162(0.25)
+        val p50 = q162(0.50)
+        val p75 = q162(0.75)
+        val p90 = q162(0.90)
+        val lowerTail = (p50 - p10).toDouble()
+        val upperTail = (p90 - p50).toDouble()
+        val totalTail = lowerTail + upperTail
+        val balance = if (totalTail == 0.0) 0.0 else (upperTail - lowerTail) / totalTail
+        val lowerIqrHalf = (p50 - p25).toDouble()
+        val upperIqrHalf = (p75 - p50).toDouble()
+        val iqrTotal = lowerIqrHalf + upperIqrHalf
+        val iqrBalance = if (iqrTotal == 0.0) 0.0 else (upperIqrHalf - lowerIqrHalf) / iqrTotal
+        val label = when {
+            totalTail == 0.0 -> "Equal / zero tail spread"
+            balance > 0.15 -> "Upper tail wider"
+            balance < -0.15 -> "Lower tail wider"
+            else -> "Tail spreads approximately balanced"
+        }
+        result.append("Valid observations: %d\n".format(values.size))
+        result.append("P10/P25/P50/P75/P90: %d / %d / %d / %d / %d\n".format(p10, p25, p50, p75, p90))
+        result.append("Lower tail spread (P50-P10): %.2f\n".format(lowerTail))
+        result.append("Upper tail spread (P90-P50): %.2f\n".format(upperTail))
+        result.append("Normalized tail balance: %.3f\n".format(balance))
+        result.append("Tail balance profile: %s\n".format(label))
+        result.append("Normalized IQR-half balance: %.3f\n".format(iqrBalance))
+        result.append("This is a descriptive tail-balance summary of observed gaps.\n")
     }
 
 
