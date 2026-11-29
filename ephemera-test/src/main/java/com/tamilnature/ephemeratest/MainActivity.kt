@@ -8420,11 +8420,14 @@ private fun appendStep114RankAgreementRobustness(
         val mean = values.average()
         val nearZero = values.count { it == 0 }
         val nearZeroShare = nearZero.toDouble() / values.size
-        val magnitudeBand = when {
-            p90 <= 1 -> "Near-zero dominant (P90 <= 1)",
-            p90 <= 3 -> "Small-to-moderate upper magnitude (P90 <= 3)",
-            p90 <= 6 -> "Moderate upper magnitude (P90 <= 6)",
-            else -> "Higher upper magnitude (P90 > 6)"
+        val magnitudeBand = if (p90 <= 1) {
+            "Near-zero dominant (P90 <= 1)"
+        } else if (p90 <= 3) {
+            "Small-to-moderate upper magnitude (P90 <= 3)"
+        } else if (p90 <= 6) {
+            "Moderate upper magnitude (P90 <= 6)"
+        } else {
+            "Higher upper magnitude (P90 > 6)"
         }
         result.append("Valid observations: %d\n".format(values.size))
         result.append("Zero-shift observations: %d (%.1f%%)\n".format(nearZero, nearZeroShare * 100.0))
