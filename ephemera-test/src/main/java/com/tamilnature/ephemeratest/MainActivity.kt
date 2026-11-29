@@ -7500,6 +7500,7 @@ private fun appendStep114RankAgreementRobustness(
             appendStep149GapIntervalCoverageDetail(result, step50CoreNumbers, step67CrossShellEdges)
             appendStep150GapIntervalBalance(result, step50CoreNumbers, step67CrossShellEdges)
             appendStep151GapIntervalDistributionConcentration(result, step50CoreNumbers, step67CrossShellEdges)
+            appendStep152GapIntervalDispersionProfile(result, step50CoreNumbers, step67CrossShellEdges)
 
     }
 
@@ -7643,6 +7644,42 @@ private fun appendStep114RankAgreementRobustness(
             result.append("%s | count=%d | share=%.2f%%\n".format(label, counts151[index], shares151[index] * 100.0))
         }
         result.append("Distribution concentration metrics are descriptive only and do not imply prediction or causal/astrological validity.\n")
+    }
+
+
+    private fun appendStep152GapIntervalDispersionProfile(
+        result: StringBuilder,
+        step50CoreNumbers: Map<String, Int>,
+        step67CrossShellEdges: List<Pair<String, String>>
+    ) {
+        result.append("\n--- Step 152: Gap Interval Dispersion Profile ---\n")
+        val gaps152 = step67CrossShellEdges.mapNotNull { (a, b) ->
+            val sa = step50CoreNumbers[a]
+            val sb = step50CoreNumbers[b]
+            if (sa != null && sb != null) kotlin.math.abs(sa - sb) else null
+        }
+        if (gaps152.isEmpty()) {
+            result.append("Dispersion profile unavailable: no valid observations.\n")
+            return
+        }
+        val ranges152 = listOf(
+            Pair("0-10", 0..10), Pair("11-20", 11..20), Pair("21-30", 21..30),
+            Pair("31-40", 31..40), Pair("41-50", 41..50), Pair("51+", 51..Int.MAX_VALUE)
+        )
+        val counts152 = ranges152.map { (_, range) -> gaps152.count { it in range } }
+        val mean152 = counts152.average()
+        val variance152 = counts152.map { (it - mean152) * (it - mean152) }.average()
+        val sd152 = kotlin.math.sqrt(variance152)
+        val cv152 = if (mean152 != 0.0) sd152 / mean152 else 0.0
+        result.append("Valid gap observations: %d\n".format(gaps152.size))
+        result.append("Interval-bin count mean: %.2f\n".format(mean152))
+        result.append("Interval-bin count variance: %.2f\n".format(variance152))
+        result.append("Interval-bin count standard deviation: %.2f\n".format(sd152))
+        result.append("Interval-bin count coefficient of variation: %.4f\n".format(cv152))
+        ranges152.forEachIndexed { index, (label, _) ->
+            result.append("%s | count=%d | deviation-from-mean=%.2f\n".format(label, counts152[index], counts152[index] - mean152))
+        }
+        result.append("Bin-count dispersion is a descriptive summary and does not establish predictive or causal validity.\n")
     }
 
 
