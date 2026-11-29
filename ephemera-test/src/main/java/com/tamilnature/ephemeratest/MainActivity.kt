@@ -7517,6 +7517,7 @@ private fun appendStep114RankAgreementRobustness(
             appendStep166PercentileBandSymmetryScore(result, step50CoreNumbers, step67CrossShellEdges)
             appendStep167PercentileBandSymmetryStability(result, step50CoreNumbers, step67CrossShellEdges)
             appendStep168SymmetryStabilityTrendProfile(result, step50CoreNumbers, step67CrossShellEdges)
+            appendStep169SymmetryShiftMagnitudeBands(result, step50CoreNumbers, step67CrossShellEdges)
 
     }
 
@@ -8390,5 +8391,50 @@ private fun appendStep114RankAgreementRobustness(
         result.append("Shift profile: %s\n".format(profile))
         result.append("Snapshot comparison only; it does not represent a temporal trend or prediction.\n")
     }
+
+    private fun appendStep169SymmetryShiftMagnitudeBands(
+        result: StringBuilder,
+        step50CoreNumbers: Map<String, Int>,
+        step67CrossShellEdges: List<Pair<String, String>>
+    ) {
+        result.append("\n--- Step 169: Symmetry Shift Magnitude Bands ---\n")
+        val values = step67CrossShellEdges.mapNotNull { (a, b) ->
+            val sa = step50CoreNumbers[a]
+            val sb = step50CoreNumbers[b]
+            if (sa != null && sb != null) kotlin.math.abs(sa - sb) else null
+        }.sorted()
+        if (values.isEmpty()) {
+            result.append("Magnitude bands unavailable: no valid observations.\n")
+            return
+        }
+        fun q169(p: Double): Int {
+            val idx = ((p * values.size).toInt() - 1).coerceIn(0, values.lastIndex)
+            return values[idx]
+        }
+        val p10 = q169(0.10)
+        val p25 = q169(0.25)
+        val p50 = q169(0.50)
+        val p75 = q169(0.75)
+        val p90 = q169(0.90)
+        val p95 = q169(0.95)
+        val mean = values.average()
+        val nearZero = values.count { it == 0 }
+        val nearZeroShare = nearZero.toDouble() / values.size
+        val magnitudeBand = when {
+            p90 <= 1 -> "Near-zero dominant (P90 <= 1)",
+            p90 <= 3 -> "Small-to-moderate upper magnitude (P90 <= 3)",
+            p90 <= 6 -> "Moderate upper magnitude (P90 <= 6)",
+            else -> "Higher upper magnitude (P90 > 6)"
+        }
+        result.append("Valid observations: %d\n".format(values.size))
+        result.append("Zero-shift observations: %d (%.1f%%)\n".format(nearZero, nearZeroShare * 100.0))
+        result.append("Mean absolute shift: %.3f\n".format(mean))
+        result.append("Percentile anchors P10/P25/P50/P75/P90/P95: %d / %d / %d / %d / %d / %d\n".format(p10,p25,p50,p75,p90,p95))
+        result.append("P90-P10 range: %d\n".format(p90 - p10))
+        result.append("P75-P25 interquartile range: %d\n".format(p75 - p25))
+        result.append("Magnitude band: %s\n".format(magnitudeBand))
+        result.append("Bands are descriptive thresholds for this dataset, not predictive or validated classifications.\n")
+    }
+
 
 }
