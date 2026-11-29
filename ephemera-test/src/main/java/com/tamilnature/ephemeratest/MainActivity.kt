@@ -7533,6 +7533,7 @@ private fun appendStep114RankAgreementRobustness(
             appendStep182TailImbalanceConsistency(result, step50CoreNumbers, step67CrossShellEdges)
             appendStep183RobustDispersionProfile(result, step50CoreNumbers, step67CrossShellEdges)
             appendStep184OutlierSensitivity(result, step50CoreNumbers, step67CrossShellEdges)
+            appendStep185LeaveOneOutStability(result, step50CoreNumbers, step67CrossShellEdges)
 
     }
 
@@ -9023,5 +9024,42 @@ private fun appendStep114RankAgreementRobustness(
         result.append("Outlier flags are statistical markers only, not errors or predictive signals.\n")
     }
 
+
+    private fun appendStep185LeaveOneOutStability(
+        result: StringBuilder,
+        step50CoreNumbers: Map<String, Int>,
+        step67CrossShellEdges: List<Pair<String, String>>
+    ) {
+        result.append("\n--- Step 185: Leave-One-Out Stability ---\n")
+        val shifts185 = step67CrossShellEdges.mapNotNull { (a, b) ->
+            val sa = step50CoreNumbers[a]
+            val sb = step50CoreNumbers[b]
+            if (sa != null && sb != null) (sb - sa).toDouble() else null
+        }
+        if (shifts185.size < 4) {
+            result.append("Analysis unavailable: insufficient valid observations.\n")
+            return
+        }
+        val fullMean185 = shifts185.average()
+        val leaveOutMeans185 = shifts185.indices.map { i ->
+            shifts185.filterIndexed { index, _ -> index != i }.average()
+        }
+        val min185 = leaveOutMeans185.minOrNull() ?: fullMean185
+        val max185 = leaveOutMeans185.maxOrNull() ?: fullMean185
+        val range185 = max185 - min185
+        val largestShift185 = leaveOutMeans185.map { kotlin.math.abs(it - fullMean185) }.maxOrNull() ?: 0.0
+        val stability185 = when {
+            range185 < 0.5 -> "Highly stable mean under single-observation removal (descriptive)"
+            range185 < 1.5 -> "Moderately stable mean under single-observation removal (descriptive)"
+            else -> "Mean shows sensitivity to individual observations (descriptive)"
+        }
+        result.append("Observations: %d\n".format(shifts185.size))
+        result.append("Full-sample mean: %.3f\n".format(fullMean185))
+        result.append("Leave-one-out mean range: %.3f to %.3f\n".format(min185, max185))
+        result.append("Range width: %.3f\n".format(range185))
+        result.append("Largest leave-one-out deviation: %.3f\n".format(largestShift185))
+        result.append("Stability summary: %s\n".format(stability185))
+        result.append("Leave-one-out stability is descriptive, not predictive or inferential validation.\n")
+    }
 
 }
