@@ -7504,6 +7504,7 @@ private fun appendStep114RankAgreementRobustness(
             appendStep153GapIntervalRelativeRepresentation(result, step50CoreNumbers, step67CrossShellEdges)
             appendStep154GapIntervalRankAndDominance(result, step50CoreNumbers, step67CrossShellEdges)
             appendStep155AdjacentIntervalContrast(result, step50CoreNumbers, step67CrossShellEdges)
+            appendStep156GapIntervalCumulativeShares(result, step50CoreNumbers, step67CrossShellEdges)
 
     }
 
@@ -7800,5 +7801,41 @@ private fun appendStep114RankAgreementRobustness(
         }
         result.append("Adjacent contrasts are descriptive comparisons only; they do not establish significance or predictive validity.\n")
     }
+
+
+    private fun appendStep156GapIntervalCumulativeShares(
+        result: StringBuilder,
+        step50CoreNumbers: Map<String, Int>,
+        step67CrossShellEdges: List<Pair<String, String>>
+    ) {
+        result.append("\n--- Step 156: Gap Interval Cumulative Shares ---\n")
+        val gaps156 = step67CrossShellEdges.mapNotNull { (a, b) ->
+            val sa = step50CoreNumbers[a]
+            val sb = step50CoreNumbers[b]
+            if (sa != null && sb != null) kotlin.math.abs(sa - sb) else null
+        }
+        if (gaps156.isEmpty()) {
+            result.append("Cumulative-share profile unavailable: no valid observations.\n")
+            return
+        }
+        val ranges156 = listOf(
+            Pair("0-10", 0..10), Pair("11-20", 11..20), Pair("21-30", 21..30),
+            Pair("31-40", 31..40), Pair("41-50", 41..50), Pair("51+", 51..Int.MAX_VALUE)
+        )
+        val counts156 = ranges156.map { (_, range) -> gaps156.count { it in range } }
+        val total156 = counts156.sum()
+        var cumulative156 = 0
+        result.append("Valid observations: %d\n".format(total156))
+        ranges156.forEachIndexed { index, interval ->
+            cumulative156 += counts156[index]
+            val binShare156 = if (total156 > 0) counts156[index] * 100.0 / total156 else 0.0
+            val cumulativeShare156 = if (total156 > 0) cumulative156 * 100.0 / total156 else 0.0
+            result.append("%s | count=%d | bin-share=%.2f%% | cumulative-count=%d | cumulative-share=%.2f%%\n".format(
+                interval.first, counts156[index], binShare156, cumulative156, cumulativeShare156
+            ))
+        }
+        result.append("Cumulative shares summarize the distribution descriptively and do not imply prediction or statistical significance.\n")
+    }
+
 
 }
