@@ -7526,6 +7526,7 @@ private fun appendStep114RankAgreementRobustness(
             appendStep175ShiftMagnitudeRobustSpread(result, step50CoreNumbers, step67CrossShellEdges)
             appendStep176ShiftDistributionShape(result, step50CoreNumbers, step67CrossShellEdges)
             appendStep177ShiftDistributionShapeClassification(result, step50CoreNumbers, step67CrossShellEdges)
+            appendStep178ShiftKurtosisClassification(result, step50CoreNumbers, step67CrossShellEdges)
 
     }
 
@@ -8721,6 +8722,43 @@ private fun appendStep114RankAgreementRobustness(
         result.append("Direction classification: %s\n".format(directionLabel177))
         result.append("Convention: |skewness| < 0.5 approximately symmetric; 0.5–1 moderate; >= 1 high.\n")
         result.append("Classification is descriptive only; thresholds are not validated or predictive.\n")
+    }
+
+    private fun appendStep178ShiftKurtosisClassification(
+        result: StringBuilder,
+        step50CoreNumbers: Map<String, Int>,
+        step67CrossShellEdges: List<Pair<String, String>>
+    ) {
+        result.append("\n--- Step 178: Shift Kurtosis Classification ---\n")
+        val shifts178 = step67CrossShellEdges.mapNotNull { (a, b) ->
+            val sa = step50CoreNumbers[a]
+            val sb = step50CoreNumbers[b]
+            if (sa != null && sb != null) (sb - sa).toDouble() else null
+        }
+        if (shifts178.size < 4) {
+            result.append("Classification unavailable: insufficient valid observations (need at least 4).\n")
+            return
+        }
+        val mean178 = shifts178.average()
+        val centered178 = shifts178.map { it - mean178 }
+        val m2_178 = centered178.map { it * it }.average()
+        if (m2_178 == 0.0) {
+            result.append("Distribution: Constant / zero variance\n")
+            result.append("Kurtosis classification: Undefined\n")
+            return
+        }
+        val m4_178 = centered178.map { it * it * it * it }.average()
+        val excessKurtosis178 = m4_178 / (m2_178 * m2_178) - 3.0
+        val classification178 = when {
+            excessKurtosis178 < -0.5 -> "Lower-tail concentration indicator (platykurtic convention)"
+            excessKurtosis178 > 0.5 -> "Higher-tail concentration indicator (leptokurtic convention)"
+            else -> "Near-normal kurtosis convention (mesokurtic range)"
+        }
+        result.append("Valid observations: %d\n".format(shifts178.size))
+        result.append("Excess kurtosis: %.3f\n".format(excessKurtosis178))
+        result.append("Classification: %s\n".format(classification178))
+        result.append("Convention: excess kurtosis below -0.5, above 0.5, or between; descriptive thresholds only.\n")
+        result.append("This classification is descriptive and not validated or predictive.\n")
     }
 
 }
