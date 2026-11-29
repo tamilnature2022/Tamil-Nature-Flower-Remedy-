@@ -7515,6 +7515,7 @@ private fun appendStep114RankAgreementRobustness(
             appendStep164GapIntervalInnerOuterSpread(result, step50CoreNumbers, step67CrossShellEdges)
             appendStep165PercentileBandRelativeBalance(result, step50CoreNumbers, step67CrossShellEdges)
             appendStep166PercentileBandSymmetryScore(result, step50CoreNumbers, step67CrossShellEdges)
+            appendStep167PercentileBandSymmetryStability(result, step50CoreNumbers, step67CrossShellEdges)
 
     }
 
@@ -8282,6 +8283,58 @@ private fun appendStep114RankAgreementRobustness(
         result.append("Descriptive percentile symmetry only; not predictive or causal.\n")
     }
 
+
+
+    private fun appendStep167PercentileBandSymmetryStability(
+        result: StringBuilder,
+        step50CoreNumbers: Map<String, Int>,
+        step67CrossShellEdges: List<Pair<String, String>>
+    ) {
+        result.append("\n--- Step 167: Percentile Band Symmetry Stability ---\n")
+        val values = step67CrossShellEdges.mapNotNull { (a, b) ->
+            val sa = step50CoreNumbers[a]
+            val sb = step50CoreNumbers[b]
+            if (sa != null && sb != null) kotlin.math.abs(sa - sb) else null
+        }.sorted()
+        if (values.isEmpty()) {
+            result.append("Symmetry stability unavailable: no valid observations.\n")
+            return
+        }
+        fun q167(p: Double): Int {
+            val idx = ((p * values.size).toInt() - 1).coerceIn(0, values.lastIndex)
+            return values[idx]
+        }
+        val p10 = q167(0.10); val p25 = q167(0.25); val p50 = q167(0.50)
+        val p75 = q167(0.75); val p90 = q167(0.90)
+        val innerLower = (p50 - p25).toDouble()
+        val innerUpper = (p75 - p50).toDouble()
+        val outerLower = (p25 - p10).toDouble()
+        val outerUpper = (p90 - p75).toDouble()
+        fun normBalance(lower: Double, upper: Double): Double {
+            val total = lower + upper
+            return if (total == 0.0) 0.0 else (upper - lower) / total
+        }
+        val innerBalance = normBalance(innerLower, innerUpper)
+        val outerBalance = normBalance(outerLower, outerUpper)
+        val difference = kotlin.math.abs(innerBalance - outerBalance)
+        val stability = (1.0 - difference / 2.0).coerceIn(0.0, 1.0)
+        val label = when {
+            innerLower + innerUpper + outerLower + outerUpper == 0.0 -> "All compared percentile spans are zero"
+            difference < 0.10 -> "Inner and outer symmetry profiles are closely aligned"
+            difference < 0.30 -> "Moderate inner-to-outer symmetry variation"
+            else -> "Marked inner-to-outer symmetry variation"
+        }
+        result.append("Valid observations: %d\n".format(values.size))
+        result.append("P10/P25/P50/P75/P90: %d / %d / %d / %d / %d\n".format(p10,p25,p50,p75,p90))
+        result.append("Inner lower/upper spans: %.2f / %.2f\n".format(innerLower,innerUpper))
+        result.append("Outer lower/upper spans: %.2f / %.2f\n".format(outerLower,outerUpper))
+        result.append("Inner symmetry balance: %.3f\n".format(innerBalance))
+        result.append("Outer symmetry balance: %.3f\n".format(outerBalance))
+        result.append("Absolute balance difference: %.3f\n".format(difference))
+        result.append("Symmetry stability index (0 to 1): %.3f\n".format(stability))
+        result.append("Stability profile: %s\n".format(label))
+        result.append("Descriptive comparison only; not predictive or causal.\n")
+    }
 
 
 }
