@@ -7530,6 +7530,7 @@ private fun appendStep114RankAgreementRobustness(
             appendStep179ShiftTailObservationRate(result, step50CoreNumbers, step67CrossShellEdges)
             appendStep180DirectionalTailRate(result, step50CoreNumbers, step67CrossShellEdges)
             appendStep181DirectionalTailImbalance(result, step50CoreNumbers, step67CrossShellEdges)
+            appendStep182TailImbalanceConsistency(result, step50CoreNumbers, step67CrossShellEdges)
 
     }
 
@@ -8883,6 +8884,47 @@ private fun appendStep114RankAgreementRobustness(
         result.append("1 SD imbalance classification: %s\n".format(classification181))
         result.append("Tail imbalance is a descriptive comparison only; it is not predictive or validated.\n")
     }
+
+    private fun appendStep182TailImbalanceConsistency(
+        result: StringBuilder,
+        step50CoreNumbers: Map<String, Int>,
+        step67CrossShellEdges: List<Pair<String, String>>
+    ) {
+        result.append("\n--- Step 182: Tail Imbalance Consistency ---\n")
+        val shifts182 = step67CrossShellEdges.mapNotNull { (a, b) ->
+            val sa = step50CoreNumbers[a]
+            val sb = step50CoreNumbers[b]
+            if (sa != null && sb != null) (sb - sa).toDouble() else null
+        }
+        if (shifts182.size < 2) {
+            result.append("Analysis unavailable: insufficient valid observations.\n")
+            return
+        }
+        val mean182 = shifts182.average()
+        val sd182 = kotlin.math.sqrt(shifts182.map { (it - mean182) * (it - mean182) }.average())
+        if (sd182 == 0.0) {
+            result.append("Tail imbalance consistency: neutral (constant observations).\n")
+            return
+        }
+        val upper1 = shifts182.count { it > mean182 + sd182 }
+        val lower1 = shifts182.count { it < mean182 - sd182 }
+        val upper2 = shifts182.count { it > mean182 + 2.0 * sd182 }
+        val lower2 = shifts182.count { it < mean182 - 2.0 * sd182 }
+        val imbalance1 = 100.0 * (upper1 - lower1) / shifts182.size
+        val imbalance2 = 100.0 * (upper2 - lower2) / shifts182.size
+        result.append("1 SD imbalance: %.1f percentage points\n".format(imbalance1))
+        result.append("2 SD imbalance: %.1f percentage points\n".format(imbalance2))
+        val sameDirection182 = (imbalance1 > 0.0 && imbalance2 > 0.0) || (imbalance1 < 0.0 && imbalance2 < 0.0)
+        val bothNearNeutral182 = kotlin.math.abs(imbalance1) < 5.0 && kotlin.math.abs(imbalance2) < 5.0
+        val label182 = when {
+            bothNearNeutral182 -> "Consistently near-neutral (descriptive)"
+            sameDirection182 -> "Direction-consistent across thresholds (descriptive)"
+            else -> "Threshold-direction differs or weak signal (descriptive)"
+        }
+        result.append("Consistency classification: %s\n".format(label182))
+        result.append("This threshold comparison is descriptive only.\n")
+    }
+
 
 
 }
