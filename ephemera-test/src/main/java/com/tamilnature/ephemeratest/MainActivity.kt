@@ -7528,6 +7528,7 @@ private fun appendStep114RankAgreementRobustness(
             appendStep177ShiftDistributionShapeClassification(result, step50CoreNumbers, step67CrossShellEdges)
             appendStep178ShiftKurtosisClassification(result, step50CoreNumbers, step67CrossShellEdges)
             appendStep179ShiftTailObservationRate(result, step50CoreNumbers, step67CrossShellEdges)
+            appendStep180DirectionalTailRate(result, step50CoreNumbers, step67CrossShellEdges)
 
     }
 
@@ -8792,6 +8793,43 @@ private fun appendStep114RankAgreementRobustness(
         result.append("Observations beyond 1 SD: %d (%.1f%%)\n".format(tail1_179, 100.0 * tail1_179 / shifts179.size))
         result.append("Observations beyond 2 SD: %d (%.1f%%)\n".format(tail2_179, 100.0 * tail2_179 / shifts179.size))
         result.append("Tail rates are descriptive summaries; no predictive or validated interpretation is implied.\n")
+    }
+
+
+
+    private fun appendStep180DirectionalTailRate(
+        result: StringBuilder,
+        step50CoreNumbers: Map<String, Int>,
+        step67CrossShellEdges: List<Pair<String, String>>
+    ) {
+        result.append("\n--- Step 180: Directional Shift Tail Rates ---\n")
+        val shifts180 = step67CrossShellEdges.mapNotNull { (a, b) ->
+            val sa = step50CoreNumbers[a]
+            val sb = step50CoreNumbers[b]
+            if (sa != null && sb != null) (sb - sa).toDouble() else null
+        }
+        if (shifts180.size < 2) {
+            result.append("Analysis unavailable: insufficient valid observations.\n")
+            return
+        }
+        val mean180 = shifts180.average()
+        val sd180 = kotlin.math.sqrt(shifts180.map { (it - mean180) * (it - mean180) }.average())
+        result.append("Valid observations: %d\n".format(shifts180.size))
+        result.append("Mean signed shift: %.3f\n".format(mean180))
+        result.append("Standard deviation: %.3f\n".format(sd180))
+        if (sd180 == 0.0) {
+            result.append("Directional tails: none (constant values)\n")
+            return
+        }
+        val upper1 = shifts180.count { it > mean180 + sd180 }
+        val lower1 = shifts180.count { it < mean180 - sd180 }
+        val upper2 = shifts180.count { it > mean180 + 2.0 * sd180 }
+        val lower2 = shifts180.count { it < mean180 - 2.0 * sd180 }
+        result.append("Upper tail beyond +1 SD: %d (%.1f%%)\n".format(upper1, 100.0 * upper1 / shifts180.size))
+        result.append("Lower tail beyond -1 SD: %d (%.1f%%)\n".format(lower1, 100.0 * lower1 / shifts180.size))
+        result.append("Upper tail beyond +2 SD: %d (%.1f%%)\n".format(upper2, 100.0 * upper2 / shifts180.size))
+        result.append("Lower tail beyond -2 SD: %d (%.1f%%)\n".format(lower2, 100.0 * lower2 / shifts180.size))
+        result.append("Directional tail rates are descriptive only; they are not predictive or validated.\n")
     }
 
 
