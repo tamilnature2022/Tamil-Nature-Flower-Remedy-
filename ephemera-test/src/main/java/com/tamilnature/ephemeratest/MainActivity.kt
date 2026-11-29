@@ -7506,6 +7506,7 @@ private fun appendStep114RankAgreementRobustness(
             appendStep155AdjacentIntervalContrast(result, step50CoreNumbers, step67CrossShellEdges)
             appendStep156GapIntervalCumulativeShares(result, step50CoreNumbers, step67CrossShellEdges)
             appendStep157GapIntervalThresholdMilestones(result, step50CoreNumbers, step67CrossShellEdges)
+            appendStep158GapIntervalPercentileAnchors(result, step50CoreNumbers, step67CrossShellEdges)
 
     }
 
@@ -7874,6 +7875,31 @@ private fun appendStep114RankAgreementRobustness(
             result.append("Cumulative %.0f%% milestone reached at interval: %s\n".format(target157, reached157 ?: "not reached"))
         }
         result.append("Milestones identify cumulative distribution thresholds across ordered gap bins; they are descriptive only.\n")
+    }
+
+
+    private fun appendStep158GapIntervalPercentileAnchors(
+        result: StringBuilder,
+        step50CoreNumbers: Map<String, Int>,
+        step67CrossShellEdges: List<Pair<String, String>>
+    ) {
+        result.append("\n--- Step 158: Gap Interval Percentile Anchors ---\n")
+        val gaps158 = step67CrossShellEdges.mapNotNull { (a, b) ->
+            val sa = step50CoreNumbers[a]
+            val sb = step50CoreNumbers[b]
+            if (sa != null && sb != null) kotlin.math.abs(sa - sb) else null
+        }.sorted()
+        if (gaps158.isEmpty()) {
+            result.append("Percentile anchors unavailable: no valid observations.\n")
+            return
+        }
+        val percentiles158 = listOf(10, 25, 50, 75, 90, 95)
+        result.append("Valid observations: %d\n".format(gaps158.size))
+        percentiles158.forEach { p158 ->
+            val index158 = (((p158 / 100.0) * gaps158.size).toInt() - 1).coerceIn(0, gaps158.lastIndex)
+            result.append("P%d gap value: %d\n".format(p158, gaps158[index158]))
+        }
+        result.append("Percentile anchors summarize the sorted observed gap values; descriptive only.\n")
     }
 
 }
