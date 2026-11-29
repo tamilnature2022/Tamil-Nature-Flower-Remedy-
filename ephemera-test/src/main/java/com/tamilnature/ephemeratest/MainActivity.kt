@@ -7499,6 +7499,7 @@ private fun appendStep114RankAgreementRobustness(
             appendStep148GapIntervalCoverage(result, step50CoreNumbers, step67CrossShellEdges)
             appendStep149GapIntervalCoverageDetail(result, step50CoreNumbers, step67CrossShellEdges)
             appendStep150GapIntervalBalance(result, step50CoreNumbers, step67CrossShellEdges)
+            appendStep151GapIntervalDistributionConcentration(result, step50CoreNumbers, step67CrossShellEdges)
 
     }
 
@@ -7602,6 +7603,46 @@ private fun appendStep114RankAgreementRobustness(
             result.append("%s | count=%d | deviation-from-mean=%.2f\n".format(label, count, delta))
         }
         result.append("This interval balance summary is descriptive only and does not imply prediction or causal/astrological validity.\n")
+    }
+
+
+
+    private fun appendStep151GapIntervalDistributionConcentration(
+        result: StringBuilder,
+        step50CoreNumbers: Map<String, Int>,
+        step67CrossShellEdges: List<Pair<String, String>>
+    ) {
+        result.append("\n--- Step 151: Gap Interval Distribution Concentration ---\n")
+        val gaps151 = step67CrossShellEdges.mapNotNull { (a, b) ->
+            val sa = step50CoreNumbers[a]
+            val sb = step50CoreNumbers[b]
+            if (sa != null && sb != null) kotlin.math.abs(sa - sb) else null
+        }
+        if (gaps151.isEmpty()) {
+            result.append("Concentration analysis unavailable: no valid observations.\n")
+            return
+        }
+        val ranges151 = listOf(
+            Pair("0-10", 0..10), Pair("11-20", 11..20), Pair("21-30", 21..30),
+            Pair("31-40", 31..40), Pair("41-50", 41..50), Pair("51+", 51..Int.MAX_VALUE)
+        )
+        val counts151 = ranges151.map { (_, range) -> gaps151.count { it in range } }
+        val total151 = counts151.sum().toDouble()
+        val shares151 = counts151.map { it / total151 }
+        val hhi151 = shares151.sumOf { it * it }
+        val nonZero151 = shares151.count { it > 0.0 }
+        val normalized151 = if (nonZero151 > 1) {
+            val entropy151 = -shares151.filter { it > 0.0 }.sumOf { it * kotlin.math.ln(it) }
+            entropy151 / kotlin.math.ln(nonZero151.toDouble())
+        } else 0.0
+        result.append("Total observations: %d\n".format(gaps151.size))
+        result.append("Largest interval share: %.2f%%\n".format((shares151.maxOrNull() ?: 0.0) * 100.0))
+        result.append("Concentration index (sum of squared shares): %.4f\n".format(hhi151))
+        result.append("Normalized interval entropy: %.4f\n".format(normalized151))
+        ranges151.forEachIndexed { index, (label, _) ->
+            result.append("%s | count=%d | share=%.2f%%\n".format(label, counts151[index], shares151[index] * 100.0))
+        }
+        result.append("Distribution concentration metrics are descriptive only and do not imply prediction or causal/astrological validity.\n")
     }
 
 
