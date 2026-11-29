@@ -7511,6 +7511,7 @@ private fun appendStep114RankAgreementRobustness(
             appendStep160GapIntervalPercentileAsymmetry(result, step50CoreNumbers, step67CrossShellEdges)
             appendStep161GapIntervalShapeClassification(result, step50CoreNumbers, step67CrossShellEdges)
             appendStep162GapIntervalTailBalance(result, step50CoreNumbers, step67CrossShellEdges)
+            appendStep163GapIntervalTailExtension(result, step50CoreNumbers, step67CrossShellEdges)
 
     }
 
@@ -8084,6 +8085,54 @@ private fun appendStep114RankAgreementRobustness(
         result.append("This is a descriptive tail-balance summary of observed gaps.\n")
     }
 
+
+
+    private fun appendStep163GapIntervalTailExtension(
+        result: StringBuilder,
+        step50CoreNumbers: Map<String, Int>,
+        step67CrossShellEdges: List<Pair<String, String>>
+    ) {
+        result.append("\n--- Step 163: Gap Interval Tail Extension ---\n")
+        val values = step67CrossShellEdges.mapNotNull { (a, b) ->
+            val sa = step50CoreNumbers[a]
+            val sb = step50CoreNumbers[b]
+            if (sa != null && sb != null) kotlin.math.abs(sa - sb) else null
+        }.sorted()
+        if (values.isEmpty()) {
+            result.append("Tail-extension profile unavailable: no valid observations.\n")
+            return
+        }
+        fun q163(p: Double): Int {
+            val idx = ((p * values.size).toInt() - 1).coerceIn(0, values.lastIndex)
+            return values[idx]
+        }
+        val p10 = q163(0.10)
+        val p25 = q163(0.25)
+        val p50 = q163(0.50)
+        val p75 = q163(0.75)
+        val p90 = q163(0.90)
+        val lowerOuter = (p25 - p10).toDouble()
+        val upperOuter = (p90 - p75).toDouble()
+        val central = (p75 - p25).toDouble()
+        val outerTotal = lowerOuter + upperOuter
+        val outerBalance = if (outerTotal == 0.0) 0.0 else (upperOuter - lowerOuter) / outerTotal
+        val tailCentralRatio = if (central == 0.0) 0.0 else outerTotal / central
+        val profile = when {
+            outerTotal == 0.0 -> "Outer percentile bands have zero spread"
+            outerBalance > 0.15 -> "Upper outer band wider"
+            outerBalance < -0.15 -> "Lower outer band wider"
+            else -> "Outer bands approximately balanced"
+        }
+        result.append("Valid observations: %d\n".format(values.size))
+        result.append("P10/P25/P50/P75/P90: %d / %d / %d / %d / %d\n".format(p10, p25, p50, p75, p90))
+        result.append("Lower outer band (P25-P10): %.2f\n".format(lowerOuter))
+        result.append("Upper outer band (P90-P75): %.2f\n".format(upperOuter))
+        result.append("Outer-band balance index: %.3f\n".format(outerBalance))
+        result.append("Outer-band profile: %s\n".format(profile))
+        result.append("Central percentile span (P75-P25): %.2f\n".format(central))
+        result.append("Outer-band to central-span ratio: %.3f\n".format(tailCentralRatio))
+        result.append("Descriptive comparison of outer percentile bands; not a predictive or causal measure.\n")
+    }
 
 
 }
