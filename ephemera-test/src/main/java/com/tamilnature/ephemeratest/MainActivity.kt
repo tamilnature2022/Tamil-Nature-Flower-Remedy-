@@ -7532,6 +7532,7 @@ private fun appendStep114RankAgreementRobustness(
             appendStep181DirectionalTailImbalance(result, step50CoreNumbers, step67CrossShellEdges)
             appendStep182TailImbalanceConsistency(result, step50CoreNumbers, step67CrossShellEdges)
             appendStep183RobustDispersionProfile(result, step50CoreNumbers, step67CrossShellEdges)
+            appendStep184OutlierSensitivity(result, step50CoreNumbers, step67CrossShellEdges)
 
     }
 
@@ -8970,6 +8971,56 @@ private fun appendStep114RankAgreementRobustness(
         }
         result.append("Dispersion profile: %s\n".format(profile183))
         result.append("Robust dispersion metrics are descriptive only, not predictive or validated.\n")
+    }
+
+    private fun appendStep184OutlierSensitivity(
+        result: StringBuilder,
+        step50CoreNumbers: Map<String, Int>,
+        step67CrossShellEdges: List<Pair<String, String>>
+    ) {
+        result.append("\n--- Step 184: Outlier Sensitivity Analysis ---\n")
+        val shifts184 = step67CrossShellEdges.mapNotNull { (a, b) ->
+            val sa = step50CoreNumbers[a]
+            val sb = step50CoreNumbers[b]
+            if (sa != null && sb != null) (sb - sa).toDouble() else null
+        }.sorted()
+        if (shifts184.size < 4) {
+            result.append("Analysis unavailable: insufficient valid observations.\n")
+            return
+        }
+        fun median184(values: List<Double>): Double {
+            val sorted = values.sorted()
+            val n = sorted.size
+            return if (n % 2 == 1) sorted[n / 2] else (sorted[n / 2 - 1] + sorted[n / 2]) / 2.0
+        }
+        val n184 = shifts184.size
+        val q1_184 = median184(shifts184.take(n184 / 2))
+        val q3_184 = median184(shifts184.drop((n184 + 1) / 2))
+        val iqr184 = q3_184 - q1_184
+        val lower184 = q1_184 - 1.5 * iqr184
+        val upper184 = q3_184 + 1.5 * iqr184
+        val flagged184 = shifts184.filter { it < lower184 || it > upper184 }
+        val rawMean184 = shifts184.average()
+        val trimCount184 = (n184 * 0.10).toInt().coerceAtMost((n184 - 1) / 2)
+        val trimmed184 = shifts184.drop(trimCount184).dropLast(trimCount184)
+        val trimmedMean184 = trimmed184.average()
+        val winsor184 = shifts184.map { it.coerceIn(lower184, upper184) }
+        val winsorMean184 = winsor184.average()
+        result.append("Observations: %d\n".format(n184))
+        result.append("IQR lower fence: %.3f | upper fence: %.3f\n".format(lower184, upper184))
+        result.append("Flagged observations (IQR rule): %d\n".format(flagged184.size))
+        result.append("Raw mean: %.3f\n".format(rawMean184))
+        result.append("10%% trimmed mean: %.3f\n".format(trimmedMean184))
+        result.append("Winsorized mean: %.3f\n".format(winsorMean184))
+        val delta184 = kotlin.math.abs(rawMean184 - trimmedMean184)
+        result.append("Raw vs trimmed mean difference: %.3f\n".format(delta184))
+        val label184 = when {
+            flagged184.isEmpty() -> "No IQR-rule outliers detected"
+            delta184 < 0.5 -> "Mean appears relatively stable under trimming (descriptive)"
+            else -> "Mean may be sensitive to extreme observations (descriptive)"
+        }
+        result.append("Sensitivity summary: %s\n".format(label184))
+        result.append("Outlier flags are statistical markers only, not errors or predictive signals.\n")
     }
 
 
