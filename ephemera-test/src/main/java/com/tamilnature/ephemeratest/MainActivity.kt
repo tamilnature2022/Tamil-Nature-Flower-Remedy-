@@ -7534,6 +7534,7 @@ private fun appendStep114RankAgreementRobustness(
             appendStep183RobustDispersionProfile(result, step50CoreNumbers, step67CrossShellEdges)
             appendStep184OutlierSensitivity(result, step50CoreNumbers, step67CrossShellEdges)
             appendStep185LeaveOneOutStability(result, step50CoreNumbers, step67CrossShellEdges)
+            appendStep186MeanUncertaintySummary(result, step50CoreNumbers, step67CrossShellEdges)
 
     }
 
@@ -9061,5 +9062,36 @@ private fun appendStep114RankAgreementRobustness(
         result.append("Stability summary: %s\n".format(stability185))
         result.append("Leave-one-out stability is descriptive, not predictive or inferential validation.\n")
     }
+
+    private fun appendStep186MeanUncertaintySummary(
+        result: StringBuilder,
+        step50CoreNumbers: Map<String, Int>,
+        step67CrossShellEdges: List<Pair<String, String>>
+    ) {
+        result.append("\n--- Step 186: Mean Uncertainty Summary ---\n")
+        val shifts186 = step67CrossShellEdges.mapNotNull { (a, b) ->
+            val sa = step50CoreNumbers[a]
+            val sb = step50CoreNumbers[b]
+            if (sa != null && sb != null) (sb - sa).toDouble() else null
+        }
+        if (shifts186.size < 2) {
+            result.append("Insufficient observations for uncertainty summary (need at least 2).\n")
+            return
+        }
+        val n186 = shifts186.size
+        val mean186 = shifts186.average()
+        val variance186 = shifts186.sumOf { (it - mean186) * (it - mean186) } / (n186 - 1)
+        val sd186 = kotlin.math.sqrt(variance186)
+        val se186 = sd186 / kotlin.math.sqrt(n186.toDouble())
+        val lower186 = mean186 - 1.96 * se186
+        val upper186 = mean186 + 1.96 * se186
+        result.append("Observations: %d\n".format(n186))
+        result.append("Mean shift: %.3f\n".format(mean186))
+        result.append("Standard deviation: %.3f\n".format(sd186))
+        result.append("Standard error: %.3f\n".format(se186))
+        result.append("Approximate 95%% interval (normal approximation): %.3f to %.3f\n".format(lower186, upper186))
+        result.append("This interval is descriptive and relies on assumptions; it is not proof of significance or predictive validity.\n")
+    }
+
 
 }
