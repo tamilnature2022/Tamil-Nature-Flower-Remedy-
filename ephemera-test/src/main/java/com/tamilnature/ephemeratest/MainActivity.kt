@@ -7519,6 +7519,7 @@ private fun appendStep114RankAgreementRobustness(
             appendStep168SymmetryStabilityTrendProfile(result, step50CoreNumbers, step67CrossShellEdges)
             appendStep169SymmetryShiftMagnitudeBands(result, step50CoreNumbers, step67CrossShellEdges)
             appendStep170SymmetryShiftBandDistribution(result, step50CoreNumbers, step67CrossShellEdges)
+            appendStep171SymmetryShiftDirectionSummary(result, step50CoreNumbers, step67CrossShellEdges)
 
     }
 
@@ -8469,6 +8470,33 @@ private fun appendStep114RankAgreementRobustness(
         result.append("Band boundaries are descriptive and applied consistently to absolute shift values.\n")
     }
 
+
+    private fun appendStep171SymmetryShiftDirectionSummary(
+        result: StringBuilder,
+        step50CoreNumbers: Map<String, Int>,
+        step67CrossShellEdges: List<Pair<String, String>>
+    ) {
+        result.append("\n--- Step 171: Symmetry Shift Direction Summary ---\n")
+        val shifts171 = step67CrossShellEdges.mapNotNull { (a, b) ->
+            val sa = step50CoreNumbers[a]
+            val sb = step50CoreNumbers[b]
+            if (sa != null && sb != null) sb - sa else null
+        }
+        if (shifts171.isEmpty()) {
+            result.append("Direction summary unavailable: no valid observations.\n")
+            return
+        }
+        val negative171 = shifts171.count { it < 0 }
+        val zero171 = shifts171.count { it == 0 }
+        val positive171 = shifts171.count { it > 0 }
+        val mean171 = shifts171.average()
+        result.append("Valid signed observations: %d\n".format(shifts171.size))
+        result.append("Negative shifts (B lower than A): %d (%.1f%%)\n".format(negative171, negative171 * 100.0 / shifts171.size))
+        result.append("Zero shifts: %d (%.1f%%)\n".format(zero171, zero171 * 100.0 / shifts171.size))
+        result.append("Positive shifts (B higher than A): %d (%.1f%%)\n".format(positive171, positive171 * 100.0 / shifts171.size))
+        result.append("Mean signed shift (B-A): %.3f\n".format(mean171))
+        result.append("Direction depends on pair ordering and is descriptive only.\n")
+    }
 
 
 }
