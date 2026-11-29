@@ -7520,6 +7520,7 @@ private fun appendStep114RankAgreementRobustness(
             appendStep169SymmetryShiftMagnitudeBands(result, step50CoreNumbers, step67CrossShellEdges)
             appendStep170SymmetryShiftBandDistribution(result, step50CoreNumbers, step67CrossShellEdges)
             appendStep171SymmetryShiftDirectionSummary(result, step50CoreNumbers, step67CrossShellEdges)
+            appendStep172SignedShiftMagnitudeDistribution(result, step50CoreNumbers, step67CrossShellEdges)
 
     }
 
@@ -8496,6 +8497,38 @@ private fun appendStep114RankAgreementRobustness(
         result.append("Positive shifts (B higher than A): %d (%.1f%%)\n".format(positive171, positive171 * 100.0 / shifts171.size))
         result.append("Mean signed shift (B-A): %.3f\n".format(mean171))
         result.append("Direction depends on pair ordering and is descriptive only.\n")
+    }
+
+
+    private fun appendStep172SignedShiftMagnitudeDistribution(
+        result: StringBuilder,
+        step50CoreNumbers: Map<String, Int>,
+        step67CrossShellEdges: List<Pair<String, String>>
+    ) {
+        result.append("\n--- Step 172: Signed Shift Magnitude Distribution ---\n")
+        val shifts172 = step67CrossShellEdges.mapNotNull { (a, b) ->
+            val sa = step50CoreNumbers[a]
+            val sb = step50CoreNumbers[b]
+            if (sa != null && sb != null) sb - sa else null
+        }
+        if (shifts172.isEmpty()) {
+            result.append("Signed magnitude distribution unavailable: no valid observations.\n")
+            return
+        }
+        val bands172 = listOf(
+            "Negative 1-3 (Small)" to shifts172.count { it in -3..-1 },
+            "Negative 4-6 (Moderate)" to shifts172.count { it in -6..-4 },
+            "Negative 7+ (Higher)" to shifts172.count { it <= -7 },
+            "Zero" to shifts172.count { it == 0 },
+            "Positive 1-3 (Small)" to shifts172.count { it in 1..3 },
+            "Positive 4-6 (Moderate)" to shifts172.count { it in 4..6 },
+            "Positive 7+ (Higher)" to shifts172.count { it >= 7 }
+        )
+        result.append("Valid signed observations: %d\n".format(shifts172.size))
+        bands172.forEach { (label, count) ->
+            result.append("%s: %d (%.1f%%)\n".format(label, count, count * 100.0 / shifts172.size))
+        }
+        result.append("Signed magnitude bands are descriptive, not predictive or validated.\n")
     }
 
 
