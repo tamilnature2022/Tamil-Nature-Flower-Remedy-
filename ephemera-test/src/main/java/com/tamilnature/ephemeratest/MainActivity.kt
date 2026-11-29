@@ -7527,6 +7527,7 @@ private fun appendStep114RankAgreementRobustness(
             appendStep176ShiftDistributionShape(result, step50CoreNumbers, step67CrossShellEdges)
             appendStep177ShiftDistributionShapeClassification(result, step50CoreNumbers, step67CrossShellEdges)
             appendStep178ShiftKurtosisClassification(result, step50CoreNumbers, step67CrossShellEdges)
+            appendStep179ShiftTailObservationRate(result, step50CoreNumbers, step67CrossShellEdges)
 
     }
 
@@ -8760,5 +8761,38 @@ private fun appendStep114RankAgreementRobustness(
         result.append("Convention: excess kurtosis below -0.5, above 0.5, or between; descriptive thresholds only.\n")
         result.append("This classification is descriptive and not validated or predictive.\n")
     }
+
+    private fun appendStep179ShiftTailObservationRate(
+        result: StringBuilder,
+        step50CoreNumbers: Map<String, Int>,
+        step67CrossShellEdges: List<Pair<String, String>>
+    ) {
+        result.append("\n--- Step 179: Shift Tail Observation Rate ---\n")
+        val shifts179 = step67CrossShellEdges.mapNotNull { (a, b) ->
+            val sa = step50CoreNumbers[a]
+            val sb = step50CoreNumbers[b]
+            if (sa != null && sb != null) (sb - sa).toDouble() else null
+        }
+        if (shifts179.size < 2) {
+            result.append("Analysis unavailable: insufficient valid observations.\n")
+            return
+        }
+        val mean179 = shifts179.average()
+        val sd179 = kotlin.math.sqrt(shifts179.map { (it - mean179) * (it - mean179) }.average())
+        result.append("Valid observations: %d\n".format(shifts179.size))
+        result.append("Mean signed shift: %.3f\n".format(mean179))
+        result.append("Standard deviation: %.3f\n".format(sd179))
+        if (sd179 == 0.0) {
+            result.append("Tail observations beyond 1 SD: 0 (constant values)\n")
+            result.append("Tail observations beyond 2 SD: 0 (constant values)\n")
+            return
+        }
+        val tail1_179 = shifts179.count { kotlin.math.abs(it - mean179) > sd179 }
+        val tail2_179 = shifts179.count { kotlin.math.abs(it - mean179) > 2.0 * sd179 }
+        result.append("Observations beyond 1 SD: %d (%.1f%%)\n".format(tail1_179, 100.0 * tail1_179 / shifts179.size))
+        result.append("Observations beyond 2 SD: %d (%.1f%%)\n".format(tail2_179, 100.0 * tail2_179 / shifts179.size))
+        result.append("Tail rates are descriptive summaries; no predictive or validated interpretation is implied.\n")
+    }
+
 
 }
