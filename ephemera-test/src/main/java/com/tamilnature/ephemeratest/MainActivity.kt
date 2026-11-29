@@ -7508,6 +7508,7 @@ private fun appendStep114RankAgreementRobustness(
             appendStep157GapIntervalThresholdMilestones(result, step50CoreNumbers, step67CrossShellEdges)
             appendStep158GapIntervalPercentileAnchors(result, step50CoreNumbers, step67CrossShellEdges)
             appendStep159GapIntervalPercentileSpread(result, step50CoreNumbers, step67CrossShellEdges)
+            appendStep160GapIntervalPercentileAsymmetry(result, step50CoreNumbers, step67CrossShellEdges)
 
     }
 
@@ -7935,6 +7936,48 @@ private fun appendStep114RankAgreementRobustness(
         result.append("P50-P10 lower spread: %d\n".format(p50_159 - p10_159))
         result.append("Percentile spread indicators describe dispersion in observed gap values; descriptive only.\n")
     }
+
+
+    private fun appendStep160GapIntervalPercentileAsymmetry(
+        result: StringBuilder,
+        step50CoreNumbers: Map<String, Int>,
+        step67CrossShellEdges: List<Pair<String, String>>
+    ) {
+        result.append("\n--- Step 160: Gap Interval Percentile Asymmetry ---\n")
+        val gaps160 = step67CrossShellEdges.mapNotNull { (a, b) ->
+            val sa = step50CoreNumbers[a]
+            val sb = step50CoreNumbers[b]
+            if (sa != null && sb != null) kotlin.math.abs(sa - sb) else null
+        }.sorted()
+        if (gaps160.isEmpty()) {
+            result.append("Percentile asymmetry unavailable: no valid observations.\n")
+            return
+        }
+        fun percentile160(p: Int): Int {
+            val index = (((p / 100.0) * gaps160.size).toInt() - 1).coerceIn(0, gaps160.lastIndex)
+            return gaps160[index]
+        }
+        val p10 = percentile160(10)
+        val p25 = percentile160(25)
+        val p50 = percentile160(50)
+        val p75 = percentile160(75)
+        val p90 = percentile160(90)
+        val lower = (p50 - p10).toDouble()
+        val upper = (p90 - p50).toDouble()
+        val interquartileLower = (p50 - p25).toDouble()
+        val interquartileUpper = (p75 - p50).toDouble()
+        val totalSpread = lower + upper
+        val asymmetry = if (totalSpread == 0.0) 0.0 else (upper - lower) / totalSpread
+        val iqrTotal = interquartileLower + interquartileUpper
+        val iqrAsymmetry = if (iqrTotal == 0.0) 0.0 else (interquartileUpper - interquartileLower) / iqrTotal
+        result.append("Valid observations: %d\n".format(gaps160.size))
+        result.append("P50-P10 lower spread: %.2f\n".format(lower))
+        result.append("P90-P50 upper spread: %.2f\n".format(upper))
+        result.append("Normalized P10-P50-P90 asymmetry: %.3f\n".format(asymmetry))
+        result.append("Normalized interquartile asymmetry: %.3f\n".format(iqrAsymmetry))
+        result.append("Positive values indicate relatively wider upper spreads; negative values indicate relatively wider lower spreads. Descriptive only.\n")
+    }
+
 
 
 }
