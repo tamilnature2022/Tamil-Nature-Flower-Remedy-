@@ -7523,6 +7523,7 @@ private fun appendStep114RankAgreementRobustness(
             appendStep172SignedShiftMagnitudeDistribution(result, step50CoreNumbers, step67CrossShellEdges)
             appendStep173ShiftMagnitudeStatistics(result, step50CoreNumbers, step67CrossShellEdges)
             appendStep174ShiftMagnitudeDispersion(result, step50CoreNumbers, step67CrossShellEdges)
+            appendStep175ShiftMagnitudeRobustSpread(result, step50CoreNumbers, step67CrossShellEdges)
 
     }
 
@@ -8601,6 +8602,40 @@ private fun appendStep114RankAgreementRobustness(
         result.append("Q3 absolute shift: %.3f\n".format(q3_174))
         result.append("Interquartile range (IQR): %.3f\n".format(q3_174 - q1_174))
         result.append("Dispersion metrics are descriptive only, not validated or predictive.\n")
+    }
+
+
+
+    private fun appendStep175ShiftMagnitudeRobustSpread(
+        result: StringBuilder,
+        step50CoreNumbers: Map<String, Int>,
+        step67CrossShellEdges: List<Pair<String, String>>
+    ) {
+        result.append("\n--- Step 175: Robust Shift Magnitude Spread ---\n")
+        val magnitudes175 = step67CrossShellEdges.mapNotNull { (a, b) ->
+            val sa = step50CoreNumbers[a]
+            val sb = step50CoreNumbers[b]
+            if (sa != null && sb != null) kotlin.math.abs(sb - sa).toDouble() else null
+        }.sorted()
+        if (magnitudes175.isEmpty()) {
+            result.append("Robust spread analysis unavailable: no valid observations.\n")
+            return
+        }
+        fun median175(values: List<Double>): Double {
+            val sorted = values.sorted()
+            val middle = sorted.size / 2
+            return if (sorted.size % 2 == 0) (sorted[middle - 1] + sorted[middle]) / 2.0 else sorted[middle]
+        }
+        val median175Value = median175(magnitudes175)
+        val deviations175 = magnitudes175.map { kotlin.math.abs(it - median175Value) }
+        val mad175 = median175(deviations175)
+        val min175 = magnitudes175.first()
+        val max175 = magnitudes175.last()
+        result.append("Valid observations: %d\n".format(magnitudes175.size))
+        result.append("Median absolute shift: %.3f\n".format(median175Value))
+        result.append("Median absolute deviation (MAD): %.3f\n".format(mad175))
+        result.append("Magnitude range: %.3f to %.3f\n".format(min175, max175))
+        result.append("Robust spread measures are descriptive only, not validated or predictive.\n")
     }
 
 }
