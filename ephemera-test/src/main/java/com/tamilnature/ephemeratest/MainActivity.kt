@@ -7522,6 +7522,7 @@ private fun appendStep114RankAgreementRobustness(
             appendStep171SymmetryShiftDirectionSummary(result, step50CoreNumbers, step67CrossShellEdges)
             appendStep172SignedShiftMagnitudeDistribution(result, step50CoreNumbers, step67CrossShellEdges)
             appendStep173ShiftMagnitudeStatistics(result, step50CoreNumbers, step67CrossShellEdges)
+            appendStep174ShiftMagnitudeDispersion(result, step50CoreNumbers, step67CrossShellEdges)
 
     }
 
@@ -8562,6 +8563,44 @@ private fun appendStep114RankAgreementRobustness(
         result.append("Maximum absolute shift: %d\n".format(max173))
         result.append("Zero magnitude: %d (%.1f%%)\n".format(zero173, zero173 * 100.0 / magnitudes173.size))
         result.append("Absolute-shift statistics are descriptive only, not validated or predictive.\n")
+    }
+
+
+    private fun appendStep174ShiftMagnitudeDispersion(
+        result: StringBuilder,
+        step50CoreNumbers: Map<String, Int>,
+        step67CrossShellEdges: List<Pair<String, String>>
+    ) {
+        result.append("\n--- Step 174: Shift Magnitude Dispersion ---\n")
+        val magnitudes174 = step67CrossShellEdges.mapNotNull { (a, b) ->
+            val sa = step50CoreNumbers[a]
+            val sb = step50CoreNumbers[b]
+            if (sa != null && sb != null) kotlin.math.abs(sb - sa).toDouble() else null
+        }.sorted()
+        if (magnitudes174.isEmpty()) {
+            result.append("Shift magnitude dispersion unavailable: no valid observations.\n")
+            return
+        }
+        val mean174 = magnitudes174.average()
+        val variance174 = magnitudes174.map { (it - mean174) * (it - mean174) }.average()
+        val sd174 = kotlin.math.sqrt(variance174)
+        fun percentile174(p: Double): Double {
+            val index = (magnitudes174.size - 1) * p
+            val lower = index.toInt()
+            val upper = kotlin.math.ceil(index).toInt()
+            if (lower == upper) return magnitudes174[lower]
+            val weight = index - lower
+            return magnitudes174[lower] * (1.0 - weight) + magnitudes174[upper] * weight
+        }
+        val q1_174 = percentile174(0.25)
+        val q3_174 = percentile174(0.75)
+        result.append("Valid observations: %d\n".format(magnitudes174.size))
+        result.append("Population variance: %.3f\n".format(variance174))
+        result.append("Population standard deviation: %.3f\n".format(sd174))
+        result.append("Q1 absolute shift: %.3f\n".format(q1_174))
+        result.append("Q3 absolute shift: %.3f\n".format(q3_174))
+        result.append("Interquartile range (IQR): %.3f\n".format(q3_174 - q1_174))
+        result.append("Dispersion metrics are descriptive only, not validated or predictive.\n")
     }
 
 }
