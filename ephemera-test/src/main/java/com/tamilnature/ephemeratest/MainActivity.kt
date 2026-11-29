@@ -7503,6 +7503,7 @@ private fun appendStep114RankAgreementRobustness(
             appendStep152GapIntervalDispersionProfile(result, step50CoreNumbers, step67CrossShellEdges)
             appendStep153GapIntervalRelativeRepresentation(result, step50CoreNumbers, step67CrossShellEdges)
             appendStep154GapIntervalRankAndDominance(result, step50CoreNumbers, step67CrossShellEdges)
+            appendStep155AdjacentIntervalContrast(result, step50CoreNumbers, step67CrossShellEdges)
 
     }
 
@@ -7765,5 +7766,39 @@ private fun appendStep114RankAgreementRobustness(
         result.append("Ranking and dominance are descriptive summaries only; they do not establish statistical significance or predictive validity.\n")
     }
 
+
+    private fun appendStep155AdjacentIntervalContrast(
+        result: StringBuilder,
+        step50CoreNumbers: Map<String, Int>,
+        step67CrossShellEdges: List<Pair<String, String>>
+    ) {
+        result.append("\n--- Step 155: Adjacent Gap Interval Contrast ---\n")
+        val gaps155 = step67CrossShellEdges.mapNotNull { (a, b) ->
+            val sa = step50CoreNumbers[a]
+            val sb = step50CoreNumbers[b]
+            if (sa != null && sb != null) kotlin.math.abs(sa - sb) else null
+        }
+        if (gaps155.isEmpty()) {
+            result.append("Adjacent-interval contrast unavailable: no valid observations.\n")
+            return
+        }
+        val ranges155 = listOf(
+            Pair("0-10", 0..10), Pair("11-20", 11..20), Pair("21-30", 21..30),
+            Pair("31-40", 31..40), Pair("41-50", 41..50), Pair("51+", 51..Int.MAX_VALUE)
+        )
+        val counts155 = ranges155.map { (_, range) -> gaps155.count { it in range } }
+        val total155 = counts155.sum()
+        val shares155 = counts155.map { if (total155 > 0) it * 100.0 / total155 else 0.0 }
+        result.append("Valid observations: %d\n".format(total155))
+        for (i in 0 until ranges155.size - 1) {
+            val difference155 = counts155[i + 1] - counts155[i]
+            val shareDiff155 = shares155[i + 1] - shares155[i]
+            val direction155 = when { difference155 > 0 -> "next interval higher"; difference155 < 0 -> "next interval lower"; else -> "equal counts" }
+            result.append("%s vs %s | counts=%d/%d | count-difference=%d | share-difference=%.2f pp | %s\n".format(
+                ranges155[i].first, ranges155[i + 1].first, counts155[i], counts155[i + 1], difference155, shareDiff155, direction155
+            ))
+        }
+        result.append("Adjacent contrasts are descriptive comparisons only; they do not establish significance or predictive validity.\n")
+    }
 
 }
