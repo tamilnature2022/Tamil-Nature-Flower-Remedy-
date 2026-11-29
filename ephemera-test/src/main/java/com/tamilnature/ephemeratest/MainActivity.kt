@@ -7501,6 +7501,7 @@ private fun appendStep114RankAgreementRobustness(
             appendStep150GapIntervalBalance(result, step50CoreNumbers, step67CrossShellEdges)
             appendStep151GapIntervalDistributionConcentration(result, step50CoreNumbers, step67CrossShellEdges)
             appendStep152GapIntervalDispersionProfile(result, step50CoreNumbers, step67CrossShellEdges)
+            appendStep153GapIntervalRelativeRepresentation(result, step50CoreNumbers, step67CrossShellEdges)
 
     }
 
@@ -7682,5 +7683,46 @@ private fun appendStep114RankAgreementRobustness(
         result.append("Bin-count dispersion is a descriptive summary and does not establish predictive or causal validity.\n")
     }
 
+
+
+    private fun appendStep153GapIntervalRelativeRepresentation(
+        result: StringBuilder,
+        step50CoreNumbers: Map<String, Int>,
+        step67CrossShellEdges: List<Pair<String, String>>
+    ) {
+        result.append("\n--- Step 153: Gap Interval Relative Representation ---\n")
+        val gaps153 = step67CrossShellEdges.mapNotNull { (a, b) ->
+            val sa = step50CoreNumbers[a]
+            val sb = step50CoreNumbers[b]
+            if (sa != null && sb != null) kotlin.math.abs(sa - sb) else null
+        }
+        if (gaps153.isEmpty()) {
+            result.append("Relative representation unavailable: no valid observations.\n")
+            return
+        }
+        val ranges153 = listOf(
+            Pair("0-10", 0..10), Pair("11-20", 11..20), Pair("21-30", 21..30),
+            Pair("31-40", 31..40), Pair("41-50", 41..50), Pair("51+", 51..Int.MAX_VALUE)
+        )
+        val counts153 = ranges153.map { (_, range) -> gaps153.count { it in range } }
+        val mean153 = counts153.average()
+        val variance153 = counts153.map { (it - mean153) * (it - mean153) }.average()
+        val sd153 = kotlin.math.sqrt(variance153)
+        result.append("Valid observations: %d\n".format(gaps153.size))
+        result.append("Expected equal-bin count (descriptive baseline): %.2f\n".format(mean153))
+        ranges153.forEachIndexed { index, (label, _) ->
+            val z153 = if (sd153 > 0.0) (counts153[index] - mean153) / sd153 else 0.0
+            val status153 = when {
+                counts153[index] > mean153 -> "Above bin-count mean"
+                counts153[index] < mean153 -> "Below bin-count mean"
+                else -> "At bin-count mean"
+            }
+            result.append("%s | count=%d | relative-z=%.3f | %s\n".format(label, counts153[index], z153, status153))
+        }
+        val min153 = counts153.minOrNull() ?: 0
+        val max153 = counts153.maxOrNull() ?: 0
+        result.append("Max/min bin-count ratio: %s\n".format(if (min153 > 0) "%.3f".format(max153.toDouble() / min153) else "undefined (minimum bin count is zero)"))
+        result.append("Relative representation is descriptive and is not a test of statistical significance or predictive validity.\n")
+    }
 
 }
