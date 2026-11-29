@@ -7509,6 +7509,7 @@ private fun appendStep114RankAgreementRobustness(
             appendStep158GapIntervalPercentileAnchors(result, step50CoreNumbers, step67CrossShellEdges)
             appendStep159GapIntervalPercentileSpread(result, step50CoreNumbers, step67CrossShellEdges)
             appendStep160GapIntervalPercentileAsymmetry(result, step50CoreNumbers, step67CrossShellEdges)
+            appendStep161GapIntervalShapeClassification(result, step50CoreNumbers, step67CrossShellEdges)
 
     }
 
@@ -7976,6 +7977,60 @@ private fun appendStep114RankAgreementRobustness(
         result.append("Normalized P10-P50-P90 asymmetry: %.3f\n".format(asymmetry))
         result.append("Normalized interquartile asymmetry: %.3f\n".format(iqrAsymmetry))
         result.append("Positive values indicate relatively wider upper spreads; negative values indicate relatively wider lower spreads. Descriptive only.\n")
+    }
+
+
+    private fun appendStep161GapIntervalShapeClassification(
+        result: StringBuilder,
+        step50CoreNumbers: Map<String, Int>,
+        step67CrossShellEdges: List<Pair<String, String>>
+    ) {
+        result.append("\n--- Step 161: Gap Interval Shape Classification ---\n")
+        val gaps161 = step67CrossShellEdges.mapNotNull { (a, b) ->
+            val sa = step50CoreNumbers[a]
+            val sb = step50CoreNumbers[b]
+            if (sa != null && sb != null) kotlin.math.abs(sa - sb) else null
+        }.sorted()
+        if (gaps161.isEmpty()) {
+            result.append("Shape classification unavailable: no valid observations.\n")
+            return
+        }
+        fun percentile161(p: Int): Int {
+            val index = (((p / 100.0) * gaps161.size).toInt() - 1).coerceIn(0, gaps161.lastIndex)
+            return gaps161[index]
+        }
+        val p10 = percentile161(10)
+        val p25 = percentile161(25)
+        val p50 = percentile161(50)
+        val p75 = percentile161(75)
+        val p90 = percentile161(90)
+        val lower = (p50 - p10).toDouble()
+        val upper = (p90 - p50).toDouble()
+        val lowerIqr = (p50 - p25).toDouble()
+        val upperIqr = (p75 - p50).toDouble()
+        val spread = lower + upper
+        val iqrSpread = lowerIqr + upperIqr
+        val asymmetry = if (spread == 0.0) 0.0 else (upper - lower) / spread
+        val iqrAsymmetry = if (iqrSpread == 0.0) 0.0 else (upperIqr - lowerIqr) / iqrSpread
+        val classification = when {
+            spread == 0.0 -> "Equal / zero percentile spread"
+            asymmetry > 0.15 -> "Upper-side wider (positive asymmetry)"
+            asymmetry < -0.15 -> "Lower-side wider (negative asymmetry)"
+            else -> "Approximately symmetric percentile spread"
+        }
+        val iqrClassification = when {
+            iqrSpread == 0.0 -> "Equal / zero interquartile spread"
+            iqrAsymmetry > 0.15 -> "Upper interquartile side wider"
+            iqrAsymmetry < -0.15 -> "Lower interquartile side wider"
+            else -> "Approximately balanced interquartile spread"
+        }
+        result.append("Valid observations: %d\n".format(gaps161.size))
+        result.append("P10: %d | P25: %d | P50: %d | P75: %d | P90: %d\n".format(p10, p25, p50, p75, p90))
+        result.append("Percentile shape: %s\n".format(classification))
+        result.append("Normalized asymmetry: %.3f\n".format(asymmetry))
+        result.append("Interquartile shape: %s\n".format(iqrClassification))
+        result.append("Normalized interquartile asymmetry: %.3f\n".format(iqrAsymmetry))
+        result.append("Shape labels are descriptive summaries of observed values, not inferential or predictive results.\n")
     }
 
 
