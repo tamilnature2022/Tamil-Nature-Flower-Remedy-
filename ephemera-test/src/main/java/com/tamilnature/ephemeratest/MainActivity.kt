@@ -7505,6 +7505,7 @@ private fun appendStep114RankAgreementRobustness(
             appendStep154GapIntervalRankAndDominance(result, step50CoreNumbers, step67CrossShellEdges)
             appendStep155AdjacentIntervalContrast(result, step50CoreNumbers, step67CrossShellEdges)
             appendStep156GapIntervalCumulativeShares(result, step50CoreNumbers, step67CrossShellEdges)
+            appendStep157GapIntervalThresholdMilestones(result, step50CoreNumbers, step67CrossShellEdges)
 
     }
 
@@ -7837,5 +7838,42 @@ private fun appendStep114RankAgreementRobustness(
         result.append("Cumulative shares summarize the distribution descriptively and do not imply prediction or statistical significance.\n")
     }
 
+
+
+    private fun appendStep157GapIntervalThresholdMilestones(
+        result: StringBuilder,
+        step50CoreNumbers: Map<String, Int>,
+        step67CrossShellEdges: List<Pair<String, String>>
+    ) {
+        result.append("\n--- Step 157: Gap Interval Cumulative Threshold Milestones ---\n")
+        val gaps157 = step67CrossShellEdges.mapNotNull { (a, b) ->
+            val sa = step50CoreNumbers[a]
+            val sb = step50CoreNumbers[b]
+            if (sa != null && sb != null) kotlin.math.abs(sa - sb) else null
+        }
+        if (gaps157.isEmpty()) {
+            result.append("Threshold milestones unavailable: no valid observations.\n")
+            return
+        }
+        val ranges157 = listOf(
+            Pair("0-10", 0..10), Pair("11-20", 11..20), Pair("21-30", 21..30),
+            Pair("31-40", 31..40), Pair("41-50", 41..50), Pair("51+", 51..Int.MAX_VALUE)
+        )
+        val counts157 = ranges157.map { (_, range) -> gaps157.count { it in range } }
+        val total157 = counts157.sum()
+        val milestones157 = listOf(25.0, 50.0, 75.0, 90.0)
+        result.append("Valid observations: %d\n".format(total157))
+        milestones157.forEach { target157 ->
+            var cumulative157 = 0
+            var reached157: String? = null
+            ranges157.forEachIndexed { index, interval ->
+                cumulative157 += counts157[index]
+                val share157 = cumulative157 * 100.0 / total157
+                if (reached157 == null && share157 >= target157) reached157 = interval.first
+            }
+            result.append("Cumulative %.0f%% milestone reached at interval: %s\n".format(target157, reached157 ?: "not reached"))
+        }
+        result.append("Milestones identify cumulative distribution thresholds across ordered gap bins; they are descriptive only.\n")
+    }
 
 }
