@@ -7502,6 +7502,7 @@ private fun appendStep114RankAgreementRobustness(
             appendStep151GapIntervalDistributionConcentration(result, step50CoreNumbers, step67CrossShellEdges)
             appendStep152GapIntervalDispersionProfile(result, step50CoreNumbers, step67CrossShellEdges)
             appendStep153GapIntervalRelativeRepresentation(result, step50CoreNumbers, step67CrossShellEdges)
+            appendStep154GapIntervalRankAndDominance(result, step50CoreNumbers, step67CrossShellEdges)
 
     }
 
@@ -7724,5 +7725,45 @@ private fun appendStep114RankAgreementRobustness(
         result.append("Max/min bin-count ratio: %s\n".format(if (min153 > 0) "%.3f".format(max153.toDouble() / min153) else "undefined (minimum bin count is zero)"))
         result.append("Relative representation is descriptive and is not a test of statistical significance or predictive validity.\n")
     }
+
+    private fun appendStep154GapIntervalRankAndDominance(
+        result: StringBuilder,
+        step50CoreNumbers: Map<String, Int>,
+        step67CrossShellEdges: List<Pair<String, String>>
+    ) {
+        result.append("\n--- Step 154: Gap Interval Rank and Dominance ---\n")
+        val gaps154 = step67CrossShellEdges.mapNotNull { (a, b) ->
+            val sa = step50CoreNumbers[a]
+            val sb = step50CoreNumbers[b]
+            if (sa != null && sb != null) kotlin.math.abs(sa - sb) else null
+        }
+        if (gaps154.isEmpty()) {
+            result.append("Rank/dominance summary unavailable: no valid observations.\n")
+            return
+        }
+        val ranges154 = listOf(
+            Pair("0-10", 0..10), Pair("11-20", 11..20), Pair("21-30", 21..30),
+            Pair("31-40", 31..40), Pair("41-50", 41..50), Pair("51+", 51..Int.MAX_VALUE)
+        )
+        val counts154 = ranges154.map { (_, range) -> gaps154.count { it in range } }
+        val total154 = counts154.sum()
+        val max154 = counts154.maxOrNull() ?: 0
+        val topIndices154 = counts154.indices.filter { counts154[it] == max154 }
+        result.append("Total valid observations: %d\n".format(total154))
+        result.append("Highest-count interval(s): %s\n".format(topIndices154.joinToString(", ") { ranges154[it].first }))
+        result.append("Dominant interval share: %.2f%%\n".format(if (total154 > 0) max154 * 100.0 / total154 else 0.0))
+        val sorted154 = counts154.indices.sortedWith(compareByDescending<Int> { counts154[it] }.thenBy { it })
+        result.append("Ranked intervals (ties share rank):\n")
+        var previousCount154: Int? = null
+        var rank154 = 0
+        sorted154.forEachIndexed { order, index ->
+            if (previousCount154 != counts154[index]) rank154 = order + 1
+            val share154 = if (total154 > 0) counts154[index] * 100.0 / total154 else 0.0
+            result.append("Rank %d | %s | count=%d | share=%.2f%%\n".format(rank154, ranges154[index].first, counts154[index], share154))
+            previousCount154 = counts154[index]
+        }
+        result.append("Ranking and dominance are descriptive summaries only; they do not establish statistical significance or predictive validity.\n")
+    }
+
 
 }
