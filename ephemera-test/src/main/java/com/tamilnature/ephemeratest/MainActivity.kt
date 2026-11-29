@@ -8836,8 +8836,8 @@ private fun appendStep114RankAgreementRobustness(
 
     private fun appendStep181DirectionalTailImbalance(
         result: StringBuilder,
-        step50CoreNumbers: Map<Int, Int>,
-        step67CrossShellEdges: List<Pair<Int, Int>>
+        step50CoreNumbers: Map<String, Int>,
+        step67CrossShellEdges: List<Pair<String, String>>
     ) {
         result.append("\n--- Step 181: Directional Tail Imbalance ---\n")
         val shifts181 = step67CrossShellEdges.mapNotNull { (a, b) ->
