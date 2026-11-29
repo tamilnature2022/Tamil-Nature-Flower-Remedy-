@@ -7512,6 +7512,7 @@ private fun appendStep114RankAgreementRobustness(
             appendStep161GapIntervalShapeClassification(result, step50CoreNumbers, step67CrossShellEdges)
             appendStep162GapIntervalTailBalance(result, step50CoreNumbers, step67CrossShellEdges)
             appendStep163GapIntervalTailExtension(result, step50CoreNumbers, step67CrossShellEdges)
+            appendStep164GapIntervalInnerOuterSpread(result, step50CoreNumbers, step67CrossShellEdges)
 
     }
 
@@ -8134,5 +8135,61 @@ private fun appendStep114RankAgreementRobustness(
         result.append("Descriptive comparison of outer percentile bands; not a predictive or causal measure.\n")
     }
 
+
+
+
+    private fun appendStep164GapIntervalInnerOuterSpread(
+        result: StringBuilder,
+        step50CoreNumbers: Map<String, Int>,
+        step67CrossShellEdges: List<Pair<String, String>>
+    ) {
+        result.append("\n--- Step 164: Gap Interval Inner vs Outer Spread ---\n")
+        val values = step67CrossShellEdges.mapNotNull { (a, b) ->
+            val sa = step50CoreNumbers[a]
+            val sb = step50CoreNumbers[b]
+            if (sa != null && sb != null) kotlin.math.abs(sa - sb) else null
+        }.sorted()
+        if (values.isEmpty()) {
+            result.append("Inner/outer spread profile unavailable: no valid observations.\n")
+            return
+        }
+        fun q164(p: Double): Int {
+            val idx = ((p * values.size).toInt() - 1).coerceIn(0, values.lastIndex)
+            return values[idx]
+        }
+        val p10 = q164(0.10)
+        val p25 = q164(0.25)
+        val p50 = q164(0.50)
+        val p75 = q164(0.75)
+        val p90 = q164(0.90)
+        val innerLower = (p50 - p25).toDouble()
+        val innerUpper = (p75 - p50).toDouble()
+        val innerTotal = innerLower + innerUpper
+        val outerLower = (p25 - p10).toDouble()
+        val outerUpper = (p90 - p75).toDouble()
+        val outerTotal = outerLower + outerUpper
+        val innerOuterRatio = if (outerTotal == 0.0) 0.0 else innerTotal / outerTotal
+        val expansion = if (innerTotal == 0.0) 0.0 else outerTotal / innerTotal
+        val comparison = when {
+            innerTotal == 0.0 && outerTotal == 0.0 -> "Both inner and outer bands have zero spread"
+            innerTotal == 0.0 -> "Inner spread is zero; ratio not informative"
+            outerTotal == 0.0 -> "Outer spread is zero"
+            outerTotal > innerTotal -> "Outer spread exceeds inner spread"
+            outerTotal < innerTotal -> "Inner spread exceeds outer spread"
+            else -> "Inner and outer spreads are equal"
+        }
+        result.append("Valid observations: %d\n".format(values.size))
+        result.append("P10/P25/P50/P75/P90: %d / %d / %d / %d / %d\n".format(p10, p25, p50, p75, p90))
+        result.append("Inner lower half-span (P50-P25): %.2f\n".format(innerLower))
+        result.append("Inner upper half-span (P75-P50): %.2f\n".format(innerUpper))
+        result.append("Inner total span (P75-P25): %.2f\n".format(innerTotal))
+        result.append("Outer lower span (P25-P10): %.2f\n".format(outerLower))
+        result.append("Outer upper span (P90-P75): %.2f\n".format(outerUpper))
+        result.append("Outer total span: %.2f\n".format(outerTotal))
+        result.append("Inner-to-outer spread ratio: %.3f\n".format(innerOuterRatio))
+        result.append("Outer-to-inner expansion ratio: %.3f\n".format(expansion))
+        result.append("Spread comparison: %s\n".format(comparison))
+        result.append("Descriptive percentile-band comparison; not a predictive or causal measure.\n")
+    }
 
 }
