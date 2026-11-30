@@ -173,7 +173,8 @@ class MainActivity : Activity() {
         fun degText(longitude: Double): String { val x=normalize(longitude)%30.0; val d=x.toInt(); val m=((x-d)*60).toInt(); return "%02d°%02d′".format(d,m) }
         for (sign in 0..11) {
             val row=coordinates[sign][0]; val col=coordinates[sign][1]; val bhava=((sign-lagnaSign+12)%12)+1
-            val text=StringBuilder().append(rasiNames[sign]).append("\n").append("பாவம் $bhava\n")
+            // V5: Hide Rasi names and Bhava numbers in chart cells.
+            val text=StringBuilder()
             val signName = rasiNames[sign]
             if(sign==lagnaSign) text.append("லக்னம் ★\n")
             if(signName in tithiSunyaSigns) text.append("திதி சூன்யம் ⚠\n")
@@ -218,7 +219,7 @@ class MainActivity : Activity() {
                 cell.setOnClickListener {
                     val detailText = cells[row][col]
                     android.app.AlertDialog.Builder(this)
-                        .setTitle(signName + " – D1 விவரங்கள்")
+                        .setTitle("D1 – கிரக / Highlight விவரங்கள்")
                         .setMessage(detailText.ifBlank { "இந்த ராசியில் கிரகங்கள் இல்லை." })
                         .setPositiveButton("சரி", null)
                         .show()
