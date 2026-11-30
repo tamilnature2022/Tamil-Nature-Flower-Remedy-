@@ -194,7 +194,12 @@ class MainActivity : Activity() {
         for(row in 0..3) for(col in 0..3) {
             val txt=cells[row][col]
             val cellText=if(row in 1..2 && col in 1..2) { if(row==1&&col==1) "TAMIL NATURE\nD1 RASI" else "" } else txt
-            val cell=createCell(cellText,true)
+            val cell=createCell(cellText,true).apply {
+                textSize = 11.5f
+                gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+                setPadding(4, 8, 4, 8)
+                maxLines = 24
+            }
             val signIndexForCell = coordinates.indexOfFirst { it[0] == row && it[1] == col }
             if (signIndexForCell >= 0) {
                 val signName = rasiNames[signIndexForCell]
@@ -202,14 +207,24 @@ class MainActivity : Activity() {
                 val isSunya = signName in tithiSunyaSigns
                 val isMudakku = signName == mudakkuSign
                 cell.setBackgroundColor(when {
+                    isLagna && isSunya && isMudakku -> Color.rgb(190, 205, 255)
                     isLagna -> Color.rgb(205, 225, 255)
                     isSunya && isMudakku -> Color.rgb(255, 190, 150)
                     isSunya -> Color.rgb(255, 230, 150)
                     isMudakku -> Color.rgb(255, 205, 205)
                     else -> Color.rgb(245, 248, 245)
                 })
+                // Tap a sign cell to see its full planet and highlight details.
+                cell.setOnClickListener {
+                    val detailText = cells[row][col]
+                    android.app.AlertDialog.Builder(this)
+                        .setTitle(signName + " – D1 விவரங்கள்")
+                        .setMessage(detailText.ifBlank { "இந்த ராசியில் கிரகங்கள் இல்லை." })
+                        .setPositiveButton("சரி", null)
+                        .show()
+                }
             }
-            val params=GridLayout.LayoutParams().apply { rowSpec=GridLayout.spec(row,1,1f); columnSpec=GridLayout.spec(col,1,1f); width=0; height=155; setMargins(3,3,3,3) }
+            val params=GridLayout.LayoutParams().apply { rowSpec=GridLayout.spec(row,1,1f); columnSpec=GridLayout.spec(col,1,1f); width=0; height=230; setMargins(3,3,3,3) }
             chart.addView(cell,params)
         }
         return chart
