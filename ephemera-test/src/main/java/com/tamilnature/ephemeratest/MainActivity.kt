@@ -344,6 +344,10 @@ class MainActivity : Activity() {
         }
     }
 
+    private lateinit var nameInput: EditText
+    private lateinit var dateInput: EditText
+    private lateinit var timeInput: EditText
+    private lateinit var placeInput: EditText
     private lateinit var outputLayout: LinearLayout
     private var d1ChartView: GridLayout? = null
 
@@ -416,10 +420,10 @@ class MainActivity : Activity() {
             inputCard.addView(field, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = bottom })
         }
 
-        val nameInput = createInput("Name", "")
-        val dateInput = createInput("Date DD-MM-YYYY", "19-11-1984")
-        val timeInput = createInput("Time HH:MM AM/PM", "07:58 PM")
-        val placeInput = createInput("Birth Place", "Oddanchatram, Tamil Nadu")
+        nameInput = createInput("Name", "")
+        dateInput = createInput("Date DD-MM-YYYY", "19-11-1984")
+        timeInput = createInput("Time HH:MM AM/PM", "07:58 PM")
+        placeInput = createInput("Birth Place", "Oddanchatram, Tamil Nadu")
         val latitudeInput = createInput("Latitude", "10.48013")
         val longitudeInput = createInput("Longitude", "77.74977")
 
