@@ -273,13 +273,14 @@ class MainActivity : Activity() {
         text: String,
         size: Float = 16f
     ) {
-
-        outputLayout.addView(TextView(this).apply {
-            this.text = text
-            textSize = size
-            typeface = Typeface.DEFAULT_BOLD
-            setPadding(8, 8, 8, 8)
-        })
+        runOnUiThread {
+            outputLayout.addView(TextView(this).apply {
+                this.text = text
+                textSize = size
+                typeface = Typeface.DEFAULT_BOLD
+                setPadding(8, 8, 8, 8)
+            })
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -3200,18 +3201,19 @@ private fun appendStep114RankAgreementRobustness(
 
             // CHART
 
-            addLabel(
-                "D1 - தென்னிந்திய ராசி கட்டம்",
-                19f
-            )
-
-            outputLayout.addView(
-                createChart(
-                    lagnaSign,
-                    planetPositions,
-                    retrogradeNames
+            runOnUiThread {
+                addLabel(
+                    "D1 - தென்னிந்திய ராசி கட்டம்",
+                    19f
                 )
-            )
+                outputLayout.addView(
+                    createChart(
+                        lagnaSign,
+                        planetPositions,
+                        retrogradeNames
+                    )
+                )
+            }
 
             // BIRTH DETAILS
 
