@@ -7562,6 +7562,7 @@ private fun appendStep114RankAgreementRobustness(
             appendSteps1511To2510(result, step50CoreNumbers, step67CrossShellEdges)
             appendSteps2511To3510(result, step50CoreNumbers, step67CrossShellEdges)
             appendSteps3511To4510(result, step50CoreNumbers, step67CrossShellEdges)
+            appendSteps4511To5000(result, step50CoreNumbers, step67CrossShellEdges)
 
     }
 
@@ -9849,11 +9850,11 @@ private fun appendStep114RankAgreementRobustness(
         )
         val names = "Comparative Overview;Comparative Range;Comparative Center;Comparative Spread;Comparative Direction;Comparative Magnitude;Comparative Distribution;Comparative Balance;Comparative Variability;Comparative Summary;Profile Difference Review;Profile Range Comparison;Profile Center Comparison;Profile Spread Comparison;Profile Direction Comparison;Profile Magnitude Comparison;Profile Distribution Comparison;Profile Balance Comparison;Profile Variability Comparison;Profile Summary;Signal Comparison Overview;Signal Range Comparison;Signal Center Comparison;Signal Spread Comparison;Signal Direction Comparison;Signal Magnitude Comparison;Signal Distribution Comparison;Signal Balance Comparison;Signal Variability Comparison;Signal Summary;Group Difference Review;Group Range Comparison;Group Center Comparison;Group Spread Comparison;Group Direction Comparison;Group Magnitude Comparison;Group Distribution Comparison;Group Balance Comparison;Group Variability Comparison;Group Summary;Dataset Contrast Overview;Dataset Range Contrast;Dataset Center Contrast;Dataset Spread Contrast;Dataset Direction Contrast;Dataset Magnitude Contrast;Dataset Distribution Contrast;Dataset Balance Contrast;Dataset Variability Contrast;Dataset Summary;Evidence Comparison;Evidence Range Review;Evidence Center Review;Evidence Spread Review;Evidence Direction Review;Evidence Magnitude Review;Evidence Distribution Review;Evidence Balance Review;Evidence Variability Review;Evidence Summary;Quality Comparison;Quality Range Review;Quality Center Review;Quality Spread Review;Quality Direction Review;Quality Magnitude Review;Quality Distribution Review;Quality Balance Review;Quality Variability Review;Quality Summary;Stability Comparison;Stability Range Review;Stability Center Review;Stability Spread Review;Stability Direction Review;Stability Magnitude Review;Stability Distribution Review;Stability Balance Review;Stability Variability Review;Stability Summary;Integrated Contrast;Integrated Range;Integrated Center;Integrated Spread;Integrated Direction;Integrated Magnitude;Integrated Distribution;Integrated Balance;Integrated Variability;Integrated Summary;Limitations and Interpretation;Final Comparative Dashboard".split(";")
         for (i in names.indices) {
-            result.append("\\n--- Step ${811+i}: ${names[i]} ---\\n")
-            result.append(metrics[i % metrics.size]).append("\\n")
-            result.append("Descriptive comparison of supplied observations only; not predictive, causal, or scientific validation.\\n")
+            result.append("\n--- Step ${811+i}: ${names[i]} ---\n")
+            result.append(metrics[i % metrics.size]).append("\n")
+            result.append("Descriptive comparison of supplied observations only; not predictive, causal, or scientific validation.\n")
         }
-        result.append("\\nSteps 811–910 generated as a grouped comparative data-review extension.\\n")
+        result.append("\nSteps 811–910 generated as a grouped comparative data-review extension.\n")
     }
 
 
@@ -9915,8 +9916,8 @@ private fun appendStep114RankAgreementRobustness(
     private fun appendSteps1211To1310(result: StringBuilder, core: Map<String, Int>, edges: List<Pair<String, String>>) {
         val raw = values201(core, edges)
         val v = raw.map { it.toDouble() }
-        result.append("\\n=============================\\nSTEPS 1211–1310: ADVANCED VALIDATION & INTEGRATION REVIEW\\n=============================\\n")
-        if (v.isEmpty()) { result.append("Steps 1211–1310: No values available for review.\\n"); return }
+        result.append("\n=============================\nSTEPS 1211–1310: ADVANCED VALIDATION & INTEGRATION REVIEW\n=============================\n")
+        if (v.isEmpty()) { result.append("Steps 1211–1310: No values available for review.\n"); return }
         val sorted = v.sorted()
         val mean = v.average()
         val median = if (sorted.size % 2 == 1) sorted[sorted.size/2] else (sorted[sorted.size/2-1]+sorted[sorted.size/2])/2.0
@@ -9928,20 +9929,20 @@ private fun appendStep114RankAgreementRobustness(
         val metrics = listOf("N=${v.size}", "Core entries=${core.size}", "Edge records=${edges.size}", "Finite=${v.all { it.isFinite() }}", "Range [$min,$max]", "Mean=%.4f".format(mean), "Median=%.4f".format(median), "SD=%.4f".format(sd), "Distinct=${v.toSet().size}", "Duplicates=${v.size-v.toSet().size}", "Zeros=${v.count { it==0.0 }}", "Positive=${v.count { it>0 }}", "Negative=${v.count { it<0 }}", "Sorted check=${sorted.zipWithNext().all { it.first<=it.second }}", "Q1=%.4f".format(q1), "Q3=%.4f".format(q3), "IQR=%.4f".format(iqr), "Outlier candidates=${v.count { it<q1-1.5*iqr || it>q3+1.5*iqr }}", "Absolute magnitude mean=%.4f".format(v.map { kotlin.math.abs(it) }.average()), "Integer-valued=${raw.all { it.toDouble()%1.0==0.0 }}")
         val names = "Input Shape Review;Input Count Review;Empty Input Guard;Single Item Guard;Numeric Range Guard;Finite Number Guard;Integer Source Guard;Conversion Guard;Core Map Size;Core Key Uniqueness;Core Value Range;Core Value Sign;Core Zero Count;Core Positive Count;Core Negative Count;Core Distinct Count;Core Duplicate Count;Core Mean Review;Core Median Review;Core Variance Review;Core Standard Deviation Review;Edge List Size;Edge Pair Shape;Edge Endpoint Presence;Edge Endpoint Membership;Edge Self Pair Count;Edge Duplicate Pair Count;Edge Reverse Pair Count;Edge Unique Pair Count;Edge Pair Coverage;Edge Pair Weight Review;Edge Weight Range;Edge Weight Sign;Edge Weight Zero Count;Edge Weight Positive Count;Edge Weight Negative Count;Edge Weight Mean;Edge Weight Median;Edge Weight Spread;Edge Weight Extremes;Edge Weight Distribution;Aggregation Source Review;Aggregation Length Review;Aggregation Repeatability Note;Aggregation Order Review;Aggregation Duplicate Sensitivity;Aggregation Zero Sensitivity;Aggregation Sign Sensitivity;Aggregation Range Review;Aggregation Mean Review;Aggregation Median Review;Aggregation SD Review;Aggregation Quartile Review;Aggregation IQR Review;Aggregation Outlier Review;Aggregation Finite Review;Aggregation Precision Review;Aggregation Boundary Review;Aggregation Empty Review;Aggregation Single Review;Aggregation Trace Review;Consistency Core Versus Raw;Consistency Edge Versus Raw;Consistency Count Trace;Consistency Label Trace;Consistency Pair Trace;Consistency Range Trace;Consistency Center Trace;Consistency Spread Trace;Consistency Sign Trace;Consistency Duplicate Trace;Consistency Sorted Trace;Consistency Quartile Trace;Consistency Outlier Trace;Consistency Metric Trace;Consistency Format Trace;Consistency Locale Note;Consistency Independent Check Note;Consistency Expected Values Note;Consistency Fixture Note;Consistency Benchmark Note;Consistency Regression Note;Robustness Empty Scenario;Robustness Single Scenario;Robustness Zero Scenario;Robustness Mixed Scenario;Robustness Duplicate Scenario;Robustness Boundary Scenario;Robustness Large Input Note;Robustness Small Input Note;Robustness Repeat Scenario;Robustness Stability Note;Robustness Error Handling Note;Robustness Null Limitation;Robustness Missing Data Limitation;Robustness Overflow Limitation;Robustness Underflow Limitation;Robustness Final Summary;Validation Evidence Summary;Validation Conclusion Limitation".split(";")
         for (i in names.indices) {
-            result.append("\\n--- Step ${1211+i}: ${names[i]} ---\\n")
-            result.append(metrics[i % metrics.size]).append("\\n")
-            result.append("Descriptive review only; this does not establish predictive, causal, scientific, or independent validation.\\n")
+            result.append("\n--- Step ${1211+i}: ${names[i]} ---\n")
+            result.append(metrics[i % metrics.size]).append("\n")
+            result.append("Descriptive review only; this does not establish predictive, causal, scientific, or independent validation.\n")
         }
-        result.append("\\nSteps 1211–1310 generated as a grouped advanced validation and integration review.\\n")
+        result.append("\nSteps 1211–1310 generated as a grouped advanced validation and integration review.\n")
     }
 
 
     private fun appendSteps1311To1410(result: StringBuilder, core: Map<String, Int>, edges: List<Pair<String, String>>) {
         val raw = values201(core, edges)
         val v = raw.map { it.toDouble() }
-        result.append("\\n=============================\\nSTEPS 1311–1410: MODULE & INTEGRATION AUDIT REVIEW\\n=============================\\n")
+        result.append("\n=============================\nSTEPS 1311–1410: MODULE & INTEGRATION AUDIT REVIEW\n=============================\n")
         if (v.isEmpty()) {
-            result.append("Steps 1311–1410: No values available for review.\\n")
+            result.append("Steps 1311–1410: No values available for review.\n")
             return
         }
         val sorted = v.sorted()
@@ -9962,11 +9963,11 @@ private fun appendStep114RankAgreementRobustness(
         )
         val names = "Module Inventory;Module Call Coverage;Function Signature Review;Call Order Review;Input Dependency Review;Output Dependency Review;Shared State Review;State Mutation Review;Result Builder Review;Append Sequence Review;Core Data Source Review;Edge Data Source Review;Source Alignment Review;Source Completeness Review;Source Availability Review;Source Type Review;Source Shape Review;Source Boundary Review;Source Consistency Review;Source Trace Review;Metric Inventory;Metric Count Review;Metric Mapping Review;Metric Label Review;Metric Format Review;Metric Source Review;Metric Derivation Review;Metric Range Review;Metric Sign Review;Metric Precision Review;Mean Metric Review;Median Metric Review;Spread Metric Review;Quartile Metric Review;IQR Metric Review;Outlier Metric Review;Distinct Metric Review;Duplicate Metric Review;Zero Metric Review;Sign Count Review;Pair Inventory Review;Pair Count Review;Pair Endpoint Review;Pair Direction Review;Pair Duplicate Review;Pair Symmetry Review;Pair Weight Review;Pair Range Review;Pair Sign Review;Pair Coverage Review;Map Key Review;Map Value Review;Map Iteration Review;Map Sorting Review;Map Aggregation Review;Map Stability Review;Map Empty Review;Map Singleton Review;Map Boundary Review;Map Trace Review;List Size Review;List Order Review;List Duplicate Review;List Empty Review;List Singleton Review;List Boundary Review;List Finite Review;List Conversion Review;List Aggregation Review;List Trace Review;Format Locale Review;Format Decimal Review;Format Rounding Review;Format Precision Review;Format Consistency Review;Format Readability Review;Format Label Review;Format Summary Review;Format Boundary Review;Format Trace Review;Exception Surface Review;Early Return Review;Guard Coverage Review;Null Handling Review;Missing Input Review;Invalid Input Review;Empty Input Review;Small Sample Review;Large Sample Review;Boundary Sample Review;Repeatability Review;Determinism Review;Order Sensitivity Review;Duplicate Sensitivity Review;Zero Sensitivity Review;Sign Sensitivity Review;Magnitude Sensitivity Review;Range Sensitivity Review;Aggregation Sensitivity Review;Final Integration Review".split(";")
         for (i in names.indices) {
-            result.append("\\n--- Step ${1311+i}: ${names[i]} ---\\n")
-            result.append(metrics[i % metrics.size]).append("\\n")
-            result.append("Descriptive integration-audit note only; not an independent software test or proof of correctness.\\n")
+            result.append("\n--- Step ${1311+i}: ${names[i]} ---\n")
+            result.append(metrics[i % metrics.size]).append("\n")
+            result.append("Descriptive integration-audit note only; not an independent software test or proof of correctness.\n")
         }
-        result.append("\\nSteps 1311–1410 generated as a grouped module and integration audit review.\\n")
+        result.append("\nSteps 1311–1410 generated as a grouped module and integration audit review.\n")
     }
 
 
@@ -10079,6 +10080,52 @@ private fun appendStep114RankAgreementRobustness(
             result.append("Descriptive review signal only; this record is not an independent algorithm or proof of validation.\n")
         }
         result.append("\nSteps 3511–4510 generated as a grouped descriptive review extension (1000 records).\n")
+    }
+
+
+
+    private fun appendSteps4511To5000(result: StringBuilder, core: Map<String, Int>, edges: List<Pair<String, String>>) {
+        val raw = values201(core, edges).map { it.toDouble() }.filter { it.isFinite() }
+        result.append("\n=============================\nSTEPS 4511–5000: FINAL DESCRIPTIVE REVIEW (490)\n=============================\n")
+        if (raw.isEmpty()) {
+            result.append("No finite numeric values available.\n")
+            return
+        }
+        val sorted = raw.sorted()
+        val mean = raw.average()
+        val variance = if (raw.size > 1) raw.sumOf { (it-mean)*(it-mean) } / (raw.size-1) else 0.0
+        val sd = kotlin.math.sqrt(variance)
+        val median = if (sorted.size % 2 == 1) sorted[sorted.size/2] else (sorted[sorted.size/2-1]+sorted[sorted.size/2])/2.0
+        val minV = sorted.first()
+        val maxV = sorted.last()
+        val range = maxV-minV
+        val q1 = sorted[((sorted.size-1)*0.25).toInt()]
+        val q3 = sorted[((sorted.size-1)*0.75).toInt()]
+        val metrics = listOf(
+            "Count=${raw.size}", "Mean=%.4f".format(mean), "Median=%.4f".format(median),
+            "SD=%.4f".format(sd), "Variance=%.4f".format(variance), "Min=%.4f".format(minV),
+            "Max=%.4f".format(maxV), "Range=%.4f".format(range), "Q1=%.4f".format(q1),
+            "Q3=%.4f".format(q3), "IQR=%.4f".format(q3-q1), "Unique=${raw.toSet().size}",
+            "Duplicate count=${raw.size-raw.toSet().size}", "Zero count=${raw.count { it==0.0 }}",
+            "Positive=${raw.count { it>0 }}", "Negative=${raw.count { it<0 }}",
+            "Finite=${raw.all { it.isFinite() }}", "Sorted=${sorted.zipWithNext().all { it.first<=it.second }}",
+            "Edge count=${edges.size}", "Core count=${core.size}"
+        )
+        val families = listOf(
+            "Final Distribution Summary", "Metric Relationship Review", "Integrated Profile Notes",
+            "Rank & Ordering Review", "Sensitivity Review", "Data Coverage Review",
+            "Core-Edge Alignment", "Boundary & Robustness Review", "Consistency Reconciliation",
+            "Final Consolidated Review"
+        )
+        for (step in 4511..5000) {
+            val family = families[(step-4511)/49]
+            val facet = ((step-4511)%49)+1
+            val metric = metrics[(step-4511)%metrics.size]
+            result.append("\n--- Step $step: $family · facet $facet ---\n")
+            result.append("$metric\n")
+            result.append("Descriptive summary only; this entry is not an independent algorithm or proof of validation.\n")
+        }
+        result.append("\nSteps 4511–5000 generated as a grouped descriptive review extension (490 records).\n")
     }
 
 }
