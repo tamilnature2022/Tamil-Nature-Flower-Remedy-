@@ -162,97 +162,37 @@ class MainActivity : Activity() {
         positions: Map<String, Double>,
         retrogradeNames: Set<String>
     ): GridLayout {
-
-        val chart = GridLayout(this).apply {
-            rowCount = 4
-            columnCount = 4
-            setPadding(4, 4, 4, 4)
-        }
-
-        val coordinates = arrayOf(
-            intArrayOf(0, 1),
-            intArrayOf(0, 2),
-            intArrayOf(0, 3),
-            intArrayOf(1, 3),
-            intArrayOf(2, 3),
-            intArrayOf(3, 3),
-            intArrayOf(3, 2),
-            intArrayOf(3, 1),
-            intArrayOf(3, 0),
-            intArrayOf(2, 0),
-            intArrayOf(1, 0),
-            intArrayOf(0, 0)
-        )
-
+        val chart = GridLayout(this).apply { rowCount = 4; columnCount = 4; setPadding(4,4,4,4) }
+        val coordinates = arrayOf(intArrayOf(0,1),intArrayOf(0,2),intArrayOf(0,3),intArrayOf(1,3),intArrayOf(2,3),intArrayOf(3,3),intArrayOf(3,2),intArrayOf(3,1),intArrayOf(3,0),intArrayOf(2,0),intArrayOf(1,0),intArrayOf(0,0))
         val cells = Array(4) { Array(4) { "" } }
-
+        val sun = positions["சூரியன்"] ?: 0.0
+        val combustLimits = mapOf("செவ்வாய்" to 17.0, "புதன்" to 14.0, "குரு" to 11.0, "சுக்கிரன்" to 10.0, "சனி" to 15.0)
+        fun angularDistance(a: Double, b: Double): Double { val d = kotlin.math.abs(normalize(a-b)); return kotlin.math.min(d,360.0-d) }
+        fun degText(longitude: Double): String { val x=normalize(longitude)%30.0; val d=x.toInt(); val m=((x-d)*60).toInt(); return "%02d°%02d′".format(d,m) }
         for (sign in 0..11) {
-
-            val row = coordinates[sign][0]
-            val col = coordinates[sign][1]
-
-            val bhava =
-                ((sign - lagnaSign + 12) % 12) + 1
-
-            val text = StringBuilder()
-
-            text.append(rasiNames[sign])
-            text.append("\n")
-            text.append("பாவம் $bhava\n")
-
-            if (sign == lagnaSign) {
-                text.append("Lagna (L)\n")
+            val row=coordinates[sign][0]; val col=coordinates[sign][1]; val bhava=((sign-lagnaSign+12)%12)+1
+            val text=StringBuilder().append(rasiNames[sign]).append("\n").append("பாவம் $bhava\n")
+            if(sign==lagnaSign) text.append("லக்னம் ★\n")
+            val occupants=positions.filter { signIndex(it.value)==sign }.keys
+            for(name in occupants) {
+                val lon=positions[name] ?: continue
+                val marks=mutableListOf<String>()
+                if(name in retrogradeNames) marks.add("வக்ரம் R")
+                val limit=combustLimits[name]
+                if(limit!=null && angularDistance(lon,sun)<=limit) marks.add("அஸ்தங்கம்")
+                text.append(name).append(" ").append(degText(lon))
+                if(marks.isNotEmpty()) text.append("\n").append(marks.joinToString(" • "))
+                text.append("\n")
             }
-
-            val occupants = positions.filter {
-                signIndex(it.value) == sign
-            }.keys
-
-            if (occupants.isNotEmpty()) {
-
-                val displayed = occupants.map { name ->
-                    if (name in retrogradeNames)
-                        "$name (R)"
-                    else
-                        name
-                }
-
-                text.append(displayed.joinToString(" "))
-            }
-
-            cells[row][col] = text.toString()
+            cells[row][col]=text.toString()
         }
-
-        for (row in 0..3) {
-            for (col in 0..3) {
-
-                val text = cells[row][col]
-
-                val cellText = if (
-                    row in 1..2 && col in 1..2
-                ) {
-                    if (row == 1 && col == 1)
-                        "TAMIL NATURE\n\nD1 RASI CHART"
-                    else
-                        ""
-                } else {
-                    text
-                }
-
-                val cell = createCell(cellText, true)
-
-                val params = GridLayout.LayoutParams().apply {
-                    rowSpec = GridLayout.spec(row, 1, 1f)
-                    columnSpec = GridLayout.spec(col, 1, 1f)
-                    width = 0
-                    height = 150
-                    setMargins(3, 3, 3, 3)
-                }
-
-                chart.addView(cell, params)
-            }
+        for(row in 0..3) for(col in 0..3) {
+            val txt=cells[row][col]
+            val cellText=if(row in 1..2 && col in 1..2) { if(row==1&&col==1) "TAMIL NATURE\nD1 RASI" else "" } else txt
+            val cell=createCell(cellText,true)
+            val params=GridLayout.LayoutParams().apply { rowSpec=GridLayout.spec(row,1,1f); columnSpec=GridLayout.spec(col,1,1f); width=0; height=155; setMargins(3,3,3,3) }
+            chart.addView(cell,params)
         }
-
         return chart
     }
 
