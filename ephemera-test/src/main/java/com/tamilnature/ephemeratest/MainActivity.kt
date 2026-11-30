@@ -219,7 +219,7 @@ class MainActivity : Activity() {
                 cellText.append("\n")
             }
             // Warning markers are displayed as a separate line beneath planetary text.
-            if (signName in tithiSunyaSigns) cellText.append("நிதி சூன்யம் ⚠\n")
+            if (signName in tithiSunyaSigns) cellText.append("⚠\n")
             if (signName == mudakkuSign) cellText.append("முடக்கு ⚠\n")
             cells[row][col] = cellText.toString().trim()
         }
