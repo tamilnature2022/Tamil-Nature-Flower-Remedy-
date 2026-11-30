@@ -3042,6 +3042,8 @@ private fun appendStep114RankAgreementRobustness(
     ) {
 
         outputLayout.removeAllViews()
+        outputLayout.addView(TextView(this).apply { text = "Calculating…"; textSize = 18f; setPadding(16, 16, 16, 16) })
+        Thread {
 
         val result = StringBuilder()
 
@@ -5975,14 +5977,19 @@ private fun appendStep114RankAgreementRobustness(
             result.append(e.toString())
         }
 
-        val report = TextView(this).apply {
-            text = result.toString()
-            textSize = 16f
-            typeface = Typeface.MONOSPACE
-            setPadding(15, 25, 15, 25)
-        }
+        val reportText = result.toString()
 
-        outputLayout.addView(report)
+        runOnUiThread {
+            val report = TextView(this).apply {
+                text = reportText
+                textSize = 16f
+                typeface = Typeface.MONOSPACE
+                setPadding(15, 25, 15, 25)
+            }
+            outputLayout.removeAllViews()
+            outputLayout.addView(report)
+        }
+        }.start()
     }
 
 
