@@ -9736,8 +9736,6 @@ private fun appendStep114RankAgreementRobustness(
     }
 
 
-}
-
     private fun appendSteps511To610(result: StringBuilder, core: Map<String, Int>, edges: List<Pair<String, String>>) {
         val v = values201(core, edges)
         val names = "Dataset Completeness;Dataset Missingness;Data Range Audit;Data Type Audit;Data Integrity Audit;Observation Count;Unique Observation Rate;Repeated Observation Review;Input Consistency;Input Dashboard;Profile Coverage;Profile Completeness;Profile Missingness;Profile Range;Profile Integrity;Profile Balance;Profile Distribution;Profile Frequency;Profile Stability;Profile Dashboard;Cross-Shell Coverage;Cross-Shell Completeness;Cross-Shell Missingness;Cross-Shell Range;Cross-Shell Integrity;Cross-Shell Balance;Cross-Shell Distribution;Cross-Shell Frequency;Cross-Shell Stability;Cross-Shell Dashboard;Direction Coverage;Direction Completeness;Direction Missingness;Direction Range;Direction Integrity;Direction Balance;Direction Distribution;Direction Frequency;Direction Stability;Direction Dashboard;Magnitude Coverage;Magnitude Completeness;Magnitude Missingness;Magnitude Range;Magnitude Integrity;Magnitude Balance;Magnitude Distribution;Magnitude Frequency;Magnitude Stability;Magnitude Dashboard;Variability Coverage;Variability Completeness;Variability Missingness;Variability Range;Variability Integrity;Variability Balance;Variability Distribution;Variability Frequency;Variability Stability;Variability Dashboard;Threshold Coverage Review;Threshold Completeness;Threshold Missingness;Threshold Range;Threshold Integrity;Threshold Balance;Threshold Distribution;Threshold Frequency;Threshold Stability;Threshold Dashboard;Pairwise Coverage;Pairwise Completeness;Pairwise Missingness;Pairwise Range;Pairwise Integrity;Pairwise Balance;Pairwise Distribution;Pairwise Frequency;Pairwise Stability;Pairwise Dashboard;Robustness Coverage;Robustness Completeness;Robustness Missingness;Robustness Range;Robustness Integrity;Robustness Balance;Robustness Distribution;Robustness Frequency;Robustness Stability;Robustness Dashboard;Report Coverage;Report Completeness;Report Missingness;Report Range;Report Integrity;Report Balance;Report Distribution;Report Frequency;Report Stability;Final Data Review".split(";")
@@ -9755,3 +9753,4 @@ private fun appendStep114RankAgreementRobustness(
         result.append("\nSteps 511–610 are a grouped data-quality/profile review extension.\n")
     }
 
+}
