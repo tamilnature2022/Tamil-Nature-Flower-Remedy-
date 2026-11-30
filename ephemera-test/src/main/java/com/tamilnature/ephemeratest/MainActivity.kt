@@ -240,7 +240,7 @@ class MainActivity : Activity() {
                 setTextColor(Color.rgb(70, 75, 65))
                 if (!centerCell && cellText.isNotBlank()) {
                     val styled = android.text.SpannableString(cellText)
-                    val planetNamePattern = Regex("([^\n]+?)(?=-\d)")
+                    val planetNamePattern = Regex("""([^\n]+?)(?=-\d)""")
                     for (match in planetNamePattern.findAll(cellText)) {
                         styled.setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD),
                             match.range.first, match.range.last + 1,
