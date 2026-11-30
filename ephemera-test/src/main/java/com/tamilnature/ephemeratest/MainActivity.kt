@@ -4,6 +4,10 @@ import android.app.Activity
 import android.os.Bundle
 import android.graphics.Color
 import android.graphics.Typeface
+import android.content.Intent
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.view.Gravity
 import android.widget.*
 import io.github.intellecat.ephemera.*
@@ -6000,14 +6004,68 @@ private fun appendStep114RankAgreementRobustness(
         val reportText = result.toString()
 
         runOnUiThread {
+            outputLayout.removeAllViews()
+
+            val reportCard = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(20, 20, 20, 20)
+                setBackgroundColor(Color.WHITE)
+            }
+            val reportHeading = TextView(this).apply {
+                text = "✦  ASTROLOGY ANALYSIS REPORT"
+                textSize = 20f
+                setTextColor(Color.rgb(36, 75, 56))
+                typeface = Typeface.DEFAULT_BOLD
+                setPadding(0, 0, 0, 6)
+            }
+            reportCard.addView(reportHeading)
+            reportCard.addView(TextView(this).apply {
+                text = "Detailed calculation output"
+                textSize = 13f
+                setTextColor(Color.rgb(100, 116, 125))
+                setPadding(0, 0, 0, 16)
+            })
+
+            val actionRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER
+            }
+            val copyButton = Button(this).apply { text = "COPY REPORT" }
+            val shareButton = Button(this).apply { text = "SHARE REPORT" }
+            actionRow.addView(copyButton, LinearLayout.LayoutParams(0, -2, 1f).apply { rightMargin = 8 })
+            actionRow.addView(shareButton, LinearLayout.LayoutParams(0, -2, 1f))
+            reportCard.addView(actionRow)
+
+            val reportScroll = ScrollView(this).apply {
+                setBackgroundColor(Color.rgb(246, 248, 250))
+                isFillViewport = false
+            }
             val report = TextView(this).apply {
                 text = reportText
-                textSize = 16f
+                textSize = 14f
                 typeface = Typeface.MONOSPACE
-                setPadding(15, 25, 15, 25)
+                setTextColor(Color.rgb(35, 45, 50))
+                setPadding(16, 18, 16, 18)
+                setTextIsSelectable(true)
             }
-            outputLayout.removeAllViews()
-            outputLayout.addView(report)
+            reportScroll.addView(report)
+            reportCard.addView(reportScroll, LinearLayout.LayoutParams(-1, 700).apply { topMargin = 16 })
+
+            copyButton.setOnClickListener {
+                val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                clipboard.setPrimaryClip(ClipData.newPlainText("Astrology Report", reportText))
+                Toast.makeText(this, "Report copied", Toast.LENGTH_SHORT).show()
+            }
+            shareButton.setOnClickListener {
+                val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_TEXT, reportText)
+                }
+                startActivity(Intent.createChooser(shareIntent, "Share Astrology Report"))
+            }
+            outputLayout.addView(reportCard, LinearLayout.LayoutParams(-1, -1).apply {
+                setMargins(8, 8, 8, 16)
+            })
             calculationRunning = false
         }
         }.start()
