@@ -18,6 +18,9 @@ import kotlin.math.roundToInt
 
 class MainActivity : Activity() {
     private var calculationRunning: Boolean = false
+    @Volatile private var calculationCancelled: Boolean = false
+    private var calculationThread: Thread? = null
+    private lateinit var calculateButtonRef: Button
 
     private val rasiNames = arrayOf(
         "மேஷம்", "ரிஷபம்", "மிதுனம்", "கடகம்",
@@ -360,6 +363,7 @@ class MainActivity : Activity() {
             setBackgroundColor(Color.rgb(25, 70, 55))
             setPadding(12, 18, 12, 18)
         }
+        calculateButtonRef = calculateButton
         root.addView(calculateButton, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 16 })
 
         outputLayout = LinearLayout(this).apply {
@@ -3066,9 +3070,39 @@ private fun appendStep114RankAgreementRobustness(
             return
         }
         calculationRunning = true
+        calculationCancelled = false
+        calculateButtonRef.isEnabled = false
         outputLayout.removeAllViews()
-        outputLayout.addView(TextView(this).apply { text = "Calculating…"; textSize = 18f; setPadding(16, 16, 16, 16) })
-        Thread {
+        val progressCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(20, 20, 20, 20)
+            setBackgroundColor(Color.WHITE)
+        }
+        val progressTitle = TextView(this).apply {
+            text = "Calculating Astrology Chart…"
+            textSize = 18f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(Color.rgb(36, 75, 56))
+            setPadding(0, 0, 0, 12)
+        }
+        val progressBar = ProgressBar(this).apply { isIndeterminate = true }
+        val cancelProgressButton = Button(this).apply {
+            text = "CANCEL CALCULATION"
+            setTextColor(Color.WHITE)
+            setBackgroundColor(Color.rgb(160, 55, 55))
+        }
+        progressCard.addView(progressTitle)
+        progressCard.addView(progressBar)
+        progressCard.addView(cancelProgressButton)
+        outputLayout.addView(progressCard)
+        cancelProgressButton.setOnClickListener {
+            calculationCancelled = true
+            calculationThread?.interrupt()
+            progressTitle.text = "Cancellation requested…"
+            cancelProgressButton.isEnabled = false
+            Toast.makeText(this, "Cancel requested", Toast.LENGTH_SHORT).show()
+        }
+        val worker = Thread {
 
         val result = StringBuilder()
 
@@ -6007,6 +6041,17 @@ private fun appendStep114RankAgreementRobustness(
 
         runOnUiThread {
             outputLayout.removeAllViews()
+            if (calculationCancelled || Thread.currentThread().isInterrupted) {
+                outputLayout.addView(TextView(this).apply {
+                    text = "Calculation cancelled. You can try again."
+                    textSize = 16f
+                    setPadding(16, 16, 16, 16)
+                })
+                calculationRunning = false
+                calculateButtonRef.isEnabled = true
+                calculationThread = null
+                return@runOnUiThread
+            }
 
             val reportCard = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
@@ -6050,7 +6095,43 @@ private fun appendStep114RankAgreementRobustness(
                 setPadding(16, 18, 16, 18)
                 setTextIsSelectable(true)
             }
-            reportScroll.addView(report)
+            val sectionContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            val buckets = linkedMapOf("Planet Analysis" to StringBuilder(), "Bhava Analysis" to StringBuilder(), "Nakshatra Analysis" to StringBuilder(), "Other Analysis" to StringBuilder())
+            reportText.lines().forEach { line ->
+                val lower = line.lowercase(Locale.ROOT)
+                val bucket = when {
+                    lower.contains("nakshatra") || lower.contains("nakṣatra") -> buckets["Nakshatra Analysis"]!!
+                    lower.contains("bhava") || lower.contains("house") -> buckets["Bhava Analysis"]!!
+                    lower.contains("planet") || lower.contains("graha") || lower.contains("rasi") || lower.contains("raasi") -> buckets["Planet Analysis"]!!
+                    else -> buckets["Other Analysis"]!!
+                }
+                bucket.append(line).append('\n')
+            }
+            buckets.forEach { (heading, content) ->
+                if (content.isNotBlank()) {
+                    val section = LinearLayout(this).apply {
+                        orientation = LinearLayout.VERTICAL
+                        setPadding(16, 14, 16, 14)
+                        setBackgroundColor(Color.WHITE)
+                    }
+                    section.addView(TextView(this).apply {
+                        text = heading
+                        textSize = 17f
+                        typeface = Typeface.DEFAULT_BOLD
+                        setTextColor(Color.rgb(36, 75, 56))
+                        setPadding(0, 0, 0, 8)
+                    })
+                    section.addView(TextView(this).apply {
+                        text = content.toString().trim()
+                        textSize = 14f
+                        typeface = Typeface.MONOSPACE
+                        setTextColor(Color.rgb(35, 45, 50))
+                        setTextIsSelectable(true)
+                    })
+                    sectionContainer.addView(section, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 12 })
+                }
+            }
+            reportScroll.addView(sectionContainer)
             reportCard.addView(reportScroll, LinearLayout.LayoutParams(-1, 700).apply { topMargin = 16 })
 
             copyButton.setOnClickListener {
@@ -6069,8 +6150,12 @@ private fun appendStep114RankAgreementRobustness(
                 setMargins(8, 8, 8, 16)
             })
             calculationRunning = false
+            calculateButtonRef.isEnabled = true
+            calculationThread = null
         }
-        }.start()
+        }
+        calculationThread = worker
+        worker.start()
     }
 
 
