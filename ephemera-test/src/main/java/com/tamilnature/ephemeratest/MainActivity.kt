@@ -146,14 +146,14 @@ class MainActivity : Activity() {
             this.text = text
             textSize = 14f
             gravity = Gravity.CENTER
-            setPadding(5, 10, 5, 10)
-            setTextColor(Color.BLACK)
-
+            setPadding(4, 6, 4, 6)
+            setTextColor(Color.rgb(45, 55, 48))
             if (bold) typeface = Typeface.DEFAULT_BOLD
-
-            setBackgroundResource(
-                android.R.drawable.editbox_background
-            )
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(Color.rgb(255, 252, 235))
+                setStroke(2, Color.rgb(220, 145, 80))
+                cornerRadius = 0f
+            }
         }
     }
 
@@ -167,7 +167,7 @@ class MainActivity : Activity() {
         val chart = GridLayout(this).apply {
             rowCount = 4
             columnCount = 4
-            setPadding(6, 6, 6, 6)
+            setPadding(0, 0, 0, 0)
         }
         val coordinates = arrayOf(
             intArrayOf(0,1), intArrayOf(0,2), intArrayOf(0,3), intArrayOf(1,3),
@@ -185,29 +185,41 @@ class MainActivity : Activity() {
             val x = normalize(longitude) % 30.0
             val d = x.toInt()
             val m = ((x-d)*60).toInt()
-            return "%02d°%02d′".format(d,m)
+            return "%d.%02d".format(d,m)
+        }
+        fun shortName(name: String): String = when (name) {
+            "சூரியன்" -> "சூரி"
+            "சந்திரன்" -> "சந்"
+            "புதன்" -> "புத"
+            "சுக்கிரன்" -> "சுக்"
+            "குரு" -> "குரு"
+            "சனி" -> "சனி"
+            "ராகு" -> "ராகு"
+            "கேது" -> "கேது"
+            "செவ்வாய்" -> "செவ்"
+            else -> name.take(2)
         }
 
-        // Build chart cell text without Rasi names or Bhava numbers.
         for (sign in 0..11) {
             val row = coordinates[sign][0]
             val col = coordinates[sign][1]
             val signName = rasiNames[sign]
             val cellText = StringBuilder()
-            if (sign == lagnaSign) cellText.append("லக்னம் ★\\n")
-            // In the chart, show only the warning symbol; explain flags in the tap dialog.
-            if (signName in tithiSunyaSigns || signName == mudakkuSign) cellText.append("⚠\\n")
+            if (sign == lagnaSign) cellText.append("லக்னம் ★\n")
             val occupants = positions.filter { signIndex(it.value) == sign }.keys
             for (name in occupants) {
                 val lon = positions[name] ?: continue
                 val marks = mutableListOf<String>()
-                if (name in retrogradeNames) marks.add("வக்ரம் R")
+                if (name in retrogradeNames) marks.add("வா")
                 val limit = combustLimits[name]
-                if (limit != null && angularDistance(lon, sun) <= limit) marks.add("அஸ்தங்கம்")
-                cellText.append(name).append("  ").append(degText(lon))
-                if (marks.isNotEmpty()) cellText.append("\\n").append(marks.joinToString(" • "))
-                cellText.append("\\n")
+                if (limit != null && angularDistance(lon, sun) <= limit) marks.add("அஸ்")
+                cellText.append(shortName(name)).append("-(").append(degText(lon)).append(")")
+                if (marks.isNotEmpty()) cellText.append("(").append(marks.joinToString(",")).append(")")
+                cellText.append("\n")
             }
+            // Warning markers are displayed as a separate line beneath planetary text.
+            if (signName in tithiSunyaSigns) cellText.append("நிதி சூன்யம் ⚠\n")
+            if (signName == mudakkuSign) cellText.append("முடக்கு ⚠\n")
             cells[row][col] = cellText.toString().trim()
         }
 
@@ -215,17 +227,15 @@ class MainActivity : Activity() {
             val txt = cells[row][col]
             val centerCell = row in 1..2 && col in 1..2
             val cellText = if (centerCell) {
-                if (row == 1 && col == 1) "TAMIL NATURE\\nD1 RASI" else ""
+                if (row == 1 && col == 1) "TAMIL NATURE\nD1 RASI" else ""
             } else txt
-
             val cell = createCell(cellText, false).apply {
-                textSize = if (centerCell) 14f else 12f
-                gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-                setPadding(7, 10, 7, 10)
+                textSize = if (centerCell) 13f else 13f
+                gravity = Gravity.CENTER
+                setPadding(4, 5, 4, 5)
                 maxLines = 20
-                setTextColor(Color.rgb(28, 38, 33))
+                setTextColor(Color.rgb(70, 75, 65))
             }
-
             val signIndexForCell = coordinates.indexOfFirst { it[0] == row && it[1] == col }
             if (signIndexForCell >= 0) {
                 val signName = rasiNames[signIndexForCell]
@@ -238,37 +248,30 @@ class MainActivity : Activity() {
                     isSunya && isMudakku -> Color.rgb(255, 232, 213)
                     isSunya -> Color.rgb(255, 246, 220)
                     isMudakku -> Color.rgb(255, 235, 235)
-                    else -> Color.rgb(250, 252, 250)
+                    else -> Color.rgb(255, 252, 235)
                 }
-                val borderColor = when {
-                    isLagna -> Color.rgb(65, 110, 185)
-                    isSunya && isMudakku -> Color.rgb(210, 115, 45)
-                    isSunya -> Color.rgb(220, 170, 60)
-                    isMudakku -> Color.rgb(190, 75, 75)
-                    else -> Color.rgb(205, 215, 210)
-                }
+                val borderColor = Color.rgb(220, 145, 80)
                 cell.background = android.graphics.drawable.GradientDrawable().apply {
                     setColor(fillColor)
-                    setStroke(if (isLagna || isSunya || isMudakku) 3 else 1, borderColor)
-                    cornerRadius = 18f
+                    setStroke(2, borderColor)
+                    cornerRadius = 0f
                 }
-
                 cell.setOnClickListener {
                     val details = StringBuilder()
-                    details.append("ராசி: ").append(signName).append("\\n")
-                    details.append("பாவம்: ").append(((signIndexForCell-lagnaSign+12)%12)+1).append("\\n")
-                    if (isLagna) details.append("லக்னம்\\n")
-                    if (isSunya) details.append("திதி சூன்யம் ⚠\\n")
-                    if (isMudakku) details.append("முடக்கு ⚠\\n")
+                    details.append("ராசி: ").append(signName).append("\n")
+                    details.append("பாவம்: ").append(((signIndexForCell-lagnaSign+12)%12)+1).append("\n")
+                    if (isLagna) details.append("லக்னம்\n")
+                    if (isSunya) details.append("திதி சூன்யம் ⚠\n")
+                    if (isMudakku) details.append("முடக்கு ⚠\n")
                     val occupants = positions.filter { signIndex(it.value) == signIndexForCell }.keys
-                    if (occupants.isEmpty()) details.append("கிரகங்கள் இல்லை.\\n")
+                    if (occupants.isEmpty()) details.append("கிரகங்கள் இல்லை.\n")
                     for (name in occupants) {
                         val lon = positions[name] ?: continue
                         details.append(name).append(" – ").append(degText(lon))
                         if (name in retrogradeNames) details.append(" – வக்ரம் R")
                         val limit = combustLimits[name]
                         if (limit != null && angularDistance(lon, sun) <= limit) details.append(" – அஸ்தங்கம்")
-                        details.append("\\n")
+                        details.append("\n")
                     }
                     android.app.AlertDialog.Builder(this)
                         .setTitle("D1 – விரிவான ராசி ஆய்வு")
@@ -278,18 +281,17 @@ class MainActivity : Activity() {
                 }
             } else if (centerCell) {
                 cell.background = android.graphics.drawable.GradientDrawable().apply {
-                    setColor(Color.rgb(235, 242, 239))
-                    setStroke(1, Color.rgb(205, 215, 210))
-                    cornerRadius = 18f
+                    setColor(Color.rgb(255, 252, 235))
+                    setStroke(2, Color.rgb(220, 145, 80))
+                    cornerRadius = 0f
                 }
             }
-
             val params = GridLayout.LayoutParams().apply {
                 rowSpec = GridLayout.spec(row, 1, 1f)
                 columnSpec = GridLayout.spec(col, 1, 1f)
                 width = 0
-                height = 220
-                setMargins(4, 4, 4, 4)
+                height = 180
+                setMargins(0, 0, 0, 0)
             }
             chart.addView(cell, params)
         }
