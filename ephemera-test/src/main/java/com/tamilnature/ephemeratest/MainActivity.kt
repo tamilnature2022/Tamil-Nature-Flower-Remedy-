@@ -271,6 +271,7 @@ class MainActivity : Activity() {
     }
 
     private lateinit var outputLayout: LinearLayout
+    private var d1ChartView: GridLayout? = null
 
     private fun addLabel(
         text: String,
@@ -3240,12 +3241,10 @@ private fun appendStep114RankAgreementRobustness(
                     "D1 - தென்னிந்திய ராசி கட்டம்",
                     19f
                 )
-                outputLayout.addView(
-                    createChart(
-                        lagnaSign,
-                        planetPositions,
-                        retrogradeNames
-                    )
+                d1ChartView = createChart(
+                    lagnaSign,
+                    planetPositions,
+                    retrogradeNames
                 )
             }
 
@@ -6066,6 +6065,19 @@ private fun appendStep114RankAgreementRobustness(
                 setPadding(0, 0, 0, 6)
             }
             reportCard.addView(reportHeading)
+            d1ChartView?.let { chartView ->
+                (chartView.parent as? android.view.ViewGroup)?.removeView(chartView)
+                reportCard.addView(TextView(this).apply {
+                    text = "D1 – தென்னிந்திய ராசி கட்டம்"
+                    textSize = 18f
+                    typeface = Typeface.DEFAULT_BOLD
+                    setTextColor(Color.rgb(36, 75, 56))
+                    setPadding(0, 12, 0, 8)
+                })
+                reportCard.addView(chartView, LinearLayout.LayoutParams(-1, -2).apply {
+                    bottomMargin = 16
+                })
+            }
             reportCard.addView(TextView(this).apply {
                 text = "Detailed calculation output"
                 textSize = 13f
