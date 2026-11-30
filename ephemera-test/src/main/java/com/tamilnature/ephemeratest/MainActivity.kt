@@ -162,7 +162,8 @@ class MainActivity : Activity() {
         positions: Map<String, Double>,
         retrogradeNames: Set<String>,
         tithiSunyaSigns: Set<String> = emptySet(),
-        mudakkuSign: String? = null
+        mudakkuSign: String? = null,
+        chartName: String = "", birthDate: String = "", birthTime: String = "", birthPlace: String = ""
     ): GridLayout {
         val chart = GridLayout(this).apply {
             rowCount = 4
@@ -213,7 +214,7 @@ class MainActivity : Activity() {
                 if (name in retrogradeNames) marks.add("வா")
                 val limit = combustLimits[name]
                 if (limit != null && angularDistance(lon, sun) <= limit) marks.add("அஸ்")
-                cellText.append(shortName(name)).append("-(").append(degText(lon)).append(")")
+                cellText.append(shortName(name)).append("-").append(degText(lon)).append("°")
                 if (marks.isNotEmpty()) cellText.append("(").append(marks.joinToString(",")).append(")")
                 cellText.append("\n")
             }
@@ -224,6 +225,7 @@ class MainActivity : Activity() {
         }
 
         for (row in 0..3) for (col in 0..3) {
+            if (row in 1..2 && col in 1..2) continue
             val txt = cells[row][col]
             val centerCell = row in 1..2 && col in 1..2
             val cellText = if (centerCell) {
@@ -258,19 +260,23 @@ class MainActivity : Activity() {
                 }
                 cell.setOnClickListener {
                     val details = StringBuilder()
-                    details.append("ராசி: ").append(signName).append("\n")
-                    details.append("பாவம்: ").append(((signIndexForCell-lagnaSign+12)%12)+1).append("\n")
-                    if (isLagna) details.append("லக்னம்\n")
-                    if (isSunya) details.append("திதி சூன்யம் ⚠\n")
-                    if (isMudakku) details.append("முடக்கு ⚠\n")
+                    details.append("ராசி: ").append(signName).append(" | பாவம்: ").append(((signIndexForCell-lagnaSign+12)%12)+1).append("\n")
+                    if (isLagna) details.append("லக்னம் | ")
+                    if (isSunya) details.append("திதி சூன்யம் ⚠ | ")
+                    if (isMudakku) details.append("முடக்கு ⚠ | ")
                     val occupants = positions.filter { signIndex(it.value) == signIndexForCell }.keys
-                    if (occupants.isEmpty()) details.append("கிரகங்கள் இல்லை.\n")
+                    if (occupants.isEmpty()) details.append("கிரகங்கள் இல்லை.")
+                    val starNamesTamil = arrayOf("அஸ்வினி","பரணி","கார்த்திகை","ரோகிணி","மிருகசீரிடம்","திருவாதிரை","புனர்பூசம்","பூசம்","ஆயில்யம்","மகம்","பூரம்","உத்திரம்","ஹஸ்தம்","சித்திரை","சுவாதி","விசாகம்","அனுஷம்","கேட்டை","மூலம்","பூராடம்","உத்திராடம்","திருவோணம்","அவிட்டம்","சதயம்","பூரட்டாதி","உத்திரட்டாதி","ரேவதி")
                     for (name in occupants) {
                         val lon = positions[name] ?: continue
-                        details.append(name).append(" – ").append(degText(lon))
-                        if (name in retrogradeNames) details.append(" – வக்ரம் R")
+                        val normalizedLon = normalize(lon)
+                        val starIndex = (normalizedLon / (360.0/27.0)).toInt().coerceIn(0,26)
+                        val withinStar = normalizedLon - starIndex*(360.0/27.0)
+                        val pada = (withinStar / (360.0/108.0)).toInt().coerceIn(0,3)+1
+                        details.append(name).append("(").append(degText(lon)).append("°) - ").append(starNamesTamil[starIndex]).append("(").append(pada).append(")")
+                        if (name in retrogradeNames) details.append(" - வக்ரம் R")
                         val limit = combustLimits[name]
-                        if (limit != null && angularDistance(lon, sun) <= limit) details.append(" – அஸ்தங்கம்")
+                        if (limit != null && angularDistance(lon, sun) <= limit) details.append(" - அஸ்தமனம்")
                         details.append("\n")
                     }
                     android.app.AlertDialog.Builder(this)
@@ -290,11 +296,37 @@ class MainActivity : Activity() {
                 rowSpec = GridLayout.spec(row, 1, 1f)
                 columnSpec = GridLayout.spec(col, 1, 1f)
                 width = 0
-                height = 180
+                height = 230
                 setMargins(0, 0, 0, 0)
             }
             chart.addView(cell, params)
         }
+
+        val centerInfo = TextView(this).apply {
+            text = buildString {
+                append("D1 RASI KATTAM\n\n")
+                if (chartName.isNotBlank()) append("Name: ").append(chartName).append("\n")
+                append("DOB: ").append(birthDate).append("\n")
+                append("Time: ").append(birthTime).append("\n")
+                append("Place: ").append(birthPlace)
+            }
+            gravity = Gravity.CENTER
+            textSize = 12f
+            setTextColor(Color.rgb(70, 75, 65))
+            setPadding(8, 8, 8, 8)
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(Color.rgb(255, 252, 235))
+                setStroke(2, Color.rgb(220, 145, 80))
+                cornerRadius = 0f
+            }
+        }
+        chart.addView(centerInfo, GridLayout.LayoutParams().apply {
+            rowSpec = GridLayout.spec(1, 2, 1f)
+            columnSpec = GridLayout.spec(1, 2, 1f)
+            width = 0
+            height = 460
+            setMargins(0, 0, 0, 0)
+        })
         return chart
     }
 
@@ -384,12 +416,14 @@ class MainActivity : Activity() {
             inputCard.addView(field, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = bottom })
         }
 
+        val nameInput = createInput("Name", "")
         val dateInput = createInput("Date DD-MM-YYYY", "19-11-1984")
         val timeInput = createInput("Time HH:MM AM/PM", "07:58 PM")
         val placeInput = createInput("Birth Place", "Oddanchatram, Tamil Nadu")
         val latitudeInput = createInput("Latitude", "10.48013")
         val longitudeInput = createInput("Longitude", "77.74977")
 
+        styleField(nameInput)
         styleField(dateInput)
         styleField(timeInput)
         styleField(placeInput)
@@ -6110,12 +6144,14 @@ private fun appendStep114RankAgreementRobustness(
                 chartPlanetPositions,
                 chartRetrogradeNames,
                 chartTithiSunyaSigns,
-                chartMudakkuSign
+                chartMudakkuSign,
+                nameInput.text.toString().trim(), dateInput.text.toString().trim(),
+                timeInput.text.toString().trim(), placeInput.text.toString().trim()
             )
             d1ChartView?.let { chartView ->
                 (chartView.parent as? android.view.ViewGroup)?.removeView(chartView)
                 reportCard.addView(TextView(this).apply {
-                    text = "D1 – தென்னிந்திய ராசி கட்டம்"
+                    text = "D1 RASI KATTAM"
                     textSize = 18f
                     typeface = Typeface.DEFAULT_BOLD
                     setTextColor(Color.rgb(36, 75, 56))
@@ -6123,12 +6159,6 @@ private fun appendStep114RankAgreementRobustness(
                 })
                 reportCard.addView(chartView, LinearLayout.LayoutParams(-1, -2).apply {
                     bottomMargin = 8
-                })
-                reportCard.addView(TextView(this).apply {
-                    text = "நிற அடையாளம்: 🔵 லக்னம்  |  🟡 திதி சூன்யம்  |  🔴 முடக்கு  |  🟠 இரண்டும்\nகுறிப்பு: Highlight என்பது இந்த source-ல் உள்ள அடையாளக் கணக்கீடுகளை மட்டும் காட்டுகிறது."
-                    textSize = 12f
-                    setTextColor(Color.rgb(70, 80, 80))
-                    setPadding(8, 4, 8, 16)
                 })
             }
             reportCard.addView(TextView(this).apply {
