@@ -13,6 +13,7 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 class MainActivity : Activity() {
+    private var calculationRunning: Boolean = false
 
     private val rasiNames = arrayOf(
         "மேஷம்", "ரிஷபம்", "மிதுனம்", "கடகம்",
@@ -3041,6 +3042,11 @@ private fun appendStep114RankAgreementRobustness(
         displayTime: String
     ) {
 
+        if (calculationRunning) {
+            Toast.makeText(this, "Calculation is already running", Toast.LENGTH_SHORT).show()
+            return
+        }
+        calculationRunning = true
         outputLayout.removeAllViews()
         outputLayout.addView(TextView(this).apply { text = "Calculating…"; textSize = 18f; setPadding(16, 16, 16, 16) })
         Thread {
@@ -5988,6 +5994,7 @@ private fun appendStep114RankAgreementRobustness(
             }
             outputLayout.removeAllViews()
             outputLayout.addView(report)
+            calculationRunning = false
         }
         }.start()
     }
