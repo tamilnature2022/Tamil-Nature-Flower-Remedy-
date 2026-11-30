@@ -213,7 +213,7 @@ class MainActivity : Activity() {
                 val marks = mutableListOf<String>()
                 if (name in retrogradeNames) marks.add("வா")
                 val limit = combustLimits[name]
-                if (limit != null && angularDistance(lon, sun) <= limit) marks.add("அஸ்")
+                if (limit != null && angularDistance(lon, sun) <= limit) marks.add("அ")
                 cellText.append(shortName(name)).append("-").append(degText(lon)).append("°")
                 if (marks.isNotEmpty()) cellText.append("(").append(marks.joinToString(",")).append(")")
                 cellText.append("\n")
@@ -232,11 +232,22 @@ class MainActivity : Activity() {
                 if (row == 1 && col == 1) "TAMIL NATURE\nD1 RASI" else ""
             } else txt
             val cell = createCell(cellText, false).apply {
-                textSize = if (centerCell) 13f else 13f
+                // Compact chart font; bold only the planet-name portion before its degree value.
+                textSize = if (centerCell) 9.5f else 8.5f
                 gravity = Gravity.CENTER
-                setPadding(4, 5, 4, 5)
+                setPadding(2, 3, 2, 3)
                 maxLines = 20
                 setTextColor(Color.rgb(70, 75, 65))
+                if (!centerCell && cellText.isNotBlank()) {
+                    val styled = android.text.SpannableString(cellText)
+                    val planetNamePattern = Regex("([^\n]+?)(?=-\d)")
+                    for (match in planetNamePattern.findAll(cellText)) {
+                        styled.setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD),
+                            match.range.first, match.range.last + 1,
+                            android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    }
+                    text = styled
+                }
             }
             val signIndexForCell = coordinates.indexOfFirst { it[0] == row && it[1] == col }
             if (signIndexForCell >= 0) {
@@ -276,7 +287,7 @@ class MainActivity : Activity() {
                         details.append(name).append("(").append(degText(lon)).append("°) - ").append(starNamesTamil[starIndex]).append("(").append(pada).append(")")
                         if (name in retrogradeNames) details.append(" - வக்ரம் R")
                         val limit = combustLimits[name]
-                        if (limit != null && angularDistance(lon, sun) <= limit) details.append(" - அஸ்தமனம்")
+                        if (limit != null && angularDistance(lon, sun) <= limit) details.append(" (அ)")
                         details.append("\n")
                     }
                     android.app.AlertDialog.Builder(this)
