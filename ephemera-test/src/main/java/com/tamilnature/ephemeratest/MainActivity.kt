@@ -160,7 +160,9 @@ class MainActivity : Activity() {
     private fun createChart(
         lagnaSign: Int,
         positions: Map<String, Double>,
-        retrogradeNames: Set<String>
+        retrogradeNames: Set<String>,
+        tithiSunyaSigns: Set<String> = emptySet(),
+        mudakkuSign: String? = null
     ): GridLayout {
         val chart = GridLayout(this).apply { rowCount = 4; columnCount = 4; setPadding(4,4,4,4) }
         val coordinates = arrayOf(intArrayOf(0,1),intArrayOf(0,2),intArrayOf(0,3),intArrayOf(1,3),intArrayOf(2,3),intArrayOf(3,3),intArrayOf(3,2),intArrayOf(3,1),intArrayOf(3,0),intArrayOf(2,0),intArrayOf(1,0),intArrayOf(0,0))
@@ -172,7 +174,10 @@ class MainActivity : Activity() {
         for (sign in 0..11) {
             val row=coordinates[sign][0]; val col=coordinates[sign][1]; val bhava=((sign-lagnaSign+12)%12)+1
             val text=StringBuilder().append(rasiNames[sign]).append("\n").append("பாவம் $bhava\n")
+            val signName = rasiNames[sign]
             if(sign==lagnaSign) text.append("லக்னம் ★\n")
+            if(signName in tithiSunyaSigns) text.append("திதி சூன்யம் ⚠\n")
+            if(signName == mudakkuSign) text.append("முடக்கு ⚠\n")
             val occupants=positions.filter { signIndex(it.value)==sign }.keys
             for(name in occupants) {
                 val lon=positions[name] ?: continue
@@ -190,6 +195,20 @@ class MainActivity : Activity() {
             val txt=cells[row][col]
             val cellText=if(row in 1..2 && col in 1..2) { if(row==1&&col==1) "TAMIL NATURE\nD1 RASI" else "" } else txt
             val cell=createCell(cellText,true)
+            val signIndexForCell = coordinates.indexOfFirst { it[0] == row && it[1] == col }
+            if (signIndexForCell >= 0) {
+                val signName = rasiNames[signIndexForCell]
+                val isLagna = signIndexForCell == lagnaSign
+                val isSunya = signName in tithiSunyaSigns
+                val isMudakku = signName == mudakkuSign
+                cell.setBackgroundColor(when {
+                    isLagna -> Color.rgb(205, 225, 255)
+                    isSunya && isMudakku -> Color.rgb(255, 190, 150)
+                    isSunya -> Color.rgb(255, 230, 150)
+                    isMudakku -> Color.rgb(255, 205, 205)
+                    else -> Color.rgb(245, 248, 245)
+                })
+            }
             val params=GridLayout.LayoutParams().apply { rowSpec=GridLayout.spec(row,1,1f); columnSpec=GridLayout.spec(col,1,1f); width=0; height=155; setMargins(3,3,3,3) }
             chart.addView(cell,params)
         }
@@ -3046,6 +3065,11 @@ private fun appendStep114RankAgreementRobustness(
         val worker = Thread {
 
         val result = StringBuilder()
+        var chartTithiSunyaSigns: Set<String> = emptySet()
+        var chartMudakkuSign: String? = null
+        var chartLagnaSign: Int = 0
+        var chartPlanetPositions: Map<String, Double> = emptyMap()
+        var chartRetrogradeNames: Set<String> = emptySet()
 
         try {
 
@@ -3170,23 +3194,14 @@ private fun appendStep114RankAgreementRobustness(
 
             planetPositions["ராகு"] = rahuSidereal
             planetPositions["கேது"] = ketuSidereal
+            chartLagnaSign = lagnaSign
+            chartPlanetPositions = planetPositions.toMap()
+            chartRetrogradeNames = retrogradeNames.toSet()
 
             tropicalPositions["ராகு"] = rahuTropical
             tropicalPositions["கேது"] = ketuTropical
 
-            // CHART
-
-            runOnUiThread {
-                addLabel(
-                    "D1 - தென்னிந்திய ராசி கட்டம்",
-                    19f
-                )
-                d1ChartView = createChart(
-                    lagnaSign,
-                    planetPositions,
-                    retrogradeNames
-                )
-            }
+            // D1 chart is rendered after STEP 19/20 analysis so existing calculation results can highlight cells.
 
             // BIRTH DETAILS
 
@@ -4095,6 +4110,7 @@ private fun appendStep114RankAgreementRobustness(
             )
             val step19SunyaEntry = if (step19TithiWithinPaksha in 1..14) step19SunyaTable[step19TithiWithinPaksha] else null
             val step19SunyaSigns = step19SunyaEntry?.first ?: emptyList()
+            chartTithiSunyaSigns = step19SunyaSigns.toSet()
             val step19SunyaPlanets = step19SunyaEntry?.second ?: emptyList()
             val step19ChartPlanetsInSunyaSigns = planetPositions.filter { rasiNames[signIndex(it.value)] in step19SunyaSigns }.keys
             val step19SunyaPlanetPositions = step19SunyaPlanets.mapNotNull { name -> planetPositions[name]?.let { name to rasiNames[signIndex(it)] } }
@@ -4121,6 +4137,7 @@ private fun appendStep114RankAgreementRobustness(
             val step20CountFromSunToSagittarius = ((step20SagittariusIndex - step20SunSignIndex + 12) % 12) + 1
             val step20MudakkuSignIndex = (step20SagittariusIndex + step20CountFromSunToSagittarius - 1) % 12
             val step20MudakkuSign = rasiNames[step20MudakkuSignIndex]
+            chartMudakkuSign = step20MudakkuSign
             val step20MudakkuLord = step16SignLords[step20MudakkuSignIndex]
             val step20PlanetsInMudakkuSign = planetPositions.filter { signIndex(it.value) == step20MudakkuSignIndex }.keys
             val step20MudakkuLordLongitude = planetPositions[step20MudakkuLord]
@@ -6005,6 +6022,13 @@ private fun appendStep114RankAgreementRobustness(
                 setPadding(0, 0, 0, 6)
             }
             reportCard.addView(reportHeading)
+            d1ChartView = createChart(
+                chartLagnaSign,
+                chartPlanetPositions,
+                chartRetrogradeNames,
+                chartTithiSunyaSigns,
+                chartMudakkuSign
+            )
             d1ChartView?.let { chartView ->
                 (chartView.parent as? android.view.ViewGroup)?.removeView(chartView)
                 reportCard.addView(TextView(this).apply {
@@ -6015,7 +6039,13 @@ private fun appendStep114RankAgreementRobustness(
                     setPadding(0, 12, 0, 8)
                 })
                 reportCard.addView(chartView, LinearLayout.LayoutParams(-1, -2).apply {
-                    bottomMargin = 16
+                    bottomMargin = 8
+                })
+                reportCard.addView(TextView(this).apply {
+                    text = "நிற அடையாளம்: 🔵 லக்னம்  |  🟡 திதி சூன்யம்  |  🔴 முடக்கு  |  🟠 இரண்டும்\nகுறிப்பு: Highlight என்பது இந்த source-ல் உள்ள அடையாளக் கணக்கீடுகளை மட்டும் காட்டுகிறது."
+                    textSize = 12f
+                    setTextColor(Color.rgb(70, 80, 80))
+                    setPadding(8, 4, 8, 16)
                 })
             }
             reportCard.addView(TextView(this).apply {
