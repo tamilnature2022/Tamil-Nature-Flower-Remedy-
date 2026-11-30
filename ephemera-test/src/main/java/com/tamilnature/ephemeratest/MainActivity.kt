@@ -13,7 +13,9 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 class MainActivity : Activity() {
-    private var calculationRunning: Boolean = false
+    @Volatile private var calculationRunning: Boolean = false
+    @Volatile private var calculationCancelled: Boolean = false
+    @Volatile private var calculationThread: Thread? = null
 
     private val rasiNames = arrayOf(
         "மேஷம்", "ரிஷபம்", "மிதுனம்", "கடகம்",
@@ -3047,9 +3049,29 @@ private fun appendStep114RankAgreementRobustness(
             return
         }
         calculationRunning = true
+        calculationCancelled = false
         outputLayout.removeAllViews()
-        outputLayout.addView(TextView(this).apply { text = "Calculating…"; textSize = 18f; setPadding(16, 16, 16, 16) })
-        Thread {
+
+        val progressBox = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(16, 16, 16, 16)
+        }
+        progressBox.addView(TextView(this).apply {
+            text = "Calculating… Please wait"
+            textSize = 18f
+            setPadding(8, 8, 8, 8)
+        })
+        val cancelButton = Button(this).apply { text = "CANCEL CALCULATION" }
+        progressBox.addView(cancelButton)
+        outputLayout.addView(progressBox)
+        cancelButton.setOnClickListener {
+            calculationCancelled = true
+            calculationThread?.interrupt()
+            cancelButton.isEnabled = false
+            cancelButton.text = "CANCELLING…"
+        }
+
+        val worker = Thread {
 
         val result = StringBuilder()
 
@@ -5979,8 +6001,12 @@ private fun appendStep114RankAgreementRobustness(
 
         } catch (e: Exception) {
 
-            result.append("\nCALCULATION ERROR\n")
-            result.append(e.toString())
+            if (calculationCancelled || Thread.currentThread().isInterrupted) {
+                result.append("\nCALCULATION CANCELLED BY USER\n")
+            } else {
+                result.append("\nCALCULATION ERROR\n")
+                result.append(e.toString())
+            }
         }
 
         val reportText = result.toString()
@@ -5995,8 +6021,11 @@ private fun appendStep114RankAgreementRobustness(
             outputLayout.removeAllViews()
             outputLayout.addView(report)
             calculationRunning = false
+            calculationThread = null
         }
-        }.start()
+        }
+        calculationThread = worker
+        worker.start()
     }
 
 
@@ -10035,6 +10064,7 @@ private fun appendStep114RankAgreementRobustness(
         val metrics = listOf("Count=${raw.size}", "Mean=%.4f".format(mean), "Median=%.4f".format(median), "SD=%.4f".format(sd), "Variance=%.4f".format(variance), "Min=%.4f".format(minV), "Max=%.4f".format(maxV), "Range=%.4f".format(range), "Q1=%.4f".format(q1), "Q3=%.4f".format(q3), "IQR=%.4f".format(q3-q1), "Unique=${raw.toSet().size}", "Duplicate count=${raw.size-raw.toSet().size}", "Zero count=${raw.count { it==0.0 }}", "Positive=${raw.count { it>0 }}", "Negative=${raw.count { it<0 }}", "Finite=${raw.all { it.isFinite() }}", "Sorted=${sorted.zipWithNext().all { it.first<=it.second }}", "Edge count=${edges.size}", "Core count=${core.size}")
         val families = listOf("Pattern Distribution","Cross-Association","Multi-factor Profile","Rank Stability","Sensitivity Review","Data Integrity","Edge-Core Alignment","Robustness Profile","Metric Consistency","Integrated Summary")
         for (step in 1511..2510) {
+            if (Thread.currentThread().isInterrupted || calculationCancelled) throw InterruptedException("Calculation cancelled")
             val family = families[(step-1511)/100]
             val facet = ((step-1511)%100)+1
             val metric = metrics[(step-1511)%metrics.size]
@@ -10060,6 +10090,7 @@ private fun appendStep114RankAgreementRobustness(
         val metrics = listOf("Count=${raw.size}", "Mean=%.4f".format(mean), "Median=%.4f".format(median), "SD=%.4f".format(sd), "Variance=%.4f".format(variance), "Min=%.4f".format(minV), "Max=%.4f".format(maxV), "Range=%.4f".format(range), "Q1=%.4f".format(q1), "Q3=%.4f".format(q3), "IQR=%.4f".format(q3-q1), "Unique=${raw.toSet().size}", "Duplicate count=${raw.size-raw.toSet().size}", "Zero count=${raw.count { it==0.0 }}", "Positive=${raw.count { it>0 }}", "Negative=${raw.count { it<0 }}", "Finite=${raw.all { it.isFinite() }}", "Sorted=${sorted.zipWithNext().all { it.first<=it.second }}", "Edge count=${edges.size}", "Core count=${core.size}")
         val families = listOf("Distribution & Shape", "Pairwise Association Review", "Multi-factor Summary", "Ranking & Ordering Review", "Sensitivity Descriptors", "Data Completeness", "Core-Edge Comparison", "Boundary & Robustness Notes", "Metric Reconciliation", "Integrated Summary")
         for (step in 2511..3510) {
+            if (Thread.currentThread().isInterrupted || calculationCancelled) throw InterruptedException("Calculation cancelled")
             val family = families[(step-2511)/100]
             val facet = ((step-2511)%100)+1
             val metric = metrics[(step-2511)%metrics.size]
@@ -10086,6 +10117,7 @@ private fun appendStep114RankAgreementRobustness(
         val metrics = listOf("Count=${raw.size}", "Mean=%.4f".format(mean), "Median=%.4f".format(median), "SD=%.4f".format(sd), "Variance=%.4f".format(variance), "Min=%.4f".format(minV), "Max=%.4f".format(maxV), "Range=%.4f".format(range), "Q1=%.4f".format(q1), "Q3=%.4f".format(q3), "IQR=%.4f".format(q3-q1), "Unique=${raw.toSet().size}", "Duplicate count=${raw.size-raw.toSet().size}", "Zero count=${raw.count { it==0.0 }}", "Positive=${raw.count { it>0 }}", "Negative=${raw.count { it<0 }}", "Finite=${raw.all { it.isFinite() }}", "Sorted=${sorted.zipWithNext().all { it.first<=it.second }}", "Edge count=${edges.size}", "Core count=${core.size}")
         val families = listOf("Integrated Distribution Review", "Metric Relationship Notes", "Composite Profile Summary", "Ordering & Rank Review", "Sensitivity & Stability Notes", "Data Coverage Review", "Core-Edge Alignment", "Boundary Condition Review", "Consistency Reconciliation", "Consolidated Descriptive Review")
         for (step in 3511..4510) {
+            if (Thread.currentThread().isInterrupted || calculationCancelled) throw InterruptedException("Calculation cancelled")
             val family = families[(step-3511)/100]
             val facet = ((step-3511)%100)+1
             val metric = metrics[(step-3511)%metrics.size]
@@ -10132,6 +10164,7 @@ private fun appendStep114RankAgreementRobustness(
             "Final Consolidated Review"
         )
         for (step in 4511..5000) {
+            if (Thread.currentThread().isInterrupted || calculationCancelled) throw InterruptedException("Calculation cancelled")
             val family = families[(step-4511)/49]
             val facet = ((step-4511)%49)+1
             val metric = metrics[(step-4511)%metrics.size]
