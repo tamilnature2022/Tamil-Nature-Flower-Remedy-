@@ -1,0 +1,35 @@
+TAMIL NATURE VARGA APP — PHASE 20 REFACTOR AUDIT
+Source: MainActivity_Phase20_Revised_VargaSpecificYoga(1).kt
+Audit date: 2026-12-01
+
+Verified file:
+- 11,785 lines
+- ~760 KB
+- calculate() begins at source line 4387
+- worker Thread lambda begins at line 4436
+- UI report rendering begins after worker completion at approximately line 7411
+- worker spans approximately 2,975 source lines
+
+Observed compiler failure from earlier GitHub Actions logs:
+org.jetbrains.org.objectweb.asm.MethodTooLargeException
+Method too large: MainActivity.calculate$lambda$970
+The failure was reported for compileDebugKotlin and compileReleaseKotlin.
+
+Important source boundaries:
+- Worker setup: result StringBuilder and chart-result variables are declared at its beginning.
+- Calendar / ephemeris / planet positions / D1 chart setup appear near the beginning.
+- Steps 5–20 including revised Varga-specific Yoga detection are inline in the worker.
+- Steps 22 onward include many graph/network analytical stages.
+- appendStep70To148Analysis(result, step50CoreNumbers, step67CrossShellEdges) is already extracted as a helper call.
+- UI rendering and chart creation are outside the worker body, after runOnUiThread.
+
+Recommended safe refactor sequence:
+1. Create a typed calculation context/result model for shared values, rather than moving blocks with unresolved local variables.
+2. Extract the ephemeris + core chart computation into a pure/helper stage returning typed results.
+3. Extract Steps 5–20 into a helper stage with explicit inputs and outputs; preserve Phase 20 Varga Yoga logic.
+4. Extract graph/network steps into groups (21–35, 36–50, 51–69), using typed intermediate result models.
+5. Keep Steps 70–148 helper intact unless a later build reveals its own issues.
+6. Move report UI construction into a dedicated method.
+7. Rebuild Debug and Release, then review output for regressions.
+
+This audit is NOT a successful build or a source fix. It records verified structure and the safe extraction strategy. No GitHub commit was made.
