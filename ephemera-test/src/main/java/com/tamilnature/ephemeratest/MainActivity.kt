@@ -46,6 +46,70 @@ class MainActivity : Activity() {
     private fun signIndex(longitude: Double): Int =
         (normalize(longitude) / 30.0).toInt()
 
+
+    // Shodashavarga calculations (selector integration; original D1 logic remains unchanged)
+    private data class VargaPosition(val longitude: Double, val rasi: String, val degree: String)
+
+    private fun makeVarga(longitude: Double, divisions: Int, startingSign: Int): VargaPosition {
+        val normalized = normalize(longitude)
+        val degreeInSign = normalized % 30.0
+        val size = 30.0 / divisions
+        val division = (degreeInSign / size).toInt().coerceIn(0, divisions - 1)
+        val remaining = degreeInSign - division * size
+        val targetDegree = remaining * divisions
+        val targetSign = (startingSign + division) % 12
+        val targetLongitude = targetSign * 30.0 + targetDegree
+        return VargaPosition(normalize(targetLongitude), rasiNames[targetSign], formatRasi(targetLongitude))
+    }
+
+    private fun calculateVargaPosition(longitude: Double, chart: String): VargaPosition {
+        val n = normalize(longitude)
+        val sign = (n / 30.0).toInt()
+        val degree = n % 30.0
+        return when (chart) {
+            "D1 RASI" -> VargaPosition(n, rasiNames[sign], formatRasi(n))
+            "D2 HORA" -> {
+                val target = if (sign % 2 == 0) { if (degree < 15.0) 4 else 3 } else { if (degree < 15.0) 3 else 4 }
+                val lon = target * 30.0 + (degree % 15.0) * 2.0
+                VargaPosition(normalize(lon), rasiNames[target], formatRasi(lon))
+            }
+            "D3 DREKKANA" -> {
+                val division = (degree / 10.0).toInt().coerceIn(0, 2)
+                val target = (sign + division * 4) % 12
+                val lon = target * 30.0 + (degree - division * 10.0) * 3.0
+                VargaPosition(normalize(lon), rasiNames[target], formatRasi(lon))
+            }
+            "D4 CHATURTHAMSA" -> {
+                val division = (degree / 7.5).toInt().coerceIn(0, 3)
+                val target = (sign + division * 3) % 12
+                val lon = target * 30.0 + (degree - division * 7.5) * 4.0
+                VargaPosition(normalize(lon), rasiNames[target], formatRasi(lon))
+            }
+            "D7 SAPTAMSA" -> makeVarga(n, 7, if (sign % 2 == 0) sign else (sign + 6) % 12)
+            "D9 NAVAMSA" -> makeVarga(n, 9, (sign + when (sign % 3) { 0 -> 0; 1 -> 8; else -> 4 }) % 12)
+            "D10 DASAMSA" -> makeVarga(n, 10, if (sign % 2 == 0) sign else (sign + 8) % 12)
+            "D12 DWADASAMSA" -> makeVarga(n, 12, sign)
+            "D16 SHODASHAMSA" -> makeVarga(n, 16, when (sign % 3) { 0 -> 0; 1 -> 4; else -> 8 })
+            "D20 VIMSHAMSA" -> makeVarga(n, 20, when (sign % 3) { 0 -> 0; 1 -> 8; else -> 4 })
+            "D24 CHATURVIMSHAMSA" -> makeVarga(n, 24, if (sign % 2 == 0) 4 else 3)
+            "D27 BHAMSHA" -> makeVarga(n, 27, when (sign % 3) { 0 -> 0; 1 -> 3; else -> 6 })
+            "D30 TRIMSHAMSA" -> {
+                data class Segment(val upper: Double, val target: Int, val size: Double)
+                val segs = if (sign % 2 == 0) listOf(Segment(5.0,0,5.0),Segment(10.0,10,5.0),Segment(18.0,8,8.0),Segment(25.0,2,7.0),Segment(30.0,6,5.0))
+                    else listOf(Segment(5.0,1,5.0),Segment(12.0,5,7.0),Segment(20.0,11,8.0),Segment(25.0,9,5.0),Segment(30.0,7,5.0))
+                var lower = 0.0
+                var chosen = segs.last()
+                for (s in segs) { if (degree < s.upper) { chosen = s; break }; lower = s.upper }
+                val lon = chosen.target * 30.0 + (degree-lower) * (30.0/chosen.size)
+                VargaPosition(normalize(lon), rasiNames[chosen.target], formatRasi(lon))
+            }
+            "D40 KHAVEDAMSA" -> makeVarga(n, 40, if (sign % 2 == 0) 0 else 6)
+            "D45 AKSHAVEDAMSA" -> makeVarga(n, 45, when (sign % 3) { 0 -> 0; 1 -> 4; else -> 8 })
+            "D60 SHASHTIAMSA" -> makeVarga(n, 60, if (sign % 2 == 0) 0 else 6)
+            else -> VargaPosition(n, rasiNames[sign], formatRasi(n))
+        }
+    }
+
     private fun houseNumber(
         planetLongitude: Double,
         lagnaLongitude: Double
@@ -287,7 +351,7 @@ class MainActivity : Activity() {
                         details.append("\n")
                     }
                     android.app.AlertDialog.Builder(this)
-                        .setTitle("D1 – விரிவான ராசி ஆய்வு")
+                        .setTitle("$chartTitle – விரிவான கட்ட ஆய்வு")
                         .setMessage(details.toString().trim())
                         .setPositiveButton("சரி", null)
                         .show()
@@ -311,7 +375,7 @@ class MainActivity : Activity() {
 
         val centerInfo = TextView(this).apply {
             text = buildString {
-                append("D1 RASI KATTAM\n\n")
+                append("$chartTitle KATTAM\n\n")
                 if (chartName.isNotBlank()) append("Name: ").append(chartName).append("\n")
                 append("DOB: ").append(birthDate).append("\n")
                 append("Time: ").append(birthTime).append("\n")
@@ -3196,6 +3260,7 @@ private fun appendStep114RankAgreementRobustness(
         var chartTithiSunyaSigns: Set<String> = emptySet()
         var chartMudakkuSign: String? = null
         var chartLagnaSign: Int = 0
+        var chartLagnaLongitude: Double = 0.0
         var chartPlanetPositions: Map<String, Double> = emptyMap()
         var chartRetrogradeNames: Set<String> = emptySet()
 
@@ -3323,6 +3388,7 @@ private fun appendStep114RankAgreementRobustness(
             planetPositions["ராகு"] = rahuSidereal
             planetPositions["கேது"] = ketuSidereal
             chartLagnaSign = lagnaSign
+            chartLagnaLongitude = lagnaSidereal
             chartPlanetPositions = planetPositions.toMap()
             chartRetrogradeNames = retrogradeNames.toSet()
 
@@ -6204,13 +6270,21 @@ private fun appendStep114RankAgreementRobustness(
                             return
                         }
                         chartHeading.text = vargaNames[position] + " KATTAM"
-                        // UI selector scaffold: actual divisional longitude conversion is a later integration step.
+                        // Actual divisional chart conversion for Lagna and all planetary longitudes.
+                        val selectedVarga = vargaNames[position]
+                        val transformedPositions = chartPlanetPositions.mapValues { (_, longitude) ->
+                            calculateVargaPosition(longitude, selectedVarga).longitude
+                        }
+                        val transformedLagnaLongitude = calculateVargaPosition(
+                            chartLagnaLongitude, selectedVarga
+                        ).longitude
+                        val transformedLagnaSign = signIndex(transformedLagnaLongitude)
                         val refreshedChart = createChart(
-                            chartLagnaSign, chartPlanetPositions, chartRetrogradeNames,
-                            chartTithiSunyaSigns, chartMudakkuSign,
+                            transformedLagnaSign, transformedPositions, chartRetrogradeNames,
+                            emptySet(), null,
                             nameInput.text.toString().trim(), dateInput.text.toString().trim(),
                             timeInput.text.toString().trim(), placeInput.text.toString().trim(),
-                            chartTitle = vargaNames[position]
+                            chartTitle = selectedVarga
                         )
                         val chartIndex = reportCard.indexOfChild(selectedChartView)
                         if (chartIndex >= 0) {
