@@ -9176,7 +9176,67 @@ runOnUiThread {
             appendStep125TransitionPatternConcentration(result, step50CoreNumbers, step67CrossShellEdges)
             appendStep126TransitionPatternAssociation(result, step50CoreNumbers, step67CrossShellEdges)
             appendStep127AssociationEntropyAndStrength(result, step50CoreNumbers, step67CrossShellEdges)
+
+
+    private fun appendStep130AssociationNetworkStructuralValidation(
+        result: StringBuilder,
+        step50CoreNumbers: Map<String, Int>,
+        step67CrossShellEdges: List<Pair<String, String>>
+    ) {
+        result.append("\n=============================\n")
+        result.append("STEP 130 - ASSOCIATION NETWORK STRUCTURAL VALIDATION\n")
+        result.append("=============================\n\n")
+
+        val nodeSet129 = step50CoreNumbers.keys
+        val totalEdges129 = step67CrossShellEdges.size
+        val selfLoops129 = step67CrossShellEdges.count { edge -> edge.first == edge.second }
+        val unknownEndpointEdges129 = step67CrossShellEdges.count { edge ->
+            edge.first !in nodeSet129 || edge.second !in nodeSet129
+        }
+        val validEdges129 = step67CrossShellEdges.filter { edge ->
+            edge.first != edge.second && edge.first in nodeSet129 && edge.second in nodeSet129
+        }
+        val canonicalEdges129 = validEdges129.map { edge ->
+            if (edge.first <= edge.second) edge.first to edge.second else edge.second to edge.first
+        }
+        val uniqueEdges129 = canonicalEdges129.toSet()
+        val duplicateEdgeCount129 = canonicalEdges129.size - uniqueEdges129.size
+        val invalidCoreValues129 = step50CoreNumbers.filterValues { value -> value < 0 }.size
+        val coreValueRange129 = step50CoreNumbers.values
+        val minCore129 = coreValueRange129.minOrNull() ?: 0
+        val maxCore129 = coreValueRange129.maxOrNull() ?: 0
+        val validEdgeRatio129 = if (totalEdges129 > 0) validEdges129.size.toDouble() / totalEdges129 else 0.0
+
+        result.append("Node count: %d\n".format(nodeSet129.size))
+        result.append("Input edge count: %d\n".format(totalEdges129))
+        result.append("Valid non-self edges: %d\n".format(validEdges129.size))
+        result.append("Self-loop edges: %d\n".format(selfLoops129))
+        result.append("Edges with unknown endpoints: %d\n".format(unknownEndpointEdges129))
+        result.append("Duplicate undirected edge observations: %d\n".format(duplicateEdgeCount129.coerceAtLeast(0)))
+        result.append("Unique valid undirected edges: %d\n".format(uniqueEdges129.size))
+        result.append("Valid-edge ratio: %.4f\n".format(validEdgeRatio129.coerceIn(0.0, 1.0)))
+        result.append("Core-number minimum/maximum: %d / %d\n".format(minCore129, maxCore129))
+        result.append("Negative core-number entries: %d\n".format(invalidCoreValues129))
+
+")
+
+        val checks129 = listOf(
+            "Node map non-empty" to (nodeSet129.isNotEmpty()),
+            "All valid edges have known endpoints" to (unknownEndpointEdges129 == 0),
+            "No self-loop edges" to (selfLoops129 == 0),
+            "No negative core values" to (invalidCoreValues129 == 0),
+            "Core-number range is consistent" to (minCore129 <= maxCore129)
+        )
+        checks129.forEach { (label, passed) ->
+            result.append("%s: %s\n".format(label, if (passed) "PASS" else "CHECK"))
+        }
+        val passed129 = checks129.count { it.second }
+        result.append("\nValidation checks passed: %d/%d\n".format(passed129, checks129.size))
+        result.append(if (passed129 == checks129.size) "STRUCTURAL VALIDATION: PASS\n" else "STRUCTURAL VALIDATION: REVIEW REQUIRED\n")
+        result.append("This validation checks data structure consistency only; it does not establish causal relationships or predictive validity.\n")
+    }
             appendStep128AssociationBalanceAndReciprocity(result, step50CoreNumbers, step67CrossShellEdges)
+            appendStep130AssociationNetworkStructuralValidation(result, step50CoreNumbers, step67CrossShellEdges)
             appendStep129DirectionalAssociationAsymmetry(result, step50CoreNumbers, step67CrossShellEdges)
             appendStep130DirectionalMagnitudeProfile(result, step50CoreNumbers, step67CrossShellEdges)
             appendStep131ScenarioBandPersistence(result, step50CoreNumbers, step67CrossShellEdges)
