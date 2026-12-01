@@ -710,10 +710,33 @@ class MainActivity : Activity() {
             if (confirmations.isNotEmpty()) sb.append("Shared positional/dignity signals (descriptive): ${confirmations.joinToString(", ")}\n")
             sb.append(buildRuleBasedHouseSynthesis(chart, h, d1Lagna, vargaLagna, d1Positions, selectedPositions))
             sb.append(buildPhase4DrishtiLordCombinationIntegration(h, d1Lagna, vargaLagna, d1Positions, selectedPositions))
-            sb.append(buildPhase5HousePriorityScore(h, d1Lagna, vargaLagna, d1Positions, selectedPositions))
+            val phase5ScoreText = buildPhase5HousePriorityScore(h, d1Lagna, vargaLagna, d1Positions, selectedPositions)
+            sb.append(phase5ScoreText)
+            sb.append(buildPhase6SignalBalance(h, chart, phase5ScoreText))
         }
         sb.append("\nMaster summary guidance: D1 அடிப்படை அமைப்பையும் $chart-ன் தொடர்புடைய குறியீடுகளையும் இணைத்து வாசிக்கவும். கீழே உள்ள rule-based வாக்கியங்கள் கிரக இருப்பு, அதிபதி நிலை மற்றும் dignity அடிப்படையிலான பாரம்பரிய விளக்கத் தொகுப்பு மட்டுமே; உறுதியான நிகழ்வு கணிப்பு அல்ல.\n")
         return sb.toString()
+    }
+
+    // PHASE 6: descriptive handling of score disagreement between D1 and the selected Varga.
+    private fun buildPhase6SignalBalance(house: Int, chart: String, phase5Text: String): String {
+        val d1Match = Regex("D1 heuristic score: (\\d+)/100").find(phase5Text)
+        val vargaMatch = Regex("Selected Varga heuristic score: (\\d+)/100").find(phase5Text)
+        val d1Score = d1Match?.groupValues?.getOrNull(1)?.toIntOrNull()
+        val vargaScore = vargaMatch?.groupValues?.getOrNull(1)?.toIntOrNull()
+        if (d1Score == null || vargaScore == null) {
+            return "Phase 6 — Signal balance ($house-ஆம் பாவம்): score inputs unavailable; balanced comparison not generated.\n\n"
+        }
+        val difference = kotlin.math.abs(d1Score - vargaScore)
+        val classification = when {
+            difference <= 8 -> "ஒத்த signal — D1 மற்றும் $chart score-கள் அருகில் உள்ளன."
+            difference <= 20 -> "மிதமான வேறுபாடு — D1 மற்றும் $chart இரண்டும் தனித்தனியாக வாசிக்கப்பட வேண்டும்; ஒரு chart மற்றொன்றை முழுமையாக மறுப்பதாக எடுத்துக்கொள்ள வேண்டாம்."
+            else -> "கணிசமான வேறுபாடு — D1 அடிப்படை மற்றும் $chart குறியீடுகள் வேறு அளவிலான ஆதரவை காட்டுகின்றன; balanced interpretation அவசியம்."
+        }
+        return "Phase 6 — Contradictory / Differing Signal Resolution ($house-ஆம் பாவம்):\n" +
+            "D1 score: $d1Score/100 | $chart score: $vargaScore/100 | difference: $difference points\n" +
+            classification + "\n" +
+            "இது heuristic score வேறுபாட்டை விளக்கும் descriptive reconciliation மட்டுமே; தனிப்பட்ட கிரக குறியீடுகளின் எதிர்மறை/நேர்மறை தன்மையை முழுமையாக தீர்மானிக்கும் விதி அல்ல.\n\n"
     }
 
     // PHASE 5: heuristic signal-priority scoring (descriptive, not a validated predictive probability).
