@@ -5747,156 +5747,10 @@ private fun appendStep114RankAgreementRobustness(
                 lagnaSidereal = lagnaSidereal
             )
 
-            // STEP 31: BHAVA NETWORK TOPOLOGY ANALYSIS (DESCRIPTIVE)
-            result.append("\n=============================\n")
-            result.append("STEP 31 - BHAVA NETWORK TOPOLOGY ANALYSIS\n")
-            result.append("=============================\n\n")
-            result.append("Source nodes, destination nodes, reciprocal links, and directed loops are summarized structurally. No scoring or prediction is applied.\n\n")
-
-            val step31Edges = step29OutgoingTargets.filter { (source, target) -> source in 1..12 && target in 1..12 }
-            val step31Sources = step31Edges.keys.sorted()
-            val step31Destinations = step31Edges.values.toSet().sorted()
-
-            result.append("SOURCE NODES (houses with available outgoing lord-links)\n")
-            result.append(if (step31Sources.isEmpty()) "None identified\n\n" else step31Sources.joinToString { "House $it -> House ${step31Edges[it]}" } + "\n\n")
-
-            result.append("DESTINATION NODES (houses receiving outgoing lord-links)\n")
-            result.append(if (step31Destinations.isEmpty()) "None identified\n\n" else step31Destinations.joinToString { "House $it" } + "\n\n")
-
-            val step31Bidirectional = mutableListOf<String>()
-            for (a in 1..12) {
-                val b = step31Edges[a] ?: continue
-                if (b != a && step31Edges[b] == a && a < b) step31Bidirectional.add("House $a <-> House $b")
-            }
-            result.append("BIDIRECTIONAL LINKS (reciprocal direct connections)\n")
-            result.append(if (step31Bidirectional.isEmpty()) "None identified\n\n" else step31Bidirectional.joinToString("\n") + "\n\n")
-
-            // Find directed cycles in the single-outgoing-edge network, avoiding duplicate cycle reports.
-            val step31Cycles = mutableListOf<List<Int>>()
-            val step31CycleKeys = mutableSetOf<String>()
-            for (startNode in 1..12) {
-                val path = mutableListOf<Int>()
-                val indexInPath = mutableMapOf<Int, Int>()
-                var current: Int? = startNode
-                while (current != null && current in 1..12 && !indexInPath.containsKey(current)) {
-                    indexInPath[current] = path.size
-                    path.add(current)
-                    current = step31Edges[current]
-                }
-                if (current != null && indexInPath.containsKey(current)) {
-                    val cycle = path.subList(indexInPath[current]!!, path.size).toList()
-                    if (cycle.isNotEmpty()) {
-                        val canonical = cycle.indices.map { offset -> cycle.drop(offset) + cycle.take(offset) }.minBy { it.joinToString(",") }
-                        val key = canonical.joinToString(",")
-                        if (step31CycleKeys.add(key)) step31Cycles.add(canonical)
-                    }
-                }
-            }
-            result.append("DIRECTED NETWORK LOOPS (cycles in house-lord destinations)\n")
-            result.append(if (step31Cycles.isEmpty()) "None identified\n\n" else step31Cycles.joinToString("\n") { cycle -> cycle.joinToString(" -> ") { "House $it" } + " -> House ${cycle.first()}" } + "\n\n")
-
-            result.append("TOPOLOGY SUMMARY\n")
-            result.append("Source nodes: ${step31Sources.size}\n")
-            result.append("Distinct destination nodes: ${step31Destinations.size}\n")
-            result.append("Reciprocal link pairs: ${step31Bidirectional.size}\n")
-            result.append("Directed loop patterns: ${step31Cycles.size}\n")
-            result.append("Step 31 note: topology labels describe connection structure only and do not imply astrological strength, outcomes, or predictive certainty.\n")
-
-            // STEP 32: BHAVA NETWORK PATH ANALYSIS (DESCRIPTIVE)
-            result.append("\n=============================\n")
-            result.append("STEP 32 - BHAVA NETWORK PATH ANALYSIS\n")
-            result.append("=============================\n\n")
-            result.append("Direct paths, two-step paths, and reachability are summarized from the house-lord network. No scoring or prediction is applied.\n\n")
-
-            val step32Edges = step29OutgoingTargets.filter { (source, target) -> source in 1..12 && target in 1..12 }
-            result.append("DIRECT PATHS (one-step connections)\n")
-            result.append(if (step32Edges.isEmpty()) "None identified\n\n" else step32Edges.entries.sortedBy { it.key }.joinToString("\n") { "House ${it.key} -> House ${it.value}" } + "\n\n")
-
-            val step32TwoStepPaths = mutableListOf<String>()
-            for (source in 1..12) {
-                val intermediate = step32Edges[source] ?: continue
-                val destination = step32Edges[intermediate] ?: continue
-                step32TwoStepPaths.add("House $source -> House $intermediate -> House $destination")
-            }
-            result.append("TWO-STEP PATHS (one intermediate house)\n")
-            result.append(if (step32TwoStepPaths.isEmpty()) "None identified\n\n" else step32TwoStepPaths.distinct().joinToString("\n") + "\n\n")
-
-            val step32Reachability = mutableMapOf<Int, List<Int>>()
-            for (source in 1..12) {
-                val reached = mutableListOf<Int>()
-                val visited = mutableSetOf<Int>()
-                var current = step32Edges[source]
-                while (current != null && current in 1..12 && visited.add(current)) {
-                    reached.add(current)
-                    current = step32Edges[current]
-                }
-                step32Reachability[source] = reached
-            }
-            result.append("REACHABILITY (houses reachable by following lord-links)\n")
-            for (source in 1..12) {
-                val reached = step32Reachability[source] ?: emptyList()
-                result.append("House $source reaches: ${if (reached.isEmpty()) "None" else reached.joinToString { "House $it" }}\n")
-            }
-            result.append("\nPATH SUMMARY\n")
-            result.append("Direct paths: ${step32Edges.size}\n")
-            result.append("Two-step paths: ${step32TwoStepPaths.distinct().size}\n")
-            result.append("Reachability rows: ${step32Reachability.size}\n")
-            result.append("Step 32 note: path and reachability descriptions reflect the directed house-lord network only; they do not imply astrological strength, outcomes, or predictive certainty.\n")
-
-            // STEP 33: BHAVA NETWORK INFLUENCE PROPAGATION (STRUCTURAL ONLY)
-            result.append("\n=============================\n")
-            result.append("STEP 33 - BHAVA NETWORK INFLUENCE PROPAGATION\n")
-            result.append("=============================\n\n")
-            result.append("Direct and indirect propagation chains are described by traversing house-lord links. No influence strength, positive/negative interpretation, score, or prediction is applied.\n\n")
-
-            val step33PropagationChains = mutableMapOf<Int, List<Int>>()
-            val step33Termination = mutableMapOf<Int, String>()
-            for (source in 1..12) {
-                val chain = mutableListOf<Int>()
-                val visited = mutableSetOf<Int>()
-                visited.add(source)
-                var current = step32Edges[source]
-                var termination = "No outgoing link"
-                while (current != null && current in 1..12) {
-                    if (!visited.add(current)) {
-                        chain.add(current)
-                        termination = "Loop detected at House $current"
-                        break
-                    }
-                    chain.add(current)
-                    if (chain.size >= 12) {
-                        termination = "Traversal limit reached"
-                        break
-                    }
-                    val next = step32Edges[current]
-                    if (next == null) {
-                        termination = "Chain ends at House $current"
-                        break
-                    }
-                    current = next
-                }
-                if (chain.isEmpty() && source in step32Edges) termination = "Invalid or unavailable destination"
-                step33PropagationChains[source] = chain
-                step33Termination[source] = termination
-            }
-
-            result.append("LEVEL 1 - DIRECT LINKS\n")
-            result.append(if (step32Edges.isEmpty()) "None identified\n\n" else step32Edges.entries.sortedBy { it.key }.joinToString("\n") { "House ${it.key} -> House ${it.value}" } + "\n\n")
-
-            result.append("PROPAGATION CHAINS (direct and indirect structural links)\n")
-            for (source in 1..12) {
-                val chain = step33PropagationChains[source] ?: emptyList()
-                result.append("House $source: ${if (chain.isEmpty()) "No propagation chain" else (listOf(source) + chain).joinToString(" -> ") { "House $it" }}\n")
-            }
-            result.append("\nCHAIN TERMINATION\n")
-            for (source in 1..12) {
-                result.append("House $source: ${step33Termination[source] ?: "Unavailable"}\n")
-            }
-            result.append("\nPROPAGATION SUMMARY\n")
-            result.append("Chains analyzed: ${step33PropagationChains.size}\n")
-            result.append("Chains with at least one indirect step: ${step33PropagationChains.values.count { it.size >= 2 }}\n")
-            result.append("Chains with loop detection: ${step33Termination.values.count { it.contains("Loop detected") }}\n")
-            result.append("Step 33 note: propagation is a graph traversal of house-lord links only and does not establish astrological strength, causation, outcomes, or predictive certainty.\n")
+            appendStep31To33BhavaNetworkAnalysis(
+                result = result,
+                step29OutgoingTargets = step29OutgoingTargets
+            )
 
             // STEP 34: BHAVA NETWORK DEPENDENCY ANALYSIS (STRUCTURAL ONLY)
             result.append("\n=============================\n")
@@ -11661,6 +11515,164 @@ private fun appendStep114RankAgreementRobustness(
             result.append("Descriptive summary only; this entry is not an independent algorithm or proof of validation.\n")
         }
         result.append("\nSteps 4511–5000 generated as a grouped descriptive review extension (490 records).\n")
+    }
+
+    private fun appendStep31To33BhavaNetworkAnalysis(
+        result: StringBuilder,
+        step29OutgoingTargets: Map<Int, Int>
+    ) {
+// STEP 31: BHAVA NETWORK TOPOLOGY ANALYSIS (DESCRIPTIVE)
+            result.append("\n=============================\n")
+            result.append("STEP 31 - BHAVA NETWORK TOPOLOGY ANALYSIS\n")
+            result.append("=============================\n\n")
+            result.append("Source nodes, destination nodes, reciprocal links, and directed loops are summarized structurally. No scoring or prediction is applied.\n\n")
+
+            val step31Edges = step29OutgoingTargets.filter { (source, target) -> source in 1..12 && target in 1..12 }
+            val step31Sources = step31Edges.keys.sorted()
+            val step31Destinations = step31Edges.values.toSet().sorted()
+
+            result.append("SOURCE NODES (houses with available outgoing lord-links)\n")
+            result.append(if (step31Sources.isEmpty()) "None identified\n\n" else step31Sources.joinToString { "House $it -> House ${step31Edges[it]}" } + "\n\n")
+
+            result.append("DESTINATION NODES (houses receiving outgoing lord-links)\n")
+            result.append(if (step31Destinations.isEmpty()) "None identified\n\n" else step31Destinations.joinToString { "House $it" } + "\n\n")
+
+            val step31Bidirectional = mutableListOf<String>()
+            for (a in 1..12) {
+                val b = step31Edges[a] ?: continue
+                if (b != a && step31Edges[b] == a && a < b) step31Bidirectional.add("House $a <-> House $b")
+            }
+            result.append("BIDIRECTIONAL LINKS (reciprocal direct connections)\n")
+            result.append(if (step31Bidirectional.isEmpty()) "None identified\n\n" else step31Bidirectional.joinToString("\n") + "\n\n")
+
+            // Find directed cycles in the single-outgoing-edge network, avoiding duplicate cycle reports.
+            val step31Cycles = mutableListOf<List<Int>>()
+            val step31CycleKeys = mutableSetOf<String>()
+            for (startNode in 1..12) {
+                val path = mutableListOf<Int>()
+                val indexInPath = mutableMapOf<Int, Int>()
+                var current: Int? = startNode
+                while (current != null && current in 1..12 && !indexInPath.containsKey(current)) {
+                    indexInPath[current] = path.size
+                    path.add(current)
+                    current = step31Edges[current]
+                }
+                if (current != null && indexInPath.containsKey(current)) {
+                    val cycle = path.subList(indexInPath[current]!!, path.size).toList()
+                    if (cycle.isNotEmpty()) {
+                        val canonical = cycle.indices.map { offset -> cycle.drop(offset) + cycle.take(offset) }.minBy { it.joinToString(",") }
+                        val key = canonical.joinToString(",")
+                        if (step31CycleKeys.add(key)) step31Cycles.add(canonical)
+                    }
+                }
+            }
+            result.append("DIRECTED NETWORK LOOPS (cycles in house-lord destinations)\n")
+            result.append(if (step31Cycles.isEmpty()) "None identified\n\n" else step31Cycles.joinToString("\n") { cycle -> cycle.joinToString(" -> ") { "House $it" } + " -> House ${cycle.first()}" } + "\n\n")
+
+            result.append("TOPOLOGY SUMMARY\n")
+            result.append("Source nodes: ${step31Sources.size}\n")
+            result.append("Distinct destination nodes: ${step31Destinations.size}\n")
+            result.append("Reciprocal link pairs: ${step31Bidirectional.size}\n")
+            result.append("Directed loop patterns: ${step31Cycles.size}\n")
+            result.append("Step 31 note: topology labels describe connection structure only and do not imply astrological strength, outcomes, or predictive certainty.\n")
+
+            // STEP 32: BHAVA NETWORK PATH ANALYSIS (DESCRIPTIVE)
+            result.append("\n=============================\n")
+            result.append("STEP 32 - BHAVA NETWORK PATH ANALYSIS\n")
+            result.append("=============================\n\n")
+            result.append("Direct paths, two-step paths, and reachability are summarized from the house-lord network. No scoring or prediction is applied.\n\n")
+
+            val step32Edges = step29OutgoingTargets.filter { (source, target) -> source in 1..12 && target in 1..12 }
+            result.append("DIRECT PATHS (one-step connections)\n")
+            result.append(if (step32Edges.isEmpty()) "None identified\n\n" else step32Edges.entries.sortedBy { it.key }.joinToString("\n") { "House ${it.key} -> House ${it.value}" } + "\n\n")
+
+            val step32TwoStepPaths = mutableListOf<String>()
+            for (source in 1..12) {
+                val intermediate = step32Edges[source] ?: continue
+                val destination = step32Edges[intermediate] ?: continue
+                step32TwoStepPaths.add("House $source -> House $intermediate -> House $destination")
+            }
+            result.append("TWO-STEP PATHS (one intermediate house)\n")
+            result.append(if (step32TwoStepPaths.isEmpty()) "None identified\n\n" else step32TwoStepPaths.distinct().joinToString("\n") + "\n\n")
+
+            val step32Reachability = mutableMapOf<Int, List<Int>>()
+            for (source in 1..12) {
+                val reached = mutableListOf<Int>()
+                val visited = mutableSetOf<Int>()
+                var current = step32Edges[source]
+                while (current != null && current in 1..12 && visited.add(current)) {
+                    reached.add(current)
+                    current = step32Edges[current]
+                }
+                step32Reachability[source] = reached
+            }
+            result.append("REACHABILITY (houses reachable by following lord-links)\n")
+            for (source in 1..12) {
+                val reached = step32Reachability[source] ?: emptyList()
+                result.append("House $source reaches: ${if (reached.isEmpty()) "None" else reached.joinToString { "House $it" }}\n")
+            }
+            result.append("\nPATH SUMMARY\n")
+            result.append("Direct paths: ${step32Edges.size}\n")
+            result.append("Two-step paths: ${step32TwoStepPaths.distinct().size}\n")
+            result.append("Reachability rows: ${step32Reachability.size}\n")
+            result.append("Step 32 note: path and reachability descriptions reflect the directed house-lord network only; they do not imply astrological strength, outcomes, or predictive certainty.\n")
+
+            // STEP 33: BHAVA NETWORK INFLUENCE PROPAGATION (STRUCTURAL ONLY)
+            result.append("\n=============================\n")
+            result.append("STEP 33 - BHAVA NETWORK INFLUENCE PROPAGATION\n")
+            result.append("=============================\n\n")
+            result.append("Direct and indirect propagation chains are described by traversing house-lord links. No influence strength, positive/negative interpretation, score, or prediction is applied.\n\n")
+
+            val step33PropagationChains = mutableMapOf<Int, List<Int>>()
+            val step33Termination = mutableMapOf<Int, String>()
+            for (source in 1..12) {
+                val chain = mutableListOf<Int>()
+                val visited = mutableSetOf<Int>()
+                visited.add(source)
+                var current = step32Edges[source]
+                var termination = "No outgoing link"
+                while (current != null && current in 1..12) {
+                    if (!visited.add(current)) {
+                        chain.add(current)
+                        termination = "Loop detected at House $current"
+                        break
+                    }
+                    chain.add(current)
+                    if (chain.size >= 12) {
+                        termination = "Traversal limit reached"
+                        break
+                    }
+                    val next = step32Edges[current]
+                    if (next == null) {
+                        termination = "Chain ends at House $current"
+                        break
+                    }
+                    current = next
+                }
+                if (chain.isEmpty() && source in step32Edges) termination = "Invalid or unavailable destination"
+                step33PropagationChains[source] = chain
+                step33Termination[source] = termination
+            }
+
+            result.append("LEVEL 1 - DIRECT LINKS\n")
+            result.append(if (step32Edges.isEmpty()) "None identified\n\n" else step32Edges.entries.sortedBy { it.key }.joinToString("\n") { "House ${it.key} -> House ${it.value}" } + "\n\n")
+
+            result.append("PROPAGATION CHAINS (direct and indirect structural links)\n")
+            for (source in 1..12) {
+                val chain = step33PropagationChains[source] ?: emptyList()
+                result.append("House $source: ${if (chain.isEmpty()) "No propagation chain" else (listOf(source) + chain).joinToString(" -> ") { "House $it" }}\n")
+            }
+            result.append("\nCHAIN TERMINATION\n")
+            for (source in 1..12) {
+                result.append("House $source: ${step33Termination[source] ?: "Unavailable"}\n")
+            }
+            result.append("\nPROPAGATION SUMMARY\n")
+            result.append("Chains analyzed: ${step33PropagationChains.size}\n")
+            result.append("Chains with at least one indirect step: ${step33PropagationChains.values.count { it.size >= 2 }}\n")
+            result.append("Chains with loop detection: ${step33Termination.values.count { it.contains("Loop detected") }}\n")
+            result.append("Step 33 note: propagation is a graph traversal of house-lord links only and does not establish astrological strength, causation, outcomes, or predictive certainty.\n")
+
+            
     }
 
     private fun appendStep29And30BhavaConnectivity(
