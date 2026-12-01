@@ -6442,19 +6442,25 @@ private fun appendStep114RankAgreementRobustness(
             for ((clusterIndex, cluster) in step36Clusters.withIndex()) {
                 for (house in cluster) step37ClusterOfHouse[house] = clusterIndex
             }
-            val step37UniqueEdges = step32Edges.mapNotNull { (source, destination) ->
+            val step37UniqueEdges: Set<Pair<Int, Int>> = step32Edges.entries.mapNotNull { entry ->
+                val source: Int = entry.key
+                val destination: Int = entry.value
                 if (source in 1..12 && destination in 1..12 && source != destination) {
                     Pair(minOf(source, destination), maxOf(source, destination))
                 } else null
             }.toSet()
             var step37InterClusterEdges = 0
-            for ((a, b) in step37UniqueEdges) {
+            for (edge: Pair<Int, Int> in step37UniqueEdges) {
+                val a: Int = edge.first
+                val b: Int = edge.second
                 if (step37ClusterOfHouse[a] != step37ClusterOfHouse[b]) step37InterClusterEdges++
             }
             result.append("CLUSTER COHESION DETAILS\n")
             for ((index, cluster) in step36Clusters.withIndex()) {
                 val members = cluster.toSet()
-                val internalEdges = step37UniqueEdges.count { (a, b) -> a in members && b in members }
+                val internalEdges: Int = step37UniqueEdges.count { edge: Pair<Int, Int> ->
+                    edge.first in members && edge.second in members
+                }
                 val possibleEdges = cluster.size * (cluster.size - 1) / 2
                 val density = if (possibleEdges > 0) internalEdges.toDouble() / possibleEdges else 0.0
                 result.append("Cluster ${index + 1}: ${cluster.joinToString { "House $it" }}\n")
