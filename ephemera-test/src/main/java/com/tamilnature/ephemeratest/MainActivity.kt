@@ -722,11 +722,30 @@ class MainActivity : Activity() {
         sb.append(buildPhase8FinalVargaSummary(chart, focusHouses, phase8Scores))
         sb.append(buildPhase11IntegratedHouseSignals(chart, focusHouses, phase8Scores))
         sb.append(buildPhase12EvidenceTrace(chart, focusHouses, phase8Scores))
+        sb.append(buildPhase15VisualScoreChart(chart, phase8Scores))
         val masterReport = sb.toString()
         sb.append(buildPhase9ReportValidation(chart, focusHouses, phase8Scores, masterReport))
         return sb.toString()
     }
 
+
+
+    // PHASE 15: Text-based visual score chart (0-100) for focus houses.
+    private fun buildPhase15VisualScoreChart(chart: String, scores: List<Pair<Int, Int>>): String {
+        val sb = StringBuilder("\n==============================\nPHASE 15 — VISUAL SCORE GRAPH\n==============================\n")
+        if (scores.isEmpty()) return sb.append("Score data இல்லை.\n").toString()
+        val sorted = scores.distinctBy { it.first }.sortedByDescending { it.second }
+        sb.append("$chart — Focus House Priority (heuristic score)\n")
+        for ((house, rawScore) in sorted) {
+            val score = rawScore.coerceIn(0, 100)
+            val filled = (score / 5).coerceIn(0, 20)
+            val bar = "█".repeat(filled) + "░".repeat(20 - filled)
+            val band = when { score >= 60 -> "Higher signal"; score >= 45 -> "Mixed signal"; else -> "Lower signal" }
+            sb.append(String.format("H%-2d | %s | %3d/100 | %s\n", house, bar, score, band))
+        }
+        sb.append("\nScale: 0–100. இந்த score பாரம்பரிய rule-based heuristic; probability அல்லது உறுதியான பலன் அல்ல.\n")
+        return sb.toString()
+    }
 
     // PHASE 11: Integrate focus-house scores into an overall coherence overview.
     private fun buildPhase11IntegratedHouseSignals(chart: String, focusHouses: List<Int>, scores: List<Pair<Int, Int>>): String {
