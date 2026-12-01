@@ -716,12 +716,51 @@ class MainActivity : Activity() {
             sb.append(phase5ScoreText)
             sb.append(buildPhase6SignalBalance(h, chart, phase5ScoreText))
             sb.append(buildPhase7TamilNarrative(h, chart, phase5ScoreText))
+            sb.append(buildPhase10VargaDepth(chart, h, d1Lagna, vargaLagna, d1Positions, selectedPositions))
         }
         sb.append("\nMaster summary guidance: D1 அடிப்படை அமைப்பையும் $chart-ன் தொடர்புடைய குறியீடுகளையும் இணைத்து வாசிக்கவும். கீழே உள்ள rule-based வாக்கியங்கள் கிரக இருப்பு, அதிபதி நிலை மற்றும் dignity அடிப்படையிலான பாரம்பரிய விளக்கத் தொகுப்பு மட்டுமே; உறுதியான நிகழ்வு கணிப்பு அல்ல.\n")
         sb.append(buildPhase8FinalVargaSummary(chart, focusHouses, phase8Scores))
         val masterReport = sb.toString()
         sb.append(buildPhase9ReportValidation(chart, focusHouses, phase8Scores, masterReport))
         return sb.toString()
+    }
+
+    // PHASE 10: Varga-specific thematic depth (interpretive context, not deterministic prediction).
+    private fun buildPhase10VargaDepth(chart: String, house: Int, d1Lagna: Int, vargaLagna: Int,
+        d1Positions: Map<String, Double>, selectedPositions: Map<String, Double>): String {
+        val themes = when (chart) {
+            "D2 HORA" -> mapOf(2 to "செல்வச் சேமிப்பு, குடும்ப வளம், உணவு/வள ஆதாரங்கள்", 11 to "வருமான வாயில்கள், லாபம், வள விரிவாக்கம்")
+            "D3 DREKKANA" -> mapOf(3 to "முயற்சி, துணிவு, தொடர்பாடல், உடன்பிறப்புகள்", 6 to "சவால்களை எதிர்கொள்ளும் முயற்சி மற்றும் ஒழுக்கம்", 11 to "முயற்சியின் ஆதரவு மற்றும் கிடைக்கும் பலன்")
+            "D4 CHATURTHAMSA" -> mapOf(4 to "வீடு, நிலம், உள் அமைதி, அடிப்படை பாதுகாப்பு", 9 to "வாழ்க்கை வழிகாட்டுதல் மற்றும் நம்பிக்கை", 1 to "தனிப்பட்ட நிலைத்தன்மை மற்றும் அடித்தளம்")
+            "D7 SAPTAMSA" -> mapOf(5 to "படைப்பாற்றல், குழந்தைகள் தொடர்பான பாரம்பரிய குறியீடுகள்", 7 to "குடும்ப/துணை உறவின் பங்குபெறுதல்", 9 to "வளர்ப்பு, வழிகாட்டுதல், மதிப்புகள்")
+            "D9 NAVAMSA" -> mapOf(7 to "திருமணம், கூட்டாண்மை, உறவு தரம்", 9 to "தர்மம், வாழ்க்கை மதிப்புகள், முதிர்ச்சி", 1 to "உள் வளர்ச்சி மற்றும் தன்மையின் முதிர்ச்சி")
+            "D10 DASAMSA" -> mapOf(10 to "தொழில், பொறுப்பு, பொதுப் பணி", 6 to "சேவை, பணிச்சூழல், ஒழுங்கு", 2 to "தொழிலின் வள ஆதாரம்", 11 to "தொழில் தொடர்பான லாபம்/நெட்வொர்க்")
+            "D12 DWADASAMSA" -> mapOf(4 to "குடும்ப வேர்கள் மற்றும் வீட்டுச் சூழல்", 9 to "மரபு, பெற்றோர் வழி மதிப்புகள்", 1 to "குடும்பப் பின்னணி தன்மையில் ஏற்படுத்தும் தாக்கம்")
+            "D16 SHODASHAMSA" -> mapOf(4 to "சுகவாழ்வு, வசதி, இல்ல அமைதி", 12 to "ஓய்வு, தனிமை, செலவுகள் சார்ந்த வசதிகள்", 1 to "வசதிகளை அணுகும் தனிப்பட்ட போக்கு")
+            "D20 VIMSHAMSA" -> mapOf(5 to "ஆன்மிகப் பயிற்சி மற்றும் மன ஒருமை", 9 to "ஆன்மிக வழிகாட்டுதல் மற்றும் நம்பிக்கை", 12 to "தியானம், உள் அனுபவம், விடுவித்தல்", 1 to "ஆன்மிகப் பயணத்தில் தனிப்பட்ட ஈடுபாடு")
+            "D24 CHATURVIMSHAMSA" -> mapOf(2 to "கற்றல் வளங்கள் மற்றும் அடிப்படை அறிவு", 4 to "கல்வி சூழல் மற்றும் படிப்பின் அடித்தளம்", 5 to "புரிதல், படைப்பாற்றல், நினைவாற்றல்", 9 to "உயர்கல்வி, ஆசிரியர்/வழிகாட்டி")
+            "D27 BHAMSHA" -> mapOf(1 to "உட்புற வலிமை மற்றும் தாங்கும் திறன்", 3 to "முயற்சி மற்றும் செயல் துணிவு", 6 to "சவால்கள் மற்றும் ஒழுங்கான எதிர்கொள்ளல்", 10 to "செயல்பாடு மற்றும் பொறுப்பைச் சமாளித்தல்")
+            "D30 TRIMSHAMSA" -> mapOf(6 to "சிக்கல்கள், தடைகள், அவற்றைச் சமாளிக்கும் முறைகள்", 8 to "மாற்றங்கள் மற்றும் மறைமுக சவால்கள்", 12 to "விடுவித்தல், இழப்பு/செலவு குறித்த கவனமான பார்வை", 1 to "சவால்களுக்கு எதிரான தனிப்பட்ட அணுகுமுறை")
+            "D40 KHAVEDAMSA" -> mapOf(4 to "பாரம்பரிய நுண்-குறியீடுகளில் குடும்ப/உள் ஆதரவு", 9 to "மரபு சார்ந்த வழிகாட்டுதல்", 1 to "உள் நிலை மற்றும் தனிப்பட்ட அடித்தளம்")
+            "D45 AKSHAVEDAMSA" -> mapOf(9 to "நெறி, மதிப்புகள், வழிகாட்டுதல்", 10 to "செயல், கடமை, பொறுப்பு", 1 to "தன்மை மற்றும் நடத்தை சார்ந்த நுண் பார்வை")
+            "D60 SHASHTIAMSA" -> mapOf(1 to "நுண்-பாரம்பரிய விளக்கத்தில் தன்மை/அடிப்படை", 5 to "நுண்-பாரம்பரிய விளக்கத்தில் படைப்பாற்றல்", 9 to "நுண்-பாரம்பரிய விளக்கத்தில் தர்ம/மதிப்புகள்", 12 to "நுண்-பாரம்பரிய விளக்கத்தில் விடுவித்தல்")
+            else -> mapOf(house to "இந்த வர்க்கத்தின் தொடர்புடைய thematic focus")
+        }
+        val theme = themes[house] ?: "இந்த வர்க்கத்தின் தொடர்புடைய thematic focus"
+        val d1Sign = (d1Lagna + house - 1) % 12
+        val vSign = (vargaLagna + house - 1) % 12
+        val d1Lord = getHouseLord(house, d1Lagna)
+        val vLord = getHouseLord(house, vargaLagna)
+        val d1LordPos = d1Positions[d1Lord]
+        val vLordPos = selectedPositions[vLord]
+        val sb = StringBuilder("\\nPHASE 10 — VARGA INTERPRETATION DEPTH\\n")
+        sb.append("Theme: $theme.\\n")
+        sb.append("D1 context: ${rasiNames[d1Sign]}, lord $d1Lord")
+        if (d1LordPos != null) sb.append(" in ${rasiNames[signIndex(d1LordPos)]} (${getVargaDignity(d1Lord, signIndex(d1LordPos))})")
+        sb.append(". $chart context: ${rasiNames[vSign]}, lord $vLord")
+        if (vLordPos != null) sb.append(" in ${rasiNames[signIndex(vLordPos)]} (${getVargaDignity(vLord, signIndex(vLordPos))})")
+        sb.append(".\\nInterpretive focus: இந்த thematic area-ஐ D1 அடிப்படை, தேர்ந்தெடுக்கப்பட்ட வர்க்கத்தின் பாவ/அதிபதி அமைப்பு, dignity மற்றும் ஏற்கனவே உள்ள synthesis signals உடன் சேர்த்து வாசிக்கவும். இது பாரம்பரிய ஜோதிட விளக்கக் கட்டமைப்பு; நிகழ்வை உறுதி செய்யாது.\\n")
+        return sb.toString().replace("\\n", "\n")
     }
 
     // PHASE 9: Validate report structure, coverage, score consistency and selected-chart integrity.
