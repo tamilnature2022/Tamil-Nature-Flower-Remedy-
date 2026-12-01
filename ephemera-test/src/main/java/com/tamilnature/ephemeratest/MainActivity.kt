@@ -189,6 +189,54 @@ class MainActivity : Activity() {
         return "சமம் (Neutral Sign)"
     }
 
+    private fun buildVargaPredictionFocus(chart: String): String = when (chart) {
+        "D1 RASI" -> "வாழ்க்கையின் பொதுநிலை, உடல்-மனம், வாழ்க்கை திசை மற்றும் பாவங்களின் ஒருங்கிணைந்த நிலை."
+        "D2 HORA" -> "பொருளாதார வளம், வருமானத்தை கையாளும் திறன், சேமிப்பு மற்றும் செல்வநிலை சார்ந்த பாரம்பரிய குறியீடுகள்."
+        "D3 DREKKANA" -> "தைரியம், முயற்சி, செயல்திறன், உடன்பிறப்புகள் மற்றும் சுயமுனைப்பின் பாரம்பரிய குறியீடுகள்."
+        "D4 CHATURTHAMSA" -> "வீடு, நிலம், சொத்து, குடியிருப்பு, குடும்ப அடித்தளம் மற்றும் உள்ளார்ந்த அமைதி சார்ந்த குறியீடுகள்."
+        "D7 SAPTAMSA" -> "சந்ததி, குழந்தைகள், பராமரிப்பு மற்றும் படைப்பாற்றல் சார்ந்த பாரம்பரிய குறியீடுகள்."
+        "D9 NAVAMSA" -> "திருமண உறவு, துணைவர், தர்மம், உறவின் தரம் மற்றும் கிரகங்களின் உள் வலிமை சார்ந்த குறியீடுகள்."
+        "D10 DASAMSA" -> "தொழில், வேலை, பொறுப்புகள், புகழ், தொழில் முன்னேற்றம் மற்றும் சமூக பங்களிப்பு சார்ந்த குறியீடுகள்."
+        "D12 DWADASAMSA" -> "பெற்றோர், குடும்ப மரபு, பரம்பரை மற்றும் குடும்பப் பின்னணி சார்ந்த குறியீடுகள்."
+        "D16 SHODASHAMSA" -> "வாகனம், வசதி, ஆறுதல், வாழ்க்கை அனுபவங்கள் மற்றும் மனநிறைவு சார்ந்த குறியீடுகள்."
+        "D20 VIMSHAMSA" -> "ஆன்மிகப் பயணம், வழிபாடு, பக்தி, தியானம் மற்றும் ஆன்மிகப் பயிற்சியின் பாரம்பரிய குறியீடுகள்."
+        "D24 CHATURVIMSHAMSA" -> "கல்வி, அறிவு, கற்றல், திறன்கள், பயிற்சி மற்றும் கல்வி வளர்ச்சி சார்ந்த குறியீடுகள்."
+        "D27 BHAMSHA" -> "உட்பலம், திறன், மன-உடல் உறுதி, சவால்களை எதிர்கொள்ளும் திறன் சார்ந்த பாரம்பரிய குறியீடுகள்."
+        "D30 TRIMSHAMSA" -> "சவால்கள், தடைகள், பாதிப்புகள் மற்றும் அவற்றை எதிர்கொள்ளும் வழிகள் குறித்த பாரம்பரிய ஆய்வு."
+        "D40 KHAVEDAMSA" -> "தாய்வழி மரபு சார்ந்த பாரம்பரிய குறியீடுகள்."
+        "D45 AKSHAVEDAMSA" -> "தந்தைவழி மரபு சார்ந்த பாரம்பரிய குறியீடுகள்."
+        "D60 SHASHTIAMSA" -> "நுண்ணிய கர்ம மற்றும் பாரம்பரிய விளக்கக் குறியீடுகள்; மிகுந்த கவனத்துடன் அணுக வேண்டிய வர்க்கம்."
+        else -> "இந்த வர்க்கத்தின் தனிப்பட்ட நோக்கத்தை மையமாகக் கொண்ட பாரம்பரிய ஆய்வு."
+    }
+
+    private fun buildVargaPredictionText(chart: String, lagnaLongitude: Double, positions: Map<String, Double>): String {
+        val lagnaSign = signIndex(lagnaLongitude)
+        val focus = buildVargaPredictionFocus(chart)
+        val sb = StringBuilder()
+        sb.append("\n\n==============================\n")
+        sb.append("$chart — வர்க்க சக்கர பலன் (TRADITIONAL INTERPRETATION)\n")
+        sb.append("==============================\n")
+        sb.append("இந்த வர்க்கத்தின் முக்கிய நோக்கம்: $focus\n\n")
+        sb.append("வர்க்க லக்னம்: ${rasiNames[lagnaSign]}\n")
+        sb.append("\nபாவ அடிப்படையிலான அமைப்பு:\n")
+        for (h in 1..12) {
+            val sign = (lagnaSign + h - 1) % 12
+            val occupants = positions.filter { signIndex(it.value) == sign }.keys
+            sb.append("$h-ஆம் பாவம் (${rasiNames[sign]}): ")
+            sb.append(if (occupants.isEmpty()) "கிரக இருப்பு இல்லை" else occupants.joinToString(", "))
+            sb.append("\n")
+        }
+        sb.append("\nகிரகங்களின் வர்க்க நிலைச் சுருக்கம்:\n")
+        positions.forEach { (name, longitude) ->
+            val sign = signIndex(longitude)
+            val house = ((sign - lagnaSign + 12) % 12) + 1
+            sb.append("$name — ${rasiNames[sign]}, $house-ஆம் பாவம்; ${getVargaDignity(name, sign)}\n")
+        }
+        sb.append("\nஇந்த சுருக்கம் வர்க்கத்தின் நோக்கம், லக்னம், பாவ அமைப்பு, கிரக இருப்பு மற்றும் dignity ஆகியவற்றை இணைக்கும் ஆரம்ப அடிப்படை. முழுமையான பலனுக்கு பாவ அதிபதி, அதிபதியின் நிலை, பார்வை, சேர்க்கை, யோகங்கள் மற்றும் சம்பந்தப்பட்ட D1 ஆதரவு ஆகியவற்றையும் தனியாக கணக்கில் கொள்ள வேண்டும்.\n")
+        sb.append("குறிப்பு: இது பாரம்பரிய ஜோதிட விளக்கம்; உறுதியான நிகழ்வு கணிப்பு அல்ல.\n")
+        return sb.toString()
+    }
+
     private fun buildVargaAnalysisText(chart: String, lagnaLongitude: Double, positions: Map<String, Double>): String {
         val focus = when (chart) {
             "D1 RASI" -> "முழு ஜாதகம், வாழ்க்கை திசை, 12 பாவங்கள் மற்றும் அடிப்படை கிரக நிலைகள்"
@@ -227,6 +275,7 @@ class MainActivity : Activity() {
             sb.append("House $h — ${rasiNames[sign]}\n")
         }
         sb.append("\nNote: These are traditional astrology indicators, not guaranteed predictions.\n")
+        sb.append(buildVargaPredictionText(chart, lagnaLongitude, positions))
         return sb.toString()
     }
 
