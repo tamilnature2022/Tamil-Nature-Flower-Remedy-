@@ -207,7 +207,7 @@ class MainActivity : Activity() {
             val signName = rasiNames[sign]
             val cellText = StringBuilder()
             if (sign == lagnaSign) cellText.append("லக்னம் ★\n")
-            val occupants = positions.filter { signIndex(it.value) == sign }.keys
+            val occupants = positions.filter { signIndex(it.value) == sign }.keys.sortedBy { normalize(positions[it] ?: 0.0) % 30.0 }
             for (name in occupants) {
                 val lon = positions[name] ?: continue
                 val marks = mutableListOf<String>()
@@ -220,7 +220,6 @@ class MainActivity : Activity() {
             }
             // Warning markers are displayed as a separate line beneath planetary text.
             if (signName in tithiSunyaSigns) cellText.append("⚠\n")
-            if (signName == mudakkuSign) cellText.append("முடக்கு ⚠\n")
             cells[row][col] = cellText.toString().trim()
         }
 
@@ -256,14 +255,12 @@ class MainActivity : Activity() {
                 val isSunya = signName in tithiSunyaSigns
                 val isMudakku = signName == mudakkuSign
                 val fillColor = when {
-                    isLagna && (isSunya || isMudakku) -> Color.rgb(222, 232, 255)
-                    isLagna -> Color.rgb(232, 240, 255)
-                    isSunya && isMudakku -> Color.rgb(255, 232, 213)
-                    isSunya -> Color.rgb(255, 246, 220)
-                    isMudakku -> Color.rgb(255, 235, 235)
-                    else -> Color.rgb(255, 252, 235)
+                    isLagna && isSunya -> Color.rgb(214, 235, 255)
+                    isLagna -> Color.rgb(220, 242, 255)
+                    isSunya -> Color.rgb(255, 238, 180)
+                    else -> Color.rgb(255, 255, 245)
                 }
-                val borderColor = Color.rgb(220, 145, 80)
+                val borderColor = Color.rgb(190, 125, 55)
                 cell.background = android.graphics.drawable.GradientDrawable().apply {
                     setColor(fillColor)
                     setStroke(2, borderColor)
@@ -274,8 +271,7 @@ class MainActivity : Activity() {
                     details.append("ராசி: ").append(signName).append(" | பாவம்: ").append(((signIndexForCell-lagnaSign+12)%12)+1).append("\n")
                     if (isLagna) details.append("லக்னம் | ")
                     if (isSunya) details.append("திதி சூன்யம் ⚠ | ")
-                    if (isMudakku) details.append("முடக்கு ⚠ | ")
-                    val occupants = positions.filter { signIndex(it.value) == signIndexForCell }.keys
+                    val occupants = positions.filter { signIndex(it.value) == signIndexForCell }.keys.sortedBy { normalize(positions[it] ?: 0.0) % 30.0 }
                     if (occupants.isEmpty()) details.append("கிரகங்கள் இல்லை.")
                     val starNamesTamil = arrayOf("அஸ்வினி","பரணி","கார்த்திகை","ரோகிணி","மிருகசீரிடம்","திருவாதிரை","புனர்பூசம்","பூசம்","ஆயில்யம்","மகம்","பூரம்","உத்திரம்","ஹஸ்தம்","சித்திரை","சுவாதி","விசாகம்","அனுஷம்","கேட்டை","மூலம்","பூராடம்","உத்திராடம்","திருவோணம்","அவிட்டம்","சதயம்","பூரட்டாதி","உத்திரட்டாதி","ரேவதி")
                     for (name in occupants) {
@@ -298,8 +294,8 @@ class MainActivity : Activity() {
                 }
             } else if (centerCell) {
                 cell.background = android.graphics.drawable.GradientDrawable().apply {
-                    setColor(Color.rgb(255, 252, 235))
-                    setStroke(2, Color.rgb(220, 145, 80))
+                    setColor(Color.rgb(255, 255, 248))
+                    setStroke(2, Color.rgb(190, 125, 55))
                     cornerRadius = 0f
                 }
             }
