@@ -720,8 +720,39 @@ class MainActivity : Activity() {
         }
         sb.append("\nMaster summary guidance: D1 அடிப்படை அமைப்பையும் $chart-ன் தொடர்புடைய குறியீடுகளையும் இணைத்து வாசிக்கவும். கீழே உள்ள rule-based வாக்கியங்கள் கிரக இருப்பு, அதிபதி நிலை மற்றும் dignity அடிப்படையிலான பாரம்பரிய விளக்கத் தொகுப்பு மட்டுமே; உறுதியான நிகழ்வு கணிப்பு அல்ல.\n")
         sb.append(buildPhase8FinalVargaSummary(chart, focusHouses, phase8Scores))
+        sb.append(buildPhase11IntegratedHouseSignals(chart, focusHouses, phase8Scores))
         val masterReport = sb.toString()
         sb.append(buildPhase9ReportValidation(chart, focusHouses, phase8Scores, masterReport))
+        return sb.toString()
+    }
+
+
+    // PHASE 11: Integrate focus-house scores into an overall coherence overview.
+    private fun buildPhase11IntegratedHouseSignals(chart: String, focusHouses: List<Int>, scores: List<Pair<Int, Int>>): String {
+        val sb = StringBuilder("\n==============================\nPHASE 11 — INTEGRATED VARGA SIGNALS\n==============================\n")
+        sb.append("$chart-இன் focus-house signals ஒருங்கிணைந்த overview:\n")
+        if (scores.isEmpty()) {
+            sb.append("Score signals இல்லாததால் integrated overview உருவாக்கப்படவில்லை.\n\n")
+            return sb.toString()
+        }
+        val valid = scores.filter { it.first in 1..12 && it.second in 0..100 }
+        if (valid.isEmpty()) {
+            sb.append("Valid score values கிடைக்கவில்லை.\n\n")
+            return sb.toString()
+        }
+        val avg = valid.map { it.second }.average().toInt()
+        val supported = valid.filter { it.second >= 60 }
+        val mixed = valid.filter { it.second in 45..59 }
+        val attention = valid.filter { it.second < 45 }
+        sb.append("Focus houses: ${focusHouses.joinToString(", ")}\n")
+        sb.append("Combined heuristic overview score: $avg/100 (focus-house score average; not probability).\n")
+        sb.append("Relatively supportive signals: ${if (supported.isEmpty()) "none in this score band" else supported.joinToString(", ") { "${it.first}-ஆம் பாவம் (${it.second})" }}.\n")
+        sb.append("Mixed signals: ${if (mixed.isEmpty()) "none in this score band" else mixed.joinToString(", ") { "${it.first}-ஆம் பாவம் (${it.second})" }}.\n")
+        sb.append("Lower-scoring signals: ${if (attention.isEmpty()) "none in this score band" else attention.joinToString(", ") { "${it.first}-ஆம் பாவம் (${it.second})" }}.\n")
+        val spread = valid.maxOf { it.second } - valid.minOf { it.second }
+        sb.append("Score spread across focus houses: $spread points; ")
+        sb.append(if (spread <= 15) "signals are relatively clustered." else "scores vary notably across themes; interpret each focus house separately as well.")
+        sb.append("\nஇந்த integrated view score distribution-ஐ மட்டும் தொகுக்கிறது; astrology validity அல்லது நிகழ்வு probability-ஐ உறுதிப்படுத்தாது.\n\n")
         return sb.toString()
     }
 
