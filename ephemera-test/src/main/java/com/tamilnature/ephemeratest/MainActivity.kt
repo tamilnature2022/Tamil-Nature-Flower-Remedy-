@@ -163,7 +163,7 @@ class MainActivity : Activity() {
         retrogradeNames: Set<String>,
         tithiSunyaSigns: Set<String> = emptySet(),
         mudakkuSign: String? = null,
-        chartName: String = "", birthDate: String = "", birthTime: String = "", birthPlace: String = ""
+        chartName: String = "", birthDate: String = "", birthTime: String = "", birthPlace: String = "", chartTitle: String = "D1 RASI"
     ): GridLayout {
         val chart = GridLayout(this).apply {
             rowCount = 4
@@ -228,7 +228,7 @@ class MainActivity : Activity() {
             val txt = cells[row][col]
             val centerCell = row in 1..2 && col in 1..2
             val cellText = if (centerCell) {
-                if (row == 1 && col == 1) "TAMIL NATURE\nD1 RASI" else ""
+                if (row == 1 && col == 1) "TAMIL NATURE\n$chartTitle" else ""
             } else txt
             val cell = createCell(cellText, false).apply {
                 // Compact chart font; bold only the planet-name portion before its degree value.
