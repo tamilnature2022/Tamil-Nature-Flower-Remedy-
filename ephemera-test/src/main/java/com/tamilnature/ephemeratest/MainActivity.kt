@@ -742,7 +742,8 @@ class MainActivity : Activity() {
             d1 > varga -> "D1 score, $chart score-ஐ விட உயர்ந்துள்ளது; அடிப்படை chart ஆதரவு அதிகமாகவும் Varga signal ஒப்பீட்டளவில் மிதமாகவும் உள்ளது."
             else -> "$chart score, D1 score-ஐ விட உயர்ந்துள்ளது; இந்த Varga-வில் theme அதிக ஆதரவு signal கொண்டதாக scoring model காட்டுகிறது."
         }
-        return "Phase 7 — Advanced Tamil Narrative ($house-ஆம் பாவம்):\n" + opening + " " + comparison +\n            "இந்த score-கள் உள்ளமைக்கப்பட்ட heuristic signals-ன் சுருக்கம் மட்டுமே; வாழ்க்கை நிகழ்வுகளின் probability அல்லது உறுதியான prediction அல்ல.\n\n"
+        return "Phase 7 — Advanced Tamil Narrative ($house-ஆம் பாவம்):\n" + opening + " " + comparison + "\n" +
+            "இந்த score-கள் உள்ளமைக்கப்பட்ட heuristic signals-ன் சுருக்கம் மட்டுமே; வாழ்க்கை நிகழ்வுகளின் probability அல்லது உறுதியான prediction அல்ல.\n\n"
     }
 
     // PHASE 6: descriptive handling of score disagreement between D1 and the selected Varga.
