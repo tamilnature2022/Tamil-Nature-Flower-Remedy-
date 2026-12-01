@@ -6412,7 +6412,7 @@ private fun appendStep114RankAgreementRobustness(
                 while (queue.isNotEmpty()) {
                     val node = queue.removeAt(0)
                     cluster.add(node)
-                    for (neighbor in (step36Adjacency[node] ?: emptySet()).sorted()) {
+                    for (neighbor: Int in (step36Adjacency[node] ?: mutableSetOf<Int>()).sorted()) {
                         if (step36Visited.add(neighbor)) queue.add(neighbor)
                     }
                 }
@@ -6462,7 +6462,11 @@ private fun appendStep114RankAgreementRobustness(
             result.append("CLUSTER COHESION DETAILS\n")
             for ((index, cluster) in step36Clusters.withIndex()) {
                 val members = cluster.toSet()
-                val internalEdges = step37UniqueEdges.count { (a, b) -> a in members && b in members }
+                val internalEdges: Int = step37UniqueEdges.count { edge: Pair<Int, Int> ->
+                    val a: Int = edge.first
+                    val b: Int = edge.second
+                    a in members && b in members
+                }
                 val possibleEdges = cluster.size * (cluster.size - 1) / 2
                 val density = if (possibleEdges > 0) internalEdges.toDouble() / possibleEdges else 0.0
                 result.append("Cluster ${index + 1}: ${cluster.joinToString { "House $it" }}\n")
@@ -6490,7 +6494,7 @@ private fun appendStep114RankAgreementRobustness(
                 step38Discovery[node] = step38Time
                 step38Low[node] = step38Time
                 var children = 0
-                for (neighbor in (step36Adjacency[node] ?: emptySet()).sorted()) {
+                for (neighbor: Int in (step36Adjacency[node] ?: mutableSetOf<Int>()).sorted()) {
                     if (neighbor !in step38Discovery) {
                         children++
                         step38Parent[neighbor] = node
@@ -6529,7 +6533,7 @@ private fun appendStep114RankAgreementRobustness(
                 step39Time++
                 step39Discovery[node] = step39Time
                 step39Low[node] = step39Time
-                for (neighbor in (step36Adjacency[node] ?: emptySet()).sorted()) {
+                for (neighbor: Int in (step36Adjacency[node] ?: mutableSetOf<Int>()).sorted()) {
                     if (neighbor !in step39Discovery) {
                         step39Parent[neighbor] = node
                         step39Dfs(neighbor)
@@ -6561,7 +6565,7 @@ private fun appendStep114RankAgreementRobustness(
 
             val step40AllLinks = mutableListOf<Pair<Int, Int>>()
             for (node in 1..12) {
-                for (neighbor in (step36Adjacency[node] ?: emptySet()).sorted()) {
+                for (neighbor: Int in (step36Adjacency[node] ?: mutableSetOf<Int>()).sorted()) {
                     if (node < neighbor) step40AllLinks.add(node to neighbor)
                 }
             }
@@ -6596,7 +6600,7 @@ private fun appendStep114RankAgreementRobustness(
                 step41Discovery[node] = step41Time
                 step41Low[node] = step41Time
                 var step41Children = 0
-                for (neighbor in (step36Adjacency[node] ?: emptySet()).sorted()) {
+                for (neighbor: Int in (step36Adjacency[node] ?: mutableSetOf<Int>()).sorted()) {
                     if (neighbor !in step41Discovery) {
                         step41Children++
                         step41EdgeStack.add(node to neighbor)
