@@ -646,14 +646,14 @@ class MainActivity : Activity() {
                 a != null && b != null && (getVargaDignity(name, signIndex(a)) == getVargaDignity(name, signIndex(b)) || signIndex(a) == signIndex(b))
             }
             if (confirmations.isNotEmpty()) sb.append("Shared positional/dignity signals (descriptive): ${confirmations.joinToString(", ")}\n")
-            sb.append(buildRuleBasedHouseSynthesis(h, d1Lagna, vargaLagna, d1Positions, selectedPositions))
+            sb.append(buildRuleBasedHouseSynthesis(chart, h, d1Lagna, vargaLagna, d1Positions, selectedPositions))
         }
         sb.append("\nMaster summary guidance: D1 அடிப்படை அமைப்பையும் $chart-ன் தொடர்புடைய குறியீடுகளையும் இணைத்து வாசிக்கவும். கீழே உள்ள rule-based வாக்கியங்கள் கிரக இருப்பு, அதிபதி நிலை மற்றும் dignity அடிப்படையிலான பாரம்பரிய விளக்கத் தொகுப்பு மட்டுமே; உறுதியான நிகழ்வு கணிப்பு அல்ல.\n")
         return sb.toString()
     }
 
     private fun buildRuleBasedHouseSynthesis(
-        house: Int, d1Lagna: Int, vargaLagna: Int,
+        chart: String, house: Int, d1Lagna: Int, vargaLagna: Int,
         d1Positions: Map<String, Double>, vargaPositions: Map<String, Double>
     ): String {
         val d1Sign = (d1Lagna + house - 1) % 12
