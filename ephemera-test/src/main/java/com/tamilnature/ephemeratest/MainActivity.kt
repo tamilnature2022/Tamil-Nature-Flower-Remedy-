@@ -771,11 +771,21 @@ class MainActivity : Activity() {
         sb.append("Scored focus houses: ${valid.joinToString(", ") { "${it.first}ஆம் பாவம்: ${it.second}/100" }}.\n")
         sb.append("\nSCORE GRAPH — FOCUS HOUSE VISUAL\n")
         sb.append("(Each block ≈ 5 points; scale 0–100)\n")
-        valid.sortedBy { it.first }.forEach { (house, score) ->
+        sb.append("Legend: 60–100 SUPPORTIVE | 45–59 MIXED | 0–44 LOWER SCORE\n")
+        valid.sortedByDescending { it.second }.forEach { (house, score) ->
             val blocks = (score / 5).coerceIn(0, 20)
             val bar = "█".repeat(blocks) + "░".repeat(20 - blocks)
-            sb.append(String.format("H%-2d | %s | %3d/100\n", house, bar, score))
+            val band = when {
+                score >= 60 -> "SUPPORTIVE"
+                score >= 45 -> "MIXED"
+                else -> "LOWER"
+            }
+            sb.append(String.format("H%-2d | %s | %3d/100 | %s\n", house, bar, score, band))
         }
+        val highest = valid.maxByOrNull { it.second }
+        val lowest = valid.minByOrNull { it.second }
+        if (highest != null) sb.append("Highest score: H${highest.first} (${highest.second}/100).\n")
+        if (lowest != null) sb.append("Lowest score: H${lowest.first} (${lowest.second}/100).\n")
         sb.append("\n")
         sb.append("Score bands: 60–100 = relatively supportive band; 45–59 = mixed band; 0–44 = lower-score band.\n")
         if (missing.isNotEmpty()) sb.append("Missing score coverage: ${missing.joinToString(", ")} பாவங்கள்.\n")
