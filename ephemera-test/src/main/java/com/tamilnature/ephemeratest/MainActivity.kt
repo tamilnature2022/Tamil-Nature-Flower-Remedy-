@@ -719,6 +719,42 @@ class MainActivity : Activity() {
         }
         sb.append("\nMaster summary guidance: D1 அடிப்படை அமைப்பையும் $chart-ன் தொடர்புடைய குறியீடுகளையும் இணைத்து வாசிக்கவும். கீழே உள்ள rule-based வாக்கியங்கள் கிரக இருப்பு, அதிபதி நிலை மற்றும் dignity அடிப்படையிலான பாரம்பரிய விளக்கத் தொகுப்பு மட்டுமே; உறுதியான நிகழ்வு கணிப்பு அல்ல.\n")
         sb.append(buildPhase8FinalVargaSummary(chart, focusHouses, phase8Scores))
+        val masterReport = sb.toString()
+        sb.append(buildPhase9ReportValidation(chart, focusHouses, phase8Scores, masterReport))
+        return sb.toString()
+    }
+
+    // PHASE 9: Validate report structure, coverage, score consistency and selected-chart integrity.
+    private fun buildPhase9ReportValidation(chart: String, focusHouses: List<Int>, scores: List<Pair<Int, Int>>, report: String): String {
+        val checks = mutableListOf<String>()
+        val warnings = mutableListOf<String>()
+        if (chart == "D1 RASI" || chart.isBlank()) warnings.add("Selected Varga label is invalid or is D1 self-comparison.")
+        else checks.add("Selected chart label: $chart")
+        if (focusHouses.isNotEmpty()) checks.add("Focus-house coverage: ${focusHouses.size}/${focusHouses.size} configured")
+        else warnings.add("Focus-house list is empty.")
+        val scoredHouses = scores.map { it.first }.toSet()
+        val missingScores = focusHouses.filterNot { it in scoredHouses }
+        if (missingScores.isEmpty()) checks.add("Priority-score coverage: complete")
+        else warnings.add("Missing priority score for house(s): ${missingScores.joinToString(", ")}")
+        val invalidScores = scores.filter { it.second !in 0..100 }
+        if (invalidScores.isEmpty()) checks.add("Score range check: all scores within 0–100")
+        else warnings.add("Out-of-range score(s): ${invalidScores.joinToString { "${it.first}=${it.second}" }}")
+        val duplicateHouses = scores.groupBy { it.first }.filterValues { it.size > 1 }.keys
+        if (duplicateHouses.isEmpty()) checks.add("Duplicate house-score check: clear")
+        else warnings.add("Duplicate score entries for house(s): ${duplicateHouses.joinToString(", ")}")
+        val requiredSections = listOf("PHASE 8 — FINAL VARGA SUMMARY", "MASTER PREDICTION ENGINE")
+        val missingSections = requiredSections.filterNot { report.contains(it, ignoreCase = true) }
+        if (missingSections.isEmpty()) checks.add("Report-section integrity: core sections detected")
+        else warnings.add("Missing core report section(s): ${missingSections.joinToString(", ")}")
+        val repeatedSummary = report.windowed(requiredSections[0].length, 1).count { it.equals(requiredSections[0], ignoreCase = true) }
+        if (repeatedSummary <= 1) checks.add("Duplicate-summary check: clear")
+        else warnings.add("Final Varga summary heading appears $repeatedSummary times.")
+        val sb = StringBuilder("\n==============================\nPHASE 9 — VARGA REPORT VALIDATION\n==============================\n")
+        sb.append("Validation is a structural/consistency check; it does not verify astrology accuracy or prediction validity.\n")
+        checks.forEach { sb.append("✓ $it\n") }
+        if (warnings.isNotEmpty()) warnings.forEach { sb.append("⚠ $it\n") }
+        else sb.append("No structural warnings detected.\n")
+        sb.append("\n")
         return sb.toString()
     }
 
