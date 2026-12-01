@@ -137,6 +137,45 @@ class MainActivity : Activity() {
     private fun formatDegree(value: Double): String =
         String.format(Locale.US, "%.6f°", value)
 
+    private fun buildVargaAnalysisText(chart: String, lagnaLongitude: Double, positions: Map<String, Double>): String {
+        val focus = when (chart) {
+            "D1 RASI" -> "முழு ஜாதகம், வாழ்க்கை திசை, 12 பாவங்கள் மற்றும் அடிப்படை கிரக நிலைகள்"
+            "D2 HORA" -> "செல்வம், பொருளாதார வளம் மற்றும் பணநிலை தொடர்பான பாரம்பரிய indicators"
+            "D3 DREKKANA" -> "தைரியம், முயற்சி, சகோதரர்கள் மற்றும் தனிப்பட்ட முனைப்புகள்"
+            "D4 CHATURTHAMSA" -> "வீடு, நிலம், சொத்து, குடியிருப்பு மற்றும் வசதிகள்"
+            "D7 SAPTAMSA" -> "சந்ததி தொடர்பான பாரம்பரிய ஜோதிடக் குறியீடுகள்"
+            "D9 NAVAMSA" -> "திருமணம், தர்மம் மற்றும் கிரகங்களின் divisional dignity"
+            "D10 DASAMSA" -> "தொழில், பணிப்பாதை, பொறுப்பு மற்றும் career indicators"
+            "D12 DWADASAMSA" -> "பெற்றோர், குடும்ப மரபு மற்றும் lineage சார்ந்த குறியீடுகள்"
+            "D16 SHODASHAMSA" -> "வாகனம், வசதி மற்றும் சுக அனுபவங்கள்"
+            "D20 VIMSHAMSA" -> "ஆன்மீகம், வழிபாடு மற்றும் ஆன்மிகப் பயணம்"
+            "D24 CHATURVIMSHAMSA" -> "கல்வி, அறிவு, கற்றல் மற்றும் திறன் வளர்ச்சி"
+            "D27 BHAMSHA" -> "உட்பலம், திறன்கள் மற்றும் பாரம்பரிய strength indicators"
+            "D30 TRIMSHAMSA" -> "சவால்கள், தடைகள் மற்றும் adversity சார்ந்த பாரம்பரிய ஆய்வு"
+            "D40 KHAVEDAMSA" -> "தாய்வழி மரபு தொடர்பான பாரம்பரிய குறியீடுகள்"
+            "D45 AKSHAVEDAMSA" -> "தந்தைவழி மரபு தொடர்பான பாரம்பரிய குறியீடுகள்"
+            "D60 SHASHTIAMSA" -> "நுண்ணிய கர்ம மற்றும் பாரம்பரிய divisional interpretation"
+            else -> "Divisional chart interpretation"
+        }
+        val lagnaSign = signIndex(lagnaLongitude)
+        val sb = StringBuilder()
+        sb.append("$chart — ANALYSIS MODULE\n\n")
+        sb.append("Analysis focus: $focus\n\n")
+        sb.append("Varga Lagna: ${formatRasi(lagnaLongitude)}\n")
+        sb.append("\nGRAHA POSITIONS & HOUSE INDICATORS\n")
+        positions.toSortedMap().forEach { (name, longitude) ->
+            val house = ((signIndex(longitude) - lagnaSign + 12) % 12) + 1
+            sb.append("$name: ${formatRasi(longitude)} | House $house\n")
+        }
+        sb.append("\n12-HOUSE FRAMEWORK\n")
+        for (h in 1..12) {
+            val sign = (lagnaSign + h - 1) % 12
+            sb.append("House $h — ${rasiNames[sign]}\n")
+        }
+        sb.append("\nNote: These are traditional astrology indicators, not guaranteed predictions.\n")
+        return sb.toString()
+    }
+
     // STEP 4: LORD DIGNITY STATUS
 
     private fun getLordStatus(
@@ -6260,6 +6299,23 @@ private fun appendStep114RankAgreementRobustness(
                 reportCard.addView(chartView, LinearLayout.LayoutParams(-1, -2).apply {
                     bottomMargin = 8
                 })
+                val vargaAnalysisHeading = TextView(this).apply {
+                    text = "D1 RASI — ANALYSIS MODULE"
+                    textSize = 18f
+                    typeface = Typeface.DEFAULT_BOLD
+                    setTextColor(Color.rgb(36, 75, 56))
+                    setPadding(0, 12, 0, 8)
+                }
+                val vargaAnalysisText = TextView(this).apply {
+                    text = buildVargaAnalysisText("D1 RASI", chartLagnaLongitude, chartPlanetPositions)
+                    textSize = 15f
+                    setTextColor(Color.rgb(35, 45, 50))
+                    setPadding(16, 14, 16, 14)
+                    setTextIsSelectable(true)
+                    setBackgroundColor(Color.WHITE)
+                }
+                reportCard.addView(vargaAnalysisHeading)
+                reportCard.addView(vargaAnalysisText, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 10 })
                 var selectedChartView: GridLayout = chartView
                 var selectorInitialized = false
                 vargaSelector.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
@@ -6279,6 +6335,10 @@ private fun appendStep114RankAgreementRobustness(
                             chartLagnaLongitude, selectedVarga
                         ).longitude
                         val transformedLagnaSign = signIndex(transformedLagnaLongitude)
+                        vargaAnalysisHeading.text = "$selectedVarga — ANALYSIS MODULE"
+                        vargaAnalysisText.text = buildVargaAnalysisText(
+                            selectedVarga, transformedLagnaLongitude, transformedPositions
+                        )
                         val refreshedChart = createChart(
                             transformedLagnaSign, transformedPositions, chartRetrogradeNames,
                             emptySet(), null,
