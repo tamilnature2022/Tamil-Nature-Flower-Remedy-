@@ -710,9 +710,66 @@ class MainActivity : Activity() {
             if (confirmations.isNotEmpty()) sb.append("Shared positional/dignity signals (descriptive): ${confirmations.joinToString(", ")}\n")
             sb.append(buildRuleBasedHouseSynthesis(chart, h, d1Lagna, vargaLagna, d1Positions, selectedPositions))
             sb.append(buildPhase4DrishtiLordCombinationIntegration(h, d1Lagna, vargaLagna, d1Positions, selectedPositions))
+            sb.append(buildPhase5HousePriorityScore(h, d1Lagna, vargaLagna, d1Positions, selectedPositions))
         }
         sb.append("\nMaster summary guidance: D1 அடிப்படை அமைப்பையும் $chart-ன் தொடர்புடைய குறியீடுகளையும் இணைத்து வாசிக்கவும். கீழே உள்ள rule-based வாக்கியங்கள் கிரக இருப்பு, அதிபதி நிலை மற்றும் dignity அடிப்படையிலான பாரம்பரிய விளக்கத் தொகுப்பு மட்டுமே; உறுதியான நிகழ்வு கணிப்பு அல்ல.\n")
         return sb.toString()
+    }
+
+    // PHASE 5: heuristic signal-priority scoring (descriptive, not a validated predictive probability).
+    private fun buildPhase5HousePriorityScore(
+        house: Int, d1Lagna: Int, vargaLagna: Int,
+        d1Positions: Map<String, Double>, vargaPositions: Map<String, Double>
+    ): String {
+        fun scoreOne(lagna: Int, positions: Map<String, Double>): Pair<Int, List<String>> {
+            val sign = (lagna + house - 1) % 12
+            val lord = getHouseLord(house, lagna)
+            val lordLon = positions[lord]
+            val occupants = positions.filter { signIndex(it.value) == sign }.keys
+            val details = mutableListOf<String>()
+            var score = 50
+            if (occupants.isNotEmpty()) {
+                score += minOf(occupants.size * 4, 12)
+                details.add("occupancy +${minOf(occupants.size * 4, 12)}")
+            }
+            if (lordLon != null) {
+                val dignity = getVargaDignity(lord, signIndex(lordLon))
+                val delta = when {
+                    dignity.contains("உச்சம்") -> 15
+                    dignity.contains("சொந்த ராசி") -> 12
+                    dignity.contains("நட்பு") -> 7
+                    dignity.contains("நீசம்") -> -15
+                    dignity.contains("பகை") -> -7
+                    else -> 0
+                }
+                score += delta
+                details.add("lord dignity ${if (delta >= 0) "+$delta" else delta.toString()}")
+            } else details.add("lord position unavailable")
+            val received = positions.mapNotNull { (planet, longitude) ->
+                val sourceHouse = ((signIndex(longitude) - lagna + 12) % 12) + 1
+                if (house in getGrahaAspectsFromHouse(sourceHouse, planet)) planet else null
+            }.distinct()
+            val aspectDelta = minOf(received.size * 3, 9)
+            score += aspectDelta
+            if (received.isNotEmpty()) details.add("incoming Drishti +$aspectDelta")
+            val hasConjunction = occupants.size >= 2
+            if (hasConjunction) { score += 4; details.add("conjunction +4") }
+            return score.coerceIn(0, 100) to details
+        }
+        val (d1Score, d1Details) = scoreOne(d1Lagna, d1Positions)
+        val (vargaScore, vargaDetails) = scoreOne(vargaLagna, vargaPositions)
+        val combined = ((d1Score + vargaScore) / 2).coerceIn(0, 100)
+        val label = when {
+            combined >= 75 -> "அதிக ஆதரவு signal"
+            combined >= 60 -> "மிதமான ஆதரவு signal"
+            combined >= 45 -> "கலந்த signal"
+            else -> "சவாலான signal"
+        }
+        return "Phase 5 — Strength & Priority Score ($house-ஆம் பாவம்):\n" +
+            "D1 heuristic score: $d1Score/100 (${d1Details.joinToString("; ")})\n" +
+            "Selected Varga heuristic score: $vargaScore/100 (${vargaDetails.joinToString("; ")})\n" +
+            "Combined priority: $combined/100 — $label\n" +
+            "குறிப்பு: இது உள்ளமைக்கப்பட்ட heuristic weighting மட்டுமே; அறிவியல் probability அல்லது உறுதியான பலன் அல்ல.\n\n"
     }
 
     // PHASE 4: Integrate incoming Drishti, house-lord condition and conjunction signals for each thematic house.
