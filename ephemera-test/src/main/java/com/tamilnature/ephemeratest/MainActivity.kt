@@ -248,11 +248,13 @@ class MainActivity : Activity() {
                 val sourceHouse = ((signIndex(longitude) - lagnaSign + 12) % 12) + 1
                 if (h in getGrahaAspectsFromHouse(sourceHouse, name)) name else null
             }
-            sb.append("\n$h-ஆம் பாவம் (${rasiNames[houseSign]}):\n")
-            sb.append("  கிரகங்கள்: ${if (occupants.isEmpty()) "இருப்பில்லை" else occupants.joinToString(", ")}\n")
-            sb.append("  பாவ அதிபதி: $lord\n")
-            sb.append("  அதிபதி நிலை: ${if (lordPosition == null) "இந்த கணக்கில் அதிபதி நிலை கிடைக்கவில்லை" else "${rasiNames[signIndex(lordPosition)]} ராசி, $lordHouse-ஆம் பாவம்; ${getVargaDignity(lord, signIndex(lordPosition))}"}\n")
-            sb.append("  பெறும் பார்வை: ${if (aspects.isEmpty()) "குறிப்பிட்ட கிரக பார்வை இல்லை" else aspects.joinToString(", ")}\n")
+            val houseTitle = if (h == 1) "1-ஆம் பாவம் — இலக்னம் (${rasiNames[houseSign]})" else "$h-ஆம் பாவம் (${rasiNames[houseSign]})"
+            val lordTitle = if (h == 1) "இலக்னாதிபதி" else "பாவக அதிபதி"
+            sb.append("\n$houseTitle:\n")
+            sb.append("கிரகங்கள்: ${if (occupants.isEmpty()) "இல்லை" else occupants.joinToString(", ")}\n")
+            sb.append("பார்வை: ${if (aspects.isEmpty()) "இல்லை" else aspects.joinToString(", ")}\n")
+            sb.append("$lordTitle: $lord\n")
+            sb.append("${lord} நிலை: ${if (lordPosition == null) "இந்த கணக்கில் அதிபதி நிலை கிடைக்கவில்லை" else "${rasiNames[signIndex(lordPosition)]} ராசி, $lordHouse-ஆம் பாவம்; ${getVargaDignity(lord, signIndex(lordPosition))}"}\n")
         }
 
         sb.append("\nகிரக நிலை, dignity மற்றும் பார்வை விவரம்:\n")
@@ -3912,6 +3914,7 @@ private fun appendStep114RankAgreementRobustness(
             for (targetHouse in 1..12) {
                 val targetSign = (lagnaSign + targetHouse - 1) % 12
                 val receivedFrom = mutableListOf<String>()
+                val receivedAspectDetails = mutableListOf<String>()
 
                 for (sourceName in drishtiSources) {
                     val sourceLongitude = planetPositions[sourceName]!!
@@ -3922,6 +3925,7 @@ private fun appendStep114RankAgreementRobustness(
                         val calculatedTarget = getAspectTargetHouse(sourceHouse, offset)
                         if (calculatedTarget == targetHouse) {
                             receivedFrom.add(sourceName)
+                            receivedAspectDetails.add("$sourceName (source house $sourceHouse, ${offset}-th aspect)")
                             break
                         }
                     }
@@ -3934,6 +3938,7 @@ private fun appendStep114RankAgreementRobustness(
                 result.append("HOUSE $targetHouse - ${rasiNames[targetSign]}\n")
                 result.append("Occupants: ${if (occupants.isEmpty()) "இல்லை" else occupants.joinToString(" | ")}\n")
                 result.append("Drishti received from: ${if (receivedFrom.isEmpty()) "எந்த கிரக பார்வையும் இல்லை" else receivedFrom.joinToString(" | ")}\n")
+                result.append("Aspect details: ${if (receivedAspectDetails.isEmpty()) "None" else receivedAspectDetails.joinToString(" | ")}\n")
                 result.append("Aspect count: ${receivedFrom.size}\n")
                 result.append("-----------------------------\n")
             }
