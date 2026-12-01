@@ -646,8 +646,44 @@ class MainActivity : Activity() {
                 a != null && b != null && (getVargaDignity(name, signIndex(a)) == getVargaDignity(name, signIndex(b)) || signIndex(a) == signIndex(b))
             }
             if (confirmations.isNotEmpty()) sb.append("Shared positional/dignity signals (descriptive): ${confirmations.joinToString(", ")}\n")
+            sb.append(buildRuleBasedHouseSynthesis(h, d1Lagna, vargaLagna, d1Positions, selectedPositions))
         }
-        sb.append("\nMaster summary guidance: D1-ல் இந்த theme-க்கு உள்ள அடிப்படை அமைப்பையும், $chart-ல் அதற்குரிய focused indicators-ஐயும் சேர்த்து வாசிக்கவும். ஒரே குறியீடு பல இடங்களில் வலுப்படுவது traditional cross-confirmation ஆகக் கருதலாம்; தனித்த chart signal மட்டும் கொண்டு முடிவெடுக்க வேண்டாம்.\n")
+        sb.append("\nMaster summary guidance: D1 அடிப்படை அமைப்பையும் $chart-ன் தொடர்புடைய குறியீடுகளையும் இணைத்து வாசிக்கவும். கீழே உள்ள rule-based வாக்கியங்கள் கிரக இருப்பு, அதிபதி நிலை மற்றும் dignity அடிப்படையிலான பாரம்பரிய விளக்கத் தொகுப்பு மட்டுமே; உறுதியான நிகழ்வு கணிப்பு அல்ல.\n")
+        return sb.toString()
+    }
+
+    private fun buildRuleBasedHouseSynthesis(
+        house: Int, d1Lagna: Int, vargaLagna: Int,
+        d1Positions: Map<String, Double>, vargaPositions: Map<String, Double>
+    ): String {
+        val d1Sign = (d1Lagna + house - 1) % 12
+        val vSign = (vargaLagna + house - 1) % 12
+        val d1Lord = getHouseLord(house, d1Lagna)
+        val vLord = getHouseLord(house, vargaLagna)
+        val d1LordLon = d1Positions[d1Lord]
+        val vLordLon = vargaPositions[vLord]
+        val d1Occupants = d1Positions.filter { signIndex(it.value) == d1Sign }.keys
+        val vOccupants = vargaPositions.filter { signIndex(it.value) == vSign }.keys
+        val sb = StringBuilder("Rule-based synthesis — ${house}-ஆம் பாவம்:\n")
+        if (d1Occupants.isNotEmpty() || vOccupants.isNotEmpty()) {
+            sb.append("பாவத்தில் கிரகச் சேர்க்கை உள்ளதால், அந்த house-theme கிரகக் குறியீடுகளின் வழியாக வெளிப்படுவதாக பாரம்பரியமாகப் பார்க்கப்படுகிறது.\n")
+        } else {
+            sb.append("பாவத்தில் நேரடி கிரக occupancy இல்லை; அதிபதி நிலை மற்றும் பிற தொடர்புகளுக்கு முக்கியத்துவம் கொடுக்கப்படுகிறது.\n")
+        }
+        if (d1LordLon != null && vLordLon != null) {
+            val d1Dignity = getVargaDignity(d1Lord, signIndex(d1LordLon))
+            val vDignity = getVargaDignity(vLord, signIndex(vLordLon))
+            val d1LordHouse = ((signIndex(d1LordLon) - d1Lagna + 12) % 12) + 1
+            val vLordHouse = ((signIndex(vLordLon) - vargaLagna + 12) % 12) + 1
+            sb.append("D1 அதிபதி $d1Lord: $d1Dignity, $d1LordHouse-ஆம் பாவத்தில்; $chart அதிபதி $vLord: $vDignity, $vLordHouse-ஆம் பாவத்தில்.\n")
+            val supportive = listOf("உச்சம்", "சொந்த ராசி", "நட்பு")
+            val d1Support = supportive.any { d1Dignity.contains(it) }
+            val vSupport = supportive.any { vDignity.contains(it) }
+            if (d1Support && vSupport) sb.append("இரு chart-களிலும் அதிபதி நிலைகள் ஆதரவான dignity signals காட்டுகின்றன; இந்த theme-க்கு ஒத்துழைப்பு குறியீடாக வாசிக்கலாம்.\n")
+            else if (d1Support xor vSupport) sb.append("ஒரு chart-ல் அதிபதிக்கு ஆதரவான dignity signal காணப்படுகிறது; மற்ற chart-ன் நிலை தனியாக மதிப்பிடப்பட வேண்டும்.\n")
+            else sb.append("அதிபதிகளின் dignity signals கலந்த/சவாலானதாக இருக்கலாம்; முழு chart context மற்றும் பார்வைகளை இணைத்து மதிப்பிடவும்.\n")
+        } else sb.append("House lord position data முழுமையாகக் கிடைக்கவில்லை; synthesis குறைக்கப்பட்டுள்ளது.\n")
+        if (d1Occupants.isNotEmpty() && vOccupants.isNotEmpty()) sb.append("D1 மற்றும் selected Varga இரண்டிலும் occupancy signals இருப்பதால் theme மீண்டும் வலியுறுத்தப்படுகிறது (descriptive confirmation).\n")
         return sb.toString()
     }
 
