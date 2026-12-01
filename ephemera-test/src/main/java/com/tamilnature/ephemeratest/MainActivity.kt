@@ -209,31 +209,79 @@ class MainActivity : Activity() {
         else -> "இந்த வர்க்கத்தின் தனிப்பட்ட நோக்கத்தை மையமாகக் கொண்ட பாரம்பரிய ஆய்வு."
     }
 
+    private fun getSignLord(sign: Int): String = when (sign) {
+        0, 7 -> "செவ்வாய்"
+        1, 6 -> "சுக்கிரன்"
+        2, 5 -> "புதன்"
+        3 -> "சந்திரன்"
+        4 -> "சூரியன்"
+        8, 11 -> "குரு"
+        9, 10 -> "சனி"
+        else -> ""
+    }
+
+    private fun getHouseLord(house: Int, lagnaSign: Int): String =
+        getSignLord((lagnaSign + house - 1) % 12)
+
+    private fun getGrahaAspectsFromHouse(sourceHouse: Int, graha: String): List<Int> =
+        getDrishtiOffsets(graha).map { offset -> ((sourceHouse + offset - 2) % 12) + 1 }
+
     private fun buildVargaPredictionText(chart: String, lagnaLongitude: Double, positions: Map<String, Double>): String {
         val lagnaSign = signIndex(lagnaLongitude)
         val focus = buildVargaPredictionFocus(chart)
         val sb = StringBuilder()
         sb.append("\n\n==============================\n")
-        sb.append("$chart — வர்க்க சக்கர பலன் (TRADITIONAL INTERPRETATION)\n")
+        sb.append("$chart — ADVANCED VARGA PREDICTION\n")
         sb.append("==============================\n")
-        sb.append("இந்த வர்க்கத்தின் முக்கிய நோக்கம்: $focus\n\n")
+        sb.append("வர்க்கத்தின் முக்கிய நோக்கம்: $focus\n\n")
         sb.append("வர்க்க லக்னம்: ${rasiNames[lagnaSign]}\n")
-        sb.append("\nபாவ அடிப்படையிலான அமைப்பு:\n")
+
+        // House occupancy, lord placement, and house-targeted graha drishti.
+        sb.append("\n12 பாவங்கள் — இருப்பு, அதிபதி மற்றும் பார்வை:\n")
         for (h in 1..12) {
-            val sign = (lagnaSign + h - 1) % 12
-            val occupants = positions.filter { signIndex(it.value) == sign }.keys
-            sb.append("$h-ஆம் பாவம் (${rasiNames[sign]}): ")
-            sb.append(if (occupants.isEmpty()) "கிரக இருப்பு இல்லை" else occupants.joinToString(", "))
-            sb.append("\n")
+            val houseSign = (lagnaSign + h - 1) % 12
+            val occupants = positions.filter { signIndex(it.value) == houseSign }.keys.toList()
+            val lord = getHouseLord(h, lagnaSign)
+            val lordPosition = positions[lord]
+            val lordHouse = lordPosition?.let { ((signIndex(it) - lagnaSign + 12) % 12) + 1 }
+            val aspects = positions.mapNotNull { (name, longitude) ->
+                val sourceHouse = ((signIndex(longitude) - lagnaSign + 12) % 12) + 1
+                if (h in getGrahaAspectsFromHouse(sourceHouse, name)) name else null
+            }
+            sb.append("\n$h-ஆம் பாவம் (${rasiNames[houseSign]}):\n")
+            sb.append("  கிரகங்கள்: ${if (occupants.isEmpty()) "இருப்பில்லை" else occupants.joinToString(", ")}\n")
+            sb.append("  பாவ அதிபதி: $lord\n")
+            sb.append("  அதிபதி நிலை: ${if (lordPosition == null) "இந்த கணக்கில் அதிபதி நிலை கிடைக்கவில்லை" else "${rasiNames[signIndex(lordPosition)]} ராசி, $lordHouse-ஆம் பாவம்; ${getVargaDignity(lord, signIndex(lordPosition))}"}\n")
+            sb.append("  பெறும் பார்வை: ${if (aspects.isEmpty()) "குறிப்பிட்ட கிரக பார்வை இல்லை" else aspects.joinToString(", ")}\n")
         }
-        sb.append("\nகிரகங்களின் வர்க்க நிலைச் சுருக்கம்:\n")
+
+        sb.append("\nகிரக நிலை, dignity மற்றும் பார்வை விவரம்:\n")
         positions.forEach { (name, longitude) ->
             val sign = signIndex(longitude)
             val house = ((sign - lagnaSign + 12) % 12) + 1
-            sb.append("$name — ${rasiNames[sign]}, $house-ஆம் பாவம்; ${getVargaDignity(name, sign)}\n")
+            val dignity = getVargaDignity(name, sign)
+            val aspectsHouses = getGrahaAspectsFromHouse(house, name).sorted()
+            val aspectSigns = aspectsHouses.map { h -> rasiNames[(lagnaSign + h - 1) % 12] }
+            val conjunctions = positions.filter { (other, otherLon) ->
+                other != name && signIndex(otherLon) == sign
+            }.keys
+            val received = positions.mapNotNull { (source, sourceLon) ->
+                if (source == name) return@mapNotNull null
+                val sourceHouse = ((signIndex(sourceLon) - lagnaSign + 12) % 12) + 1
+                if (house in getGrahaAspectsFromHouse(sourceHouse, source)) source else null
+            }
+            sb.append("\n$name — ${rasiNames[sign]}, $house-ஆம் பாவம்\n")
+            sb.append("  நிலை: $dignity\n")
+            sb.append("  சேர்க்கை: ${if (conjunctions.isEmpty()) "அதே ராசியில் வேறு கிரகம் இல்லை" else conjunctions.joinToString(", ")}\n")
+            sb.append("  செலுத்தும் பார்வை: ${if (aspectsHouses.isEmpty()) "இல்லை" else aspectsHouses.map { "$it (${rasiNames[(lagnaSign + it - 1) % 12]})" }.joinToString(", ")}\n")
+            sb.append("  பெறும் பார்வை: ${if (received.isEmpty()) "குறிப்பிட்ட பார்வை இல்லை" else received.joinToString(", ")}\n")
         }
-        sb.append("\nஇந்த சுருக்கம் வர்க்கத்தின் நோக்கம், லக்னம், பாவ அமைப்பு, கிரக இருப்பு மற்றும் dignity ஆகியவற்றை இணைக்கும் ஆரம்ப அடிப்படை. முழுமையான பலனுக்கு பாவ அதிபதி, அதிபதியின் நிலை, பார்வை, சேர்க்கை, யோகங்கள் மற்றும் சம்பந்தப்பட்ட D1 ஆதரவு ஆகியவற்றையும் தனியாக கணக்கில் கொள்ள வேண்டும்.\n")
-        sb.append("குறிப்பு: இது பாரம்பரிய ஜோதிட விளக்கம்; உறுதியான நிகழ்வு கணிப்பு அல்ல.\n")
+
+        sb.append("\nVARGA-SPECIFIC INTERPRETATION FRAMEWORK:\n")
+        sb.append("இந்த வர்க்கத்தை அதன் குறிப்பிட்ட வாழ்க்கைத் துறையுடன் தொடர்புபடுத்தி வாசிக்க வேண்டும். பாவம், பாவ அதிபதி, அதிபதியின் பாவ நிலை, dignity, சேர்க்கை, பார்வை ஆகியவை ஒருங்கிணைந்த குறியீடுகளாகப் பயன்படுத்தப்படுகின்றன.\n")
+        sb.append("\nD1 SUPPORT / CROSS-CHART NOTE:\n")
+        sb.append("இந்தத் திருக்கணக்கில் D1-இன் ஆதரவு தானாக இணைக்கப்படவில்லை; D1 மற்றும் தேர்ந்தெடுக்கப்பட்ட Varga-வை ஒப்பிடும் cross-chart module பின்னர் தனியாக இணைக்கப்பட வேண்டும்.\n")
+        sb.append("\nகுறிப்பு: இது பாரம்பரிய ஜோதிடக் குறியீடுகளின் விளக்கம்; உறுதியான நிகழ்வு கணிப்பு அல்லது அறிவியல் உறுதிப்படுத்தல் அல்ல.\n")
         return sb.toString()
     }
 
