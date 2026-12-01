@@ -805,7 +805,7 @@ class MainActivity : Activity() {
         }
         val above = valid.filter { it.second > avg }
         val below = valid.filter { it.second < avg }
-        val equal = valid.filter { it.second == avg }
+        val equal = valid.filter { kotlin.math.abs(it.second.toDouble() - avg) < 0.0001 }
         sb.append("Above average: ${if (above.isEmpty()) "none" else above.joinToString(", ") { "H${it.first}" }}\n")
         sb.append("Below average: ${if (below.isEmpty()) "none" else below.joinToString(", ") { "H${it.first}" }}\n")
         if (equal.isNotEmpty()) sb.append("At average: ${equal.joinToString(", ") { "H${it.first}" }}\n")
