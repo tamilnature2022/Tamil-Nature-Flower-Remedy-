@@ -6179,11 +6179,17 @@ private fun appendStep114RankAgreementRobustness(
             result.append("=============================\n\n")
             result.append("Direct paths, two-step paths, and reachability are summarized from the house-lord network. No scoring or prediction is applied.\n\n")
 
-            val step32Edges: Map<Int, Int> = buildMap<Int, Int> {
-                for ((source: Int, target: Int) in step29OutgoingTargets) {
-                    if (source in 1..12 && target in 1..12) put(source, target)
+            val step32Edges: Map<Int, Int> = step29OutgoingTargets.entries
+                .mapNotNull { entry ->
+                    val source = entry.key
+                    val destination = entry.value
+                    if (source in 1..12 && destination in 1..12) {
+                        source to destination
+                    } else {
+                        null
+                    }
                 }
-            }
+                .toMap()
             result.append("DIRECT PATHS (one-step connections)\n")
             result.append(if (step32Edges.isEmpty()) "None identified\n\n" else step32Edges.entries.sortedBy { it.key }.joinToString("\n") { "House ${it.key} -> House ${it.value}" } + "\n\n")
 
