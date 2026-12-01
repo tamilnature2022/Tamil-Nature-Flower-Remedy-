@@ -721,6 +721,7 @@ class MainActivity : Activity() {
         sb.append("\nMaster summary guidance: D1 அடிப்படை அமைப்பையும் $chart-ன் தொடர்புடைய குறியீடுகளையும் இணைத்து வாசிக்கவும். கீழே உள்ள rule-based வாக்கியங்கள் கிரக இருப்பு, அதிபதி நிலை மற்றும் dignity அடிப்படையிலான பாரம்பரிய விளக்கத் தொகுப்பு மட்டுமே; உறுதியான நிகழ்வு கணிப்பு அல்ல.\n")
         sb.append(buildPhase8FinalVargaSummary(chart, focusHouses, phase8Scores))
         sb.append(buildPhase11IntegratedHouseSignals(chart, focusHouses, phase8Scores))
+        sb.append(buildPhase12EvidenceTrace(chart, focusHouses, phase8Scores))
         val masterReport = sb.toString()
         sb.append(buildPhase9ReportValidation(chart, focusHouses, phase8Scores, masterReport))
         return sb.toString()
@@ -753,6 +754,34 @@ class MainActivity : Activity() {
         sb.append("Score spread across focus houses: $spread points; ")
         sb.append(if (spread <= 15) "signals are relatively clustered." else "scores vary notably across themes; interpret each focus house separately as well.")
         sb.append("\nஇந்த integrated view score distribution-ஐ மட்டும் தொகுக்கிறது; astrology validity அல்லது நிகழ்வு probability-ஐ உறுதிப்படுத்தாது.\n\n")
+        return sb.toString()
+    }
+
+
+    // PHASE 12: Evidence trace — transparently explain score bands and coverage, not certainty.
+    private fun buildPhase12EvidenceTrace(chart: String, focusHouses: List<Int>, scores: List<Pair<Int, Int>>): String {
+        val sb = StringBuilder("\n==============================\nPHASE 12 — INTERPRETATION EVIDENCE TRACE\n==============================\n")
+        sb.append("$chart report-இல் score trace மற்றும் விளக்க அடிப்படை: \n")
+        val valid = scores.filter { it.first in 1..12 && it.second in 0..100 }
+        if (valid.isEmpty()) {
+            sb.append("Valid score data இல்லாததால் evidence trace உருவாக்கப்படவில்லை.\n\n")
+            return sb.toString()
+        }
+        val missing = focusHouses.filter { h -> valid.none { it.first == h } }
+        sb.append("Scored focus houses: ${valid.joinToString(", ") { "${it.first}ஆம் பாவம்: ${it.second}/100" }}.\n")
+        sb.append("\nSCORE GRAPH — FOCUS HOUSE VISUAL\n")
+        sb.append("(Each block ≈ 5 points; scale 0–100)\n")
+        valid.sortedBy { it.first }.forEach { (house, score) ->
+            val blocks = (score / 5).coerceIn(0, 20)
+            val bar = "█".repeat(blocks) + "░".repeat(20 - blocks)
+            sb.append(String.format("H%-2d | %s | %3d/100\n", house, bar, score))
+        }
+        sb.append("\n")
+        sb.append("Score bands: 60–100 = relatively supportive band; 45–59 = mixed band; 0–44 = lower-score band.\n")
+        if (missing.isNotEmpty()) sb.append("Missing score coverage: ${missing.joinToString(", ")} பாவங்கள்.\n")
+        else sb.append("Focus-house score coverage: complete for the selected focus-house list.\n")
+        sb.append("Reading guide: score என்பது source rules, house-lord context, dignity, aspect/combination integration ஆகிய heuristic signals-ஐ தொகுக்கும் அளவீடு.\n")
+        sb.append("Evidence limitation: இந்த trace rule-based signal-களின் தொகுப்பை மட்டும் காட்டுகிறது; validated statistical confidence, scientific evidence, அல்லது நிகழ்வு probability அல்ல. தனித்த house details-ஐயும் படிக்கவும்.\n\n")
         return sb.toString()
     }
 
