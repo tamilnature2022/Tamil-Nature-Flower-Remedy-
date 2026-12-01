@@ -6124,7 +6124,16 @@ private fun appendStep114RankAgreementRobustness(
             result.append("=============================\n\n")
             result.append("Source nodes, destination nodes, reciprocal links, and directed loops are summarized structurally. No scoring or prediction is applied.\n\n")
 
-            val step31Edges = step29OutgoingTargets.filter { (source, target) -> source in 1..12 && target in 1..12 }
+            // Rebuild direct house-lord destinations in this scope (STEP 29 map is local to its helper).
+            val step31OutgoingTargets = mutableMapOf<Int, Int>()
+            for (sourceHouse in 1..12) {
+                val sourceSign = (lagnaSign + sourceHouse - 1) % 12
+                val sourceLord = signLords[sourceSign]
+                val sourceLongitude = planetPositions[sourceLord]
+                val targetHouse = sourceLongitude?.let { houseNumber(it, lagnaSidereal) }
+                if (targetHouse != null && targetHouse in 1..12) step31OutgoingTargets[sourceHouse] = targetHouse
+            }
+            val step31Edges = step31OutgoingTargets.filter { (source, target) -> source in 1..12 && target in 1..12 }
             val step31Sources = step31Edges.keys.sorted()
             val step31Destinations = step31Edges.values.toSet().sorted()
 
@@ -6179,7 +6188,7 @@ private fun appendStep114RankAgreementRobustness(
             result.append("=============================\n\n")
             result.append("Direct paths, two-step paths, and reachability are summarized from the house-lord network. No scoring or prediction is applied.\n\n")
 
-            val step32Edges: Map<Int, Int> = step29OutgoingTargets.entries
+            val step32Edges: Map<Int, Int> = step31OutgoingTargets.entries
                 .mapNotNull { entry ->
                     val source = entry.key
                     val destination = entry.value
@@ -9178,7 +9187,7 @@ runOnUiThread {
             appendStep127AssociationEntropyAndStrength(result, step50CoreNumbers, step67CrossShellEdges)
 
 
-    private fun appendStep130AssociationNetworkStructuralValidation(
+    fun appendStep130AssociationNetworkStructuralValidation(
         result: StringBuilder,
         step50CoreNumbers: Map<String, Int>,
         step67CrossShellEdges: List<Pair<String, String>>
@@ -9217,8 +9226,6 @@ runOnUiThread {
         result.append("Valid-edge ratio: %.4f\n".format(validEdgeRatio129.coerceIn(0.0, 1.0)))
         result.append("Core-number minimum/maximum: %d / %d\n".format(minCore129, maxCore129))
         result.append("Negative core-number entries: %d\n".format(invalidCoreValues129))
-
-")
 
         val checks129 = listOf(
             "Node map non-empty" to (nodeSet129.isNotEmpty()),
