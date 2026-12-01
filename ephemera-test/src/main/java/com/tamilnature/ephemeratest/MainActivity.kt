@@ -709,8 +709,62 @@ class MainActivity : Activity() {
             }
             if (confirmations.isNotEmpty()) sb.append("Shared positional/dignity signals (descriptive): ${confirmations.joinToString(", ")}\n")
             sb.append(buildRuleBasedHouseSynthesis(chart, h, d1Lagna, vargaLagna, d1Positions, selectedPositions))
+            sb.append(buildPhase4DrishtiLordCombinationIntegration(h, d1Lagna, vargaLagna, d1Positions, selectedPositions))
         }
         sb.append("\nMaster summary guidance: D1 அடிப்படை அமைப்பையும் $chart-ன் தொடர்புடைய குறியீடுகளையும் இணைத்து வாசிக்கவும். கீழே உள்ள rule-based வாக்கியங்கள் கிரக இருப்பு, அதிபதி நிலை மற்றும் dignity அடிப்படையிலான பாரம்பரிய விளக்கத் தொகுப்பு மட்டுமே; உறுதியான நிகழ்வு கணிப்பு அல்ல.\n")
+        return sb.toString()
+    }
+
+    // PHASE 4: Integrate incoming Drishti, house-lord condition and conjunction signals for each thematic house.
+    private fun buildPhase4DrishtiLordCombinationIntegration(
+        house: Int, d1Lagna: Int, vargaLagna: Int,
+        d1Positions: Map<String, Double>, vargaPositions: Map<String, Double>
+    ): String {
+        val sb = StringBuilder()
+        sb.append("Phase 4 — Drishti + House Lord + Combination integration ($house-ஆம் பாவம்):\n")
+
+        fun incoming(targetHouse: Int, lagna: Int, positions: Map<String, Double>): List<String> {
+            return positions.mapNotNull { (source, longitude) ->
+                val sourceHouse = ((signIndex(longitude) - lagna + 12) % 12) + 1
+                if (targetHouse in getGrahaAspectsFromHouse(sourceHouse, source)) source else null
+            }.distinct()
+        }
+        fun lordDetails(targetHouse: Int, lagna: Int, positions: Map<String, Double>): String {
+            val sign = (lagna + targetHouse - 1) % 12
+            val lord = getHouseLord(targetHouse, lagna)
+            val longitude = positions[lord] ?: return "$lord — position unavailable"
+            val lordSign = signIndex(longitude)
+            val lordHouse = ((lordSign - lagna + 12) % 12) + 1
+            return "$lord — ${rasiNames[lordSign]}, $lordHouse-ஆம் பாவம்; ${getVargaDignity(lord, lordSign)}"
+        }
+        fun conjunctions(targetHouse: Int, lagna: Int, positions: Map<String, Double>): List<String> {
+            val targetSign = (lagna + targetHouse - 1) % 12
+            val occupants = positions.filter { signIndex(it.value) == targetSign }.keys.toList()
+            if (occupants.size < 2) return emptyList()
+            return occupants.flatMapIndexed { i, a -> occupants.drop(i + 1).map { b -> "$a + $b" } }
+        }
+
+        val d1Incoming = incoming(house, d1Lagna, d1Positions)
+        val vargaIncoming = incoming(house, vargaLagna, vargaPositions)
+        val d1Conj = conjunctions(house, d1Lagna, d1Positions)
+        val vargaConj = conjunctions(house, vargaLagna, vargaPositions)
+        sb.append("D1 received Drishti: ${if (d1Incoming.isEmpty()) "இல்லை" else d1Incoming.joinToString(", ")}\n")
+        sb.append("Selected Varga received Drishti: ${if (vargaIncoming.isEmpty()) "இல்லை" else vargaIncoming.joinToString(", ")}\n")
+        sb.append("D1 house lord: ${lordDetails(house, d1Lagna, d1Positions)}\n")
+        sb.append("Varga house lord: ${lordDetails(house, vargaLagna, vargaPositions)}\n")
+        sb.append("D1 conjunctions: ${if (d1Conj.isEmpty()) "இல்லை" else d1Conj.joinToString(", ")}\n")
+        sb.append("Varga conjunctions: ${if (vargaConj.isEmpty()) "இல்லை" else vargaConj.joinToString(", ")}\n")
+
+        val hasAspectBoth = d1Incoming.isNotEmpty() && vargaIncoming.isNotEmpty()
+        val hasConjBoth = d1Conj.isNotEmpty() && vargaConj.isNotEmpty()
+        if (hasAspectBoth || hasConjBoth) {
+            sb.append("Integrated signal: D1 மற்றும் selected Varga-வில் Drishti/combination தொடர்புகள் இரண்டும் காணப்படுகின்றன; இந்த house-theme மீண்டும் வலியுறுத்தப்படுகிறதா என்பதை lord dignity மற்றும் முழு chart context உடன் வாசிக்கவும்.\n")
+        } else if (d1Incoming.isNotEmpty() || vargaIncoming.isNotEmpty() || d1Conj.isNotEmpty() || vargaConj.isNotEmpty()) {
+            sb.append("Integrated signal: தொடர்பு குறியீடுகள் ஒரு chart-ல் மட்டும் அல்லது ஒரு வகையில் காணப்படுகின்றன; மற்ற நிலைகளுடன் இணைத்து மதிப்பிடவும்.\n")
+        } else {
+            sb.append("Integrated signal: இந்த house-theme-க்கு direct incoming Drishti அல்லது same-sign conjunction signal இல்லை; house-lord நிலையை மையமாகக் கொண்டு வாசிக்கவும்.\n")
+        }
+        sb.append("\n")
         return sb.toString()
     }
 
@@ -783,11 +837,6 @@ class MainActivity : Activity() {
             val house = ((sign - lagnaSign + 12) % 12) + 1
             val dignity = getVargaDignity(name, sign)
             sb.append("$name: ${formatRasi(longitude)} | House $house | $dignity\n")
-        }
-        sb.append("\n12-HOUSE FRAMEWORK\n")
-        for (h in 1..12) {
-            val sign = (lagnaSign + h - 1) % 12
-            sb.append("House $h — ${rasiNames[sign]}\n")
         }
         sb.append("\nNote: These are traditional astrology indicators, not guaranteed predictions.\n")
         sb.append(buildVargaPredictionText(chart, lagnaLongitude, positions))
