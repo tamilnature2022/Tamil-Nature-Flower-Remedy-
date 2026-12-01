@@ -713,9 +713,36 @@ class MainActivity : Activity() {
             val phase5ScoreText = buildPhase5HousePriorityScore(h, d1Lagna, vargaLagna, d1Positions, selectedPositions)
             sb.append(phase5ScoreText)
             sb.append(buildPhase6SignalBalance(h, chart, phase5ScoreText))
+            sb.append(buildPhase7TamilNarrative(h, chart, phase5ScoreText))
         }
         sb.append("\nMaster summary guidance: D1 அடிப்படை அமைப்பையும் $chart-ன் தொடர்புடைய குறியீடுகளையும் இணைத்து வாசிக்கவும். கீழே உள்ள rule-based வாக்கியங்கள் கிரக இருப்பு, அதிபதி நிலை மற்றும் dignity அடிப்படையிலான பாரம்பரிய விளக்கத் தொகுப்பு மட்டுமே; உறுதியான நிகழ்வு கணிப்பு அல்ல.\n")
         return sb.toString()
+    }
+
+
+    // PHASE 7: Convert priority and difference signals into a concise, balanced Tamil narrative.
+    private fun buildPhase7TamilNarrative(house: Int, chart: String, phase5Text: String): String {
+        val d1Match = Regex("D1 heuristic score: (\\d+)/100").find(phase5Text)
+        val vargaMatch = Regex("Selected Varga heuristic score: (\\d+)/100").find(phase5Text)
+        val combinedMatch = Regex("Combined priority: (\\d+)/100").find(phase5Text)
+        val d1 = d1Match?.groupValues?.getOrNull(1)?.toIntOrNull()
+        val varga = vargaMatch?.groupValues?.getOrNull(1)?.toIntOrNull()
+        val combined = combinedMatch?.groupValues?.getOrNull(1)?.toIntOrNull()
+        if (d1 == null || varga == null || combined == null) {
+            return "Phase 7 — Tamil narrative ($house-ஆம் பாவம்): score signals unavailable; narrative not generated.\n\n"
+        }
+        val opening = when {
+            combined >= 75 -> "இந்த பாவத்திற்கான heuristic indicators ஒட்டுமொத்தமாக அதிக ஆதரவைச் சுட்டுகின்றன."
+            combined >= 60 -> "இந்த பாவத்திற்கான indicators மிதமான ஆதரவைச் சுட்டுகின்றன; பிற chart குறிப்புகளுடன் சேர்த்து வாசிக்க வேண்டும்."
+            combined >= 45 -> "இந்த பாவத்தில் ஆதரவான மற்றும் சவாலான குறியீடுகள் கலந்துள்ளன; ஒரே indicator அடிப்படையில் முடிவு செய்ய வேண்டாம்."
+            else -> "இந்த பாவத்திற்கான indicators சவால்கள் அல்லது கூடுதல் கவனம் தேவைப்படும் பகுதிகளைச் சுட்டும் வகையில் உள்ளன; இது உறுதியான எதிர்மறை பலன் அல்ல."
+        }
+        val comparison = when {
+            kotlin.math.abs(d1 - varga) <= 8 -> "D1 மற்றும் $chart score-கள் ஒத்த அளவில் இருப்பதால், இரண்டிலும் உள்ள theme-ஐ ஒருங்கிணைத்துப் பார்க்கலாம்."
+            d1 > varga -> "D1 score, $chart score-ஐ விட உயர்ந்துள்ளது; அடிப்படை chart ஆதரவு அதிகமாகவும் Varga signal ஒப்பீட்டளவில் மிதமாகவும் உள்ளது."
+            else -> "$chart score, D1 score-ஐ விட உயர்ந்துள்ளது; இந்த Varga-வில் theme அதிக ஆதரவு signal கொண்டதாக scoring model காட்டுகிறது."
+        }
+        return "Phase 7 — Advanced Tamil Narrative ($house-ஆம் பாவம்):\n" + opening + " " + comparison +\n            "இந்த score-கள் உள்ளமைக்கப்பட்ட heuristic signals-ன் சுருக்கம் மட்டுமே; வாழ்க்கை நிகழ்வுகளின் probability அல்லது உறுதியான prediction அல்ல.\n\n"
     }
 
     // PHASE 6: descriptive handling of score disagreement between D1 and the selected Varga.
