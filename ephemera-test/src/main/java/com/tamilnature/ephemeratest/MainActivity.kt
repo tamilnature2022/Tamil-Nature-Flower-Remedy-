@@ -6161,16 +6161,67 @@ private fun appendStep114RankAgreementRobustness(
             )
             d1ChartView?.let { chartView ->
                 (chartView.parent as? android.view.ViewGroup)?.removeView(chartView)
+                val vargaNames = arrayOf(
+                    "D1 RASI", "D2 HORA", "D3 DREKKANA", "D4 CHATURTHAMSA",
+                    "D7 SAPTAMSA", "D9 NAVAMSA", "D10 DASAMSA", "D12 DWADASAMSA",
+                    "D16 SHODASHAMSA", "D20 VIMSHAMSA", "D24 CHATURVIMSHAMSA",
+                    "D27 BHAMSHA", "D30 TRIMSHAMSA", "D40 KHAVEDAMSA",
+                    "D45 AKSHAVEDAMSA", "D60 SHASHTIAMSA"
+                )
+                val vargaSelector = Spinner(this).apply {
+                    adapter = ArrayAdapter(this@MainActivity,
+                        android.R.layout.simple_spinner_dropdown_item, vargaNames)
+                    setSelection(0)
+                }
                 reportCard.addView(TextView(this).apply {
+                    text = "SHODASHAVARGA CHART SELECTOR"
+                    textSize = 16f
+                    typeface = Typeface.DEFAULT_BOLD
+                    setTextColor(Color.rgb(36, 75, 56))
+                    setPadding(0, 12, 0, 6)
+                })
+                reportCard.addView(vargaSelector, LinearLayout.LayoutParams(-1, -2).apply {
+                    bottomMargin = 8
+                })
+                val chartHeading = TextView(this).apply {
                     text = "D1 RASI KATTAM"
                     textSize = 18f
                     typeface = Typeface.DEFAULT_BOLD
                     setTextColor(Color.rgb(36, 75, 56))
                     setPadding(0, 12, 0, 8)
-                })
+                }
+                reportCard.addView(chartHeading)
                 reportCard.addView(chartView, LinearLayout.LayoutParams(-1, -2).apply {
                     bottomMargin = 8
                 })
+                var selectedChartView: GridLayout = chartView
+                var selectorInitialized = false
+                vargaSelector.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+                    override fun onNothingSelected(parent: AdapterView<*>?) {}
+                    override fun onItemSelected(parent: AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
+                        if (!selectorInitialized) {
+                            selectorInitialized = true
+                            return
+                        }
+                        chartHeading.text = vargaNames[position] + " KATTAM"
+                        // UI selector scaffold: actual divisional longitude conversion is a later integration step.
+                        val refreshedChart = createChart(
+                            chartLagnaSign, chartPlanetPositions, chartRetrogradeNames,
+                            chartTithiSunyaSigns, chartMudakkuSign,
+                            nameInput.text.toString().trim(), dateInput.text.toString().trim(),
+                            timeInput.text.toString().trim(), placeInput.text.toString().trim(),
+                            chartTitle = vargaNames[position]
+                        )
+                        val chartIndex = reportCard.indexOfChild(selectedChartView)
+                        if (chartIndex >= 0) {
+                            reportCard.removeViewAt(chartIndex)
+                            reportCard.addView(refreshedChart, chartIndex, LinearLayout.LayoutParams(-1, -2).apply {
+                                bottomMargin = 8
+                            })
+                            selectedChartView = refreshedChart
+                        }
+                    }
+                }
             }
             reportCard.addView(TextView(this).apply {
                 text = "Detailed calculation output"
