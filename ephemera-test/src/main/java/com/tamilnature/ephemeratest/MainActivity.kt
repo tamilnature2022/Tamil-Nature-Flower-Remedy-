@@ -605,6 +605,52 @@ class MainActivity : Activity() {
         return sb.toString()
     }
 
+    // MASTER PREDICTION ENGINE: D1 foundation + selected divisional chart synthesis (D1 self-comparison skipped).
+    private fun buildMasterPredictionEngineText(
+        chart: String, selectedLagnaLongitude: Double, selectedPositions: Map<String, Double>,
+        d1LagnaLongitude: Double, d1Positions: Map<String, Double>
+    ): String {
+        if (chart == "D1 RASI") return ""
+        val focusHouses = when (chart) {
+            "D2 HORA" -> listOf(2, 11); "D3 DREKKANA" -> listOf(3, 6, 11);
+            "D4 CHATURTHAMSA" -> listOf(4, 9, 1); "D7 SAPTAMSA" -> listOf(5, 7, 9);
+            "D9 NAVAMSA" -> listOf(7, 9, 1); "D10 DASAMSA" -> listOf(10, 6, 2, 11);
+            "D12 DWADASAMSA" -> listOf(4, 9, 1); "D16 SHODASHAMSA" -> listOf(4, 12, 1);
+            "D20 VIMSHAMSA" -> listOf(5, 9, 12, 1); "D24 CHATURVIMSHAMSA" -> listOf(2, 4, 5, 9);
+            "D27 BHAMSHA" -> listOf(1, 3, 6, 10); "D30 TRIMSHAMSA" -> listOf(6, 8, 12, 1);
+            "D40 KHAVEDAMSA" -> listOf(4, 9, 1); "D45 AKSHAVEDAMSA" -> listOf(9, 10, 1);
+            "D60 SHASHTIAMSA" -> listOf(1, 5, 9, 12); else -> listOf(1, 5, 9, 10)
+        }
+        val d1Lagna = signIndex(d1LagnaLongitude); val vargaLagna = signIndex(selectedLagnaLongitude)
+        val sb = StringBuilder()
+        sb.append("\n\n==============================\n")
+        sb.append("MASTER PREDICTION ENGINE — D1 + $chart\n")
+        sb.append("==============================\n")
+        sb.append("இந்த synthesis, D1 அடிப்படை மற்றும் தேர்ந்தெடுக்கப்பட்ட Varga-வின் தொடர்புடைய பாவங்களை இணைத்த descriptive reading. பாரம்பரியக் குறியீடுகள்; உறுதியான நிகழ்வு கணிப்பு அல்ல.\n")
+        sb.append("\n$chart thematic houses: ${focusHouses.joinToString(", ")}\n")
+        for (h in focusHouses) {
+            val d1Sign = (d1Lagna + h - 1) % 12; val vSign = (vargaLagna + h - 1) % 12
+            val d1Lord = getHouseLord(h, d1Lagna); val vLord = getHouseLord(h, vargaLagna)
+            val d1LordPos = d1Positions[d1Lord]; val vLordPos = selectedPositions[vLord]
+            val d1Occ = d1Positions.filter { signIndex(it.value) == d1Sign }.keys
+            val vOcc = selectedPositions.filter { signIndex(it.value) == vSign }.keys
+            sb.append("\n${h}-ஆம் பாவம் — thematic comparison:\n")
+            sb.append("D1: ${rasiNames[d1Sign]} | கிரகங்கள்: ${if (d1Occ.isEmpty()) "இல்லை" else d1Occ.joinToString(", ")} | அதிபதி $d1Lord")
+            if (d1LordPos != null) sb.append(" (${rasiNames[signIndex(d1LordPos)]}, ${((signIndex(d1LordPos)-d1Lagna+12)%12)+1}-ஆம் பாவம்; ${getVargaDignity(d1Lord, signIndex(d1LordPos))})")
+            sb.append("\n$chart: ${rasiNames[vSign]} | கிரகங்கள்: ${if (vOcc.isEmpty()) "இல்லை" else vOcc.joinToString(", ")} | அதிபதி $vLord")
+            if (vLordPos != null) sb.append(" (${rasiNames[signIndex(vLordPos)]}, ${((signIndex(vLordPos)-vargaLagna+12)%12)+1}-ஆம் பாவம்; ${getVargaDignity(vLord, signIndex(vLordPos))})")
+            sb.append("\n")
+            val common = (d1Positions.keys intersect selectedPositions.keys).sorted()
+            val confirmations = common.filter { name ->
+                val a = d1Positions[name]; val b = selectedPositions[name]
+                a != null && b != null && (getVargaDignity(name, signIndex(a)) == getVargaDignity(name, signIndex(b)) || signIndex(a) == signIndex(b))
+            }
+            if (confirmations.isNotEmpty()) sb.append("Shared positional/dignity signals (descriptive): ${confirmations.joinToString(", ")}\n")
+        }
+        sb.append("\nMaster summary guidance: D1-ல் இந்த theme-க்கு உள்ள அடிப்படை அமைப்பையும், $chart-ல் அதற்குரிய focused indicators-ஐயும் சேர்த்து வாசிக்கவும். ஒரே குறியீடு பல இடங்களில் வலுப்படுவது traditional cross-confirmation ஆகக் கருதலாம்; தனித்த chart signal மட்டும் கொண்டு முடிவெடுக்க வேண்டாம்.\n")
+        return sb.toString()
+    }
+
     private fun buildVargaAnalysisText(
         chart: String, lagnaLongitude: Double, positions: Map<String, Double>,
         d1LagnaLongitude: Double, d1Positions: Map<String, Double>
@@ -648,7 +694,10 @@ class MainActivity : Activity() {
         sb.append("\nNote: These are traditional astrology indicators, not guaranteed predictions.\n")
         sb.append(buildVargaPredictionText(chart, lagnaLongitude, positions))
         sb.append(buildIntegratedVargaInterpretationText(chart, lagnaLongitude, positions, d1LagnaLongitude, d1Positions))
-        sb.append(buildD1VargaCrossAnalysisText(chart, lagnaLongitude, positions, d1LagnaLongitude, d1Positions))
+        if (chart != "D1 RASI") {
+            sb.append(buildD1VargaCrossAnalysisText(chart, lagnaLongitude, positions, d1LagnaLongitude, d1Positions))
+            sb.append(buildMasterPredictionEngineText(chart, lagnaLongitude, positions, d1LagnaLongitude, d1Positions))
+        }
         return sb.toString()
     }
 
@@ -6761,13 +6810,23 @@ private fun appendStep114RankAgreementRobustness(
                     "D27 BHAMSHA", "D30 TRIMSHAMSA", "D40 KHAVEDAMSA",
                     "D45 AKSHAVEDAMSA", "D60 SHASHTIAMSA"
                 )
+                val vargaDisplayNames = arrayOf(
+                    "D1 RASI — ராசி", "D2 HORA — ஹோரா", "D3 DREKKANA — திரேக்காணம்",
+                    "D4 CHATURTHAMSA — சதுர்த்தாம்சம்", "D7 SAPTAMSA — சப்தாம்சம்",
+                    "D9 NAVAMSA — நவாம்சம்", "D10 DASAMSA — தசாம்சம்",
+                    "D12 DWADASAMSA — துவாதசாம்சம்", "D16 SHODASHAMSA — ஷோடசாம்சம்",
+                    "D20 VIMSHAMSA — விம்சாம்சம்", "D24 CHATURVIMSHAMSA — சதுர்விம்சாம்சம்",
+                    "D27 BHAMSHA — பாம்சம்", "D30 TRIMSHAMSA — திரிம்சாம்சம்",
+                    "D40 KHAVEDAMSA — கவேதாம்சம்", "D45 AKSHAVEDAMSA — அக்ஷவேதாம்சம்",
+                    "D60 SHASHTIAMSA — ஷஷ்டியாம்சம்"
+                )
                 val vargaSelector = Spinner(this).apply {
                     adapter = ArrayAdapter(this@MainActivity,
-                        android.R.layout.simple_spinner_dropdown_item, vargaNames)
+                        android.R.layout.simple_spinner_dropdown_item, vargaDisplayNames)
                     setSelection(0)
                 }
                 reportCard.addView(TextView(this).apply {
-                    text = "SHODASHAVARGA CHART SELECTOR"
+                    text = "SHODASHAVARGA CHART SELECTOR — ஷோடச வர்க்க சக்கரத் தேர்வு"
                     textSize = 16f
                     typeface = Typeface.DEFAULT_BOLD
                     setTextColor(Color.rgb(36, 75, 56))
@@ -6813,7 +6872,7 @@ private fun appendStep114RankAgreementRobustness(
                             selectorInitialized = true
                             return
                         }
-                        chartHeading.text = vargaNames[position] + " KATTAM"
+                        chartHeading.text = vargaDisplayNames[position] + " KATTAM — கட்டம்"
                         // Actual divisional chart conversion for Lagna and all planetary longitudes.
                         val selectedVarga = vargaNames[position]
                         val transformedPositions = chartPlanetPositions.mapValues { (_, longitude) ->
@@ -6823,7 +6882,7 @@ private fun appendStep114RankAgreementRobustness(
                             chartLagnaLongitude, selectedVarga
                         ).longitude
                         val transformedLagnaSign = signIndex(transformedLagnaLongitude)
-                        vargaAnalysisHeading.text = "$selectedVarga — ANALYSIS MODULE"
+                        vargaAnalysisHeading.text = "${vargaDisplayNames[position]} — ANALYSIS MODULE / ஆய்வு"
                         vargaAnalysisText.text = buildVargaAnalysisText(
                             selectedVarga, transformedLagnaLongitude, transformedPositions,
                             chartLagnaLongitude, chartPlanetPositions
