@@ -727,6 +727,7 @@ class MainActivity : Activity() {
         sb.append(buildPhase17ScoreBandDashboard(chart, phase8Scores))
         sb.append(buildPhase18MultiVargaComparison(d1LagnaLongitude, d1Positions))
         sb.append(buildPhase19MultiVargaInterpretationMatrix(d1LagnaLongitude, d1Positions))
+        sb.append(buildPhase20VargaYogaDetection(d1LagnaLongitude, d1Positions))
         val masterReport = sb.toString()
         sb.append(buildPhase9ReportValidation(chart, focusHouses, phase8Scores, masterReport))
         return sb.toString()
@@ -763,6 +764,40 @@ class MainActivity : Activity() {
             sb.append("• $planet — dignity-tag observations: strong-tag=$strong, debility-tag=$weak across available vargas.\n")
         }
         sb.append("\nInterpretation guidance: repeatedly observed sign/dignity patterns may be considered thematic reinforcement for traditional reading. Treat these as rule-based descriptive observations; they are not validated prediction, probability, or guaranteed outcomes. Individual Varga meanings and house interpretations should be read alongside this matrix.\n\n")
+        return sb.toString()
+    }
+
+    // PHASE 20: Varga-specific prototype Yoga detection from calculated divisional positions.
+    private fun buildPhase20VargaYogaDetection(d1LagnaLongitude: Double, d1Positions: Map<String, Double>): String {
+        val sb = StringBuilder("\n==============================\nPHASE 20 — VARGA YOGA DETECTION ENGINE\n==============================\n")
+        val charts = listOf("D1 RASI", "D2 HORA", "D3 DREKKANA", "D4 CHATURTHAMSA", "D7 SAPTAMSA", "D9 NAVAMSA", "D10 DASAMSA", "D12 DWADASAMSA", "D16 SHODASHAMSA", "D20 VIMSHAMSA", "D24 CHATURVIMSHAMSA", "D27 BHAMSHA", "D30 TRIMSHAMSA", "D40 KHAVEDAMSA", "D45 AKSHAVEDAMSA", "D60 SHASHTIAMSA")
+        if (d1Positions.isEmpty()) return sb.append("Planet longitude data unavailable; Yoga matrix skipped.\n\n").toString()
+        val lordBySign = arrayOf("செவ்வாய்", "சுக்கிரன்", "புதன்", "சந்திரன்", "சூரியன்", "புதன்", "சுக்கிரன்", "செவ்வாய்", "குரு", "சனி", "சனி", "குரு")
+        val planetNames = listOf("சூரியன்", "சந்திரன்", "செவ்வாய்", "புதன்", "குரு", "சுக்கிரன்", "சனி", "ராகு", "கேது")
+        for (chart in charts) {
+            val pos = if (chart == "D1 RASI") d1Positions else d1Positions.mapValues { (_, lon) -> calculateVargaPosition(lon, chart).longitude }
+            val signs = pos.mapValues { signIndex(it.value) }
+            val lagnaSign = signIndex(if (chart == "D1 RASI") d1LagnaLongitude else calculateVargaPosition(d1LagnaLongitude, chart).longitude)
+            fun lord(h: Int): String = lordBySign[(lagnaSign + h - 1) % 12]
+            fun linked(a: String, b: String): Boolean = signs[a] != null && signs[a] == signs[b]
+            val yogas = mutableListOf<String>()
+            val kendraLords = listOf(1, 4, 7, 10).map { lord(it) }.distinct()
+            val trikonaLords = listOf(5, 9).map { lord(it) }.distinct()
+            for (k in kendraLords) for (t in trikonaLords) if (k != t && linked(k, t)) yogas.add("Raja Yoga candidate — $k & $t in same sign")
+            val wealthLords = listOf(2, 11).map { lord(it) }.distinct()
+            val prosperityLords = listOf(1, 4, 5, 7, 9, 10).map { lord(it) }.distinct()
+            for (w in wealthLords) for (p in prosperityLords) if (w != p && linked(w, p)) yogas.add("Dhana Yoga candidate — $w & $p in same sign")
+            val moonSign = signs["சந்திரன்"]
+            val jupSign = signs["குரு"]
+            if (moonSign != null && jupSign != null) {
+                val relative = ((jupSign - moonSign + 12) % 12) + 1
+                if (relative in listOf(1, 4, 7, 10)) yogas.add("Gaja Kesari Yoga candidate — Jupiter in Kendra from Moon")
+            }
+            if (signs["சூரியன்"] != null && signs["சூரியன்"] == signs["புதன்"]) yogas.add("Budha-Aditya Yoga candidate — Sun & Mercury same sign")
+            sb.append("\n$chart (Lagna sign: ${rasiNames[lagnaSign]}):\n")
+            if (yogas.isEmpty()) sb.append("  No Yoga detected by these prototype rules.\n") else yogas.distinct().forEach { sb.append("  • $it\n") }
+        }
+        sb.append("\nRule coverage note: Prototype checks conjunction/same-sign links for Raja/Dhana candidates, Jupiter Kendra from Moon, and Sun-Mercury same sign. This does not yet evaluate all classical Yoga rules, aspect-based links, exceptions, combustion, dispositors, or variant traditions. Results are candidate flags for review, not definitive judgments.\n\n")
         return sb.toString()
     }
 
@@ -5070,6 +5105,43 @@ private fun appendStep114RankAgreementRobustness(
             else yogaDetected.distinct().forEach { result.append("• $it\n") }
             result.append("Note: Rule-based prototype; traditional variants may differ.\n")
 
+
+            // PHASE 20 REVISED: VARGA-SPECIFIC YOGA CANDIDATE MATRIX (D1-D60)
+            result.append("\n=============================\n")
+            result.append("PHASE 20 - VARGA-SPECIFIC YOGA MATRIX\n")
+            result.append("=============================\n\n")
+            result.append("Yoga candidates are evaluated separately in each selected Varga.\n")
+            result.append("These are prototype candidate rules, not complete classical validation.\n\n")
+            val yogaVargaCharts = listOf("D1 RASI", "D2 HORA", "D3 DREKKANA", "D4 CHATURTHAMSA", "D7 SAPTAMSA", "D9 NAVAMSA", "D10 DASAMSA", "D12 DWADASAMSA", "D16 SHODASHAMSA", "D20 VIMSHAMSA", "D24 CHATURVIMSHAMSA", "D27 BHAMSHA", "D30 TRIMSHAMSA", "D40 KHAVEDAMSA", "D45 AKSHAVEDAMSA", "D60 SHASHTIAMSA")
+            val yogaVargaLordTable = arrayOf("செவ்வாய்", "சுக்கிரன்", "புதன்", "சந்திரன்", "சூரியன்", "புதன்", "சுக்கிரன்", "செவ்வாய்", "குரு", "சனி", "சனி", "குரு")
+            for (vargaName in yogaVargaCharts) {
+                val vargaPositions = planetPositions.mapValues { (_, lon) -> calculateVargaPosition(lon, vargaName).longitude }
+                val vargaLagnaLon = calculateVargaPosition(lagnaSidereal, vargaName).longitude
+                val vargaLagnaSign = signIndex(vargaLagnaLon)
+                val vargaHouses = vargaPositions.mapValues { (_, lon) -> ((signIndex(lon) - vargaLagnaSign + 12) % 12) + 1 }
+                val vargaSigns = vargaPositions.mapValues { (_, lon) -> signIndex(lon) }
+                val candidates = mutableListOf<String>()
+                fun vargaHouseLord(house: Int): String = yogaVargaLordTable[(vargaLagnaSign + house - 1) % 12]
+                fun vargaLinked(a: String, b: String): Boolean {
+                    if (vargaSigns[a] == vargaSigns[b]) return true
+                    val ah = vargaHouses[a] ?: return false
+                    val bh = vargaHouses[b] ?: return false
+                    return getDrishtiOffsets(a).any { ((ah + it - 2) % 12) + 1 == bh } || getDrishtiOffsets(b).any { ((bh + it - 2) % 12) + 1 == ah }
+                }
+                val vKendraLords = listOf(1,4,7,10).map { vargaHouseLord(it) }.distinct()
+                val vTrikonaLords = listOf(5,9).map { vargaHouseLord(it) }.distinct()
+                for (k in vKendraLords) for (t in vTrikonaLords) if (k != t && vargaLinked(k,t)) candidates.add("Raja Yoga candidate: $k + $t")
+                val vWealthLords = listOf(2,11).map { vargaHouseLord(it) }.distinct()
+                val vProsperityLords = listOf(1,4,5,7,9,10).map { vargaHouseLord(it) }.distinct()
+                for (w in vWealthLords) for (pl in vProsperityLords) if (w != pl && vargaLinked(w,pl)) candidates.add("Dhana Yoga candidate: $w + $pl")
+                val mh = vargaHouses["சந்திரன்"]; val jh = vargaHouses["குரு"]
+                if (mh != null && jh != null && ((jh - mh + 12) % 12) + 1 in listOf(1,4,7,10)) candidates.add("Gaja Kesari candidate")
+                if (vargaSigns["சூரியன்"] != null && vargaSigns["சூரியன்"] == vargaSigns["புதன்"]) candidates.add("Budha-Aditya candidate")
+                result.append("$vargaName\n")
+                if (candidates.isEmpty()) result.append("No candidate detected by prototype rules\n") else candidates.distinct().forEach { result.append("• $it\n") }
+                result.append("-----------------------------\n")
+            }
+            result.append("Applicability note: this matrix reports candidate patterns in each Varga; classical Yoga applicability, exceptions, aspects, combustion and rule-specific prerequisites require further validation.\n")
 
             // STEP 10: YOGA STRENGTH & VALIDATION (prototype)
             result.append("\n=============================\n")
