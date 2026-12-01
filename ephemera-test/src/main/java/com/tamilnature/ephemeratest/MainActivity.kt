@@ -4384,6 +4384,244 @@ private fun appendStep114RankAgreementRobustness(
     }
 
 
+    private fun renderCalculationReport(
+        reportText: String,
+        chartLagnaSign: Int,
+        chartLagnaLongitude: Double,
+        chartPlanetPositions: Map<String, Double>,
+        chartRetrogradeNames: Set<String>,
+        chartTithiSunyaSigns: Set<String>,
+        chartMudakkuSign: String?
+    ) {
+
+            outputLayout.removeAllViews()
+            if (calculationCancelled || Thread.currentThread().isInterrupted) {
+                outputLayout.addView(TextView(this).apply {
+                    text = "Calculation cancelled. You can try again."
+                    textSize = 16f
+                    setPadding(16, 16, 16, 16)
+                })
+                calculationRunning = false
+                calculateButtonRef.isEnabled = true
+                calculationThread = null
+                return
+            }
+
+            val reportCard = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(20, 20, 20, 20)
+                setBackgroundColor(Color.WHITE)
+            }
+            val reportHeading = TextView(this).apply {
+                text = "✦  ASTROLOGY ANALYSIS REPORT"
+                textSize = 20f
+                setTextColor(Color.rgb(36, 75, 56))
+                typeface = Typeface.DEFAULT_BOLD
+                setPadding(0, 0, 0, 6)
+            }
+            reportCard.addView(reportHeading)
+            d1ChartView = createChart(
+                chartLagnaSign,
+                chartPlanetPositions,
+                chartRetrogradeNames,
+                chartTithiSunyaSigns,
+                chartMudakkuSign,
+                nameInput.text.toString().trim(), dateInput.text.toString().trim(),
+                timeInput.text.toString().trim(), placeInput.text.toString().trim()
+            )
+            d1ChartView?.let { chartView ->
+                (chartView.parent as? android.view.ViewGroup)?.removeView(chartView)
+                val vargaNames = arrayOf(
+                    "D1 RASI", "D2 HORA", "D3 DREKKANA", "D4 CHATURTHAMSA",
+                    "D7 SAPTAMSA", "D9 NAVAMSA", "D10 DASAMSA", "D12 DWADASAMSA",
+                    "D16 SHODASHAMSA", "D20 VIMSHAMSA", "D24 CHATURVIMSHAMSA",
+                    "D27 BHAMSHA", "D30 TRIMSHAMSA", "D40 KHAVEDAMSA",
+                    "D45 AKSHAVEDAMSA", "D60 SHASHTIAMSA"
+                )
+                val vargaDisplayNames = arrayOf(
+                    "D1 RASI — ராசி", "D2 HORA — ஹோரா", "D3 DREKKANA — திரேக்காணம்",
+                    "D4 CHATURTHAMSA — சதுர்த்தாம்சம்", "D7 SAPTAMSA — சப்தாம்சம்",
+                    "D9 NAVAMSA — நவாம்சம்", "D10 DASAMSA — தசாம்சம்",
+                    "D12 DWADASAMSA — துவாதசாம்சம்", "D16 SHODASHAMSA — ஷோடசாம்சம்",
+                    "D20 VIMSHAMSA — விம்சாம்சம்", "D24 CHATURVIMSHAMSA — சதுர்விம்சாம்சம்",
+                    "D27 BHAMSHA — பாம்சம்", "D30 TRIMSHAMSA — திரிம்சாம்சம்",
+                    "D40 KHAVEDAMSA — கவேதாம்சம்", "D45 AKSHAVEDAMSA — அக்ஷவேதாம்சம்",
+                    "D60 SHASHTIAMSA — ஷஷ்டியாம்சம்"
+                )
+                val vargaSelector = Spinner(this).apply {
+                    adapter = ArrayAdapter(this@MainActivity,
+                        android.R.layout.simple_spinner_dropdown_item, vargaDisplayNames)
+                    setSelection(0)
+                }
+                reportCard.addView(TextView(this).apply {
+                    text = "SHODASHAVARGA CHART SELECTOR — ஷோடச வர்க்க சக்கரத் தேர்வு"
+                    textSize = 16f
+                    typeface = Typeface.DEFAULT_BOLD
+                    setTextColor(Color.rgb(36, 75, 56))
+                    setPadding(0, 12, 0, 6)
+                })
+                reportCard.addView(vargaSelector, LinearLayout.LayoutParams(-1, -2).apply {
+                    bottomMargin = 8
+                })
+                val chartHeading = TextView(this).apply {
+                    text = "D1 RASI KATTAM"
+                    textSize = 18f
+                    typeface = Typeface.DEFAULT_BOLD
+                    setTextColor(Color.rgb(36, 75, 56))
+                    setPadding(0, 12, 0, 8)
+                }
+                reportCard.addView(chartHeading)
+                reportCard.addView(chartView, LinearLayout.LayoutParams(-1, -2).apply {
+                    bottomMargin = 8
+                })
+                val vargaAnalysisHeading = TextView(this).apply {
+                    text = "D1 RASI — ANALYSIS MODULE"
+                    textSize = 18f
+                    typeface = Typeface.DEFAULT_BOLD
+                    setTextColor(Color.rgb(36, 75, 56))
+                    setPadding(0, 12, 0, 8)
+                }
+                val vargaAnalysisText = TextView(this).apply {
+                    text = buildVargaAnalysisText("D1 RASI", chartLagnaLongitude, chartPlanetPositions, chartLagnaLongitude, chartPlanetPositions)
+                    textSize = 15f
+                    setTextColor(Color.rgb(35, 45, 50))
+                    setPadding(16, 14, 16, 14)
+                    setTextIsSelectable(true)
+                    setBackgroundColor(Color.WHITE)
+                }
+                reportCard.addView(vargaAnalysisHeading)
+                reportCard.addView(vargaAnalysisText, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 10 })
+                var selectedChartView: GridLayout = chartView
+                var selectorInitialized = false
+                vargaSelector.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+                    override fun onNothingSelected(parent: AdapterView<*>?) {}
+                    override fun onItemSelected(parent: AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
+                        if (!selectorInitialized) {
+                            selectorInitialized = true
+                            return
+                        }
+                        chartHeading.text = vargaDisplayNames[position] + " KATTAM — கட்டம்"
+                        // Actual divisional chart conversion for Lagna and all planetary longitudes.
+                        val selectedVarga = vargaNames[position]
+                        val transformedPositions = chartPlanetPositions.mapValues { (_, longitude) ->
+                            calculateVargaPosition(longitude, selectedVarga).longitude
+                        }
+                        val transformedLagnaLongitude = calculateVargaPosition(
+                            chartLagnaLongitude, selectedVarga
+                        ).longitude
+                        val transformedLagnaSign = signIndex(transformedLagnaLongitude)
+                        vargaAnalysisHeading.text = "${vargaDisplayNames[position]} — ANALYSIS MODULE / ஆய்வு"
+                        vargaAnalysisText.text = buildVargaAnalysisText(
+                            selectedVarga, transformedLagnaLongitude, transformedPositions,
+                            chartLagnaLongitude, chartPlanetPositions
+                        )
+                        val refreshedChart = createChart(
+                            transformedLagnaSign, transformedPositions, chartRetrogradeNames,
+                            emptySet(), null,
+                            nameInput.text.toString().trim(), dateInput.text.toString().trim(),
+                            timeInput.text.toString().trim(), placeInput.text.toString().trim(),
+                            chartTitle = selectedVarga
+                        )
+                        val chartIndex = reportCard.indexOfChild(selectedChartView)
+                        if (chartIndex >= 0) {
+                            reportCard.removeViewAt(chartIndex)
+                            reportCard.addView(refreshedChart, chartIndex, LinearLayout.LayoutParams(-1, -2).apply {
+                                bottomMargin = 8
+                            })
+                            selectedChartView = refreshedChart
+                        }
+                    }
+                }
+            }
+            reportCard.addView(TextView(this).apply {
+                text = "Detailed calculation output"
+                textSize = 13f
+                setTextColor(Color.rgb(100, 116, 125))
+                setPadding(0, 0, 0, 16)
+            })
+
+            val actionRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER
+            }
+            val copyButton = Button(this).apply { text = "COPY REPORT" }
+            val shareButton = Button(this).apply { text = "SHARE REPORT" }
+            actionRow.addView(copyButton, LinearLayout.LayoutParams(0, -2, 1f).apply { rightMargin = 8 })
+            actionRow.addView(shareButton, LinearLayout.LayoutParams(0, -2, 1f))
+            reportCard.addView(actionRow)
+
+            val reportScroll = ScrollView(this).apply {
+                setBackgroundColor(Color.rgb(246, 248, 250))
+                isFillViewport = false
+            }
+            val report = TextView(this).apply {
+                text = reportText
+                textSize = 14f
+                typeface = Typeface.MONOSPACE
+                setTextColor(Color.rgb(35, 45, 50))
+                setPadding(16, 18, 16, 18)
+                setTextIsSelectable(true)
+            }
+            val sectionContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            val buckets = linkedMapOf("Planet Analysis" to StringBuilder(), "Bhava Analysis" to StringBuilder(), "Nakshatra Analysis" to StringBuilder(), "Other Analysis" to StringBuilder())
+            reportText.lines().forEach { line ->
+                val lower = line.lowercase(Locale.ROOT)
+                val bucket = when {
+                    lower.contains("nakshatra") || lower.contains("nakṣatra") -> buckets["Nakshatra Analysis"]!!
+                    lower.contains("bhava") || lower.contains("house") -> buckets["Bhava Analysis"]!!
+                    lower.contains("planet") || lower.contains("graha") || lower.contains("rasi") || lower.contains("raasi") -> buckets["Planet Analysis"]!!
+                    else -> buckets["Other Analysis"]!!
+                }
+                bucket.append(line).append('\n')
+            }
+            buckets.forEach { (heading, content) ->
+                if (content.isNotBlank()) {
+                    val section = LinearLayout(this).apply {
+                        orientation = LinearLayout.VERTICAL
+                        setPadding(16, 14, 16, 14)
+                        setBackgroundColor(Color.WHITE)
+                    }
+                    section.addView(TextView(this).apply {
+                        text = heading
+                        textSize = 17f
+                        typeface = Typeface.DEFAULT_BOLD
+                        setTextColor(Color.rgb(36, 75, 56))
+                        setPadding(0, 0, 0, 8)
+                    })
+                    section.addView(TextView(this).apply {
+                        text = content.toString().trim()
+                        textSize = 14f
+                        typeface = Typeface.MONOSPACE
+                        setTextColor(Color.rgb(35, 45, 50))
+                        setTextIsSelectable(true)
+                    })
+                    sectionContainer.addView(section, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 12 })
+                }
+            }
+            reportScroll.addView(sectionContainer)
+            reportCard.addView(reportScroll, LinearLayout.LayoutParams(-1, 700).apply { topMargin = 16 })
+
+            copyButton.setOnClickListener {
+                val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                clipboard.setPrimaryClip(ClipData.newPlainText("Astrology Report", reportText))
+                Toast.makeText(this, "Report copied", Toast.LENGTH_SHORT).show()
+            }
+            shareButton.setOnClickListener {
+                val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_TEXT, reportText)
+                }
+                startActivity(Intent.createChooser(shareIntent, "Share Astrology Report"))
+            }
+            outputLayout.addView(reportCard, LinearLayout.LayoutParams(-1, -1).apply {
+                setMargins(8, 8, 8, 16)
+            })
+            calculationRunning = false
+            calculateButtonRef.isEnabled = true
+            calculationThread = null
+        
+    }
+
     private fun calculate(
         birthYear: Int,
         birthMonth: Int,
@@ -7408,232 +7646,8 @@ private fun appendStep114RankAgreementRobustness(
 
         val reportText = result.toString()
 
-        runOnUiThread {
-            outputLayout.removeAllViews()
-            if (calculationCancelled || Thread.currentThread().isInterrupted) {
-                outputLayout.addView(TextView(this).apply {
-                    text = "Calculation cancelled. You can try again."
-                    textSize = 16f
-                    setPadding(16, 16, 16, 16)
-                })
-                calculationRunning = false
-                calculateButtonRef.isEnabled = true
-                calculationThread = null
-                return@runOnUiThread
-            }
-
-            val reportCard = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                setPadding(20, 20, 20, 20)
-                setBackgroundColor(Color.WHITE)
-            }
-            val reportHeading = TextView(this).apply {
-                text = "✦  ASTROLOGY ANALYSIS REPORT"
-                textSize = 20f
-                setTextColor(Color.rgb(36, 75, 56))
-                typeface = Typeface.DEFAULT_BOLD
-                setPadding(0, 0, 0, 6)
-            }
-            reportCard.addView(reportHeading)
-            d1ChartView = createChart(
-                chartLagnaSign,
-                chartPlanetPositions,
-                chartRetrogradeNames,
-                chartTithiSunyaSigns,
-                chartMudakkuSign,
-                nameInput.text.toString().trim(), dateInput.text.toString().trim(),
-                timeInput.text.toString().trim(), placeInput.text.toString().trim()
-            )
-            d1ChartView?.let { chartView ->
-                (chartView.parent as? android.view.ViewGroup)?.removeView(chartView)
-                val vargaNames = arrayOf(
-                    "D1 RASI", "D2 HORA", "D3 DREKKANA", "D4 CHATURTHAMSA",
-                    "D7 SAPTAMSA", "D9 NAVAMSA", "D10 DASAMSA", "D12 DWADASAMSA",
-                    "D16 SHODASHAMSA", "D20 VIMSHAMSA", "D24 CHATURVIMSHAMSA",
-                    "D27 BHAMSHA", "D30 TRIMSHAMSA", "D40 KHAVEDAMSA",
-                    "D45 AKSHAVEDAMSA", "D60 SHASHTIAMSA"
-                )
-                val vargaDisplayNames = arrayOf(
-                    "D1 RASI — ராசி", "D2 HORA — ஹோரா", "D3 DREKKANA — திரேக்காணம்",
-                    "D4 CHATURTHAMSA — சதுர்த்தாம்சம்", "D7 SAPTAMSA — சப்தாம்சம்",
-                    "D9 NAVAMSA — நவாம்சம்", "D10 DASAMSA — தசாம்சம்",
-                    "D12 DWADASAMSA — துவாதசாம்சம்", "D16 SHODASHAMSA — ஷோடசாம்சம்",
-                    "D20 VIMSHAMSA — விம்சாம்சம்", "D24 CHATURVIMSHAMSA — சதுர்விம்சாம்சம்",
-                    "D27 BHAMSHA — பாம்சம்", "D30 TRIMSHAMSA — திரிம்சாம்சம்",
-                    "D40 KHAVEDAMSA — கவேதாம்சம்", "D45 AKSHAVEDAMSA — அக்ஷவேதாம்சம்",
-                    "D60 SHASHTIAMSA — ஷஷ்டியாம்சம்"
-                )
-                val vargaSelector = Spinner(this).apply {
-                    adapter = ArrayAdapter(this@MainActivity,
-                        android.R.layout.simple_spinner_dropdown_item, vargaDisplayNames)
-                    setSelection(0)
-                }
-                reportCard.addView(TextView(this).apply {
-                    text = "SHODASHAVARGA CHART SELECTOR — ஷோடச வர்க்க சக்கரத் தேர்வு"
-                    textSize = 16f
-                    typeface = Typeface.DEFAULT_BOLD
-                    setTextColor(Color.rgb(36, 75, 56))
-                    setPadding(0, 12, 0, 6)
-                })
-                reportCard.addView(vargaSelector, LinearLayout.LayoutParams(-1, -2).apply {
-                    bottomMargin = 8
-                })
-                val chartHeading = TextView(this).apply {
-                    text = "D1 RASI KATTAM"
-                    textSize = 18f
-                    typeface = Typeface.DEFAULT_BOLD
-                    setTextColor(Color.rgb(36, 75, 56))
-                    setPadding(0, 12, 0, 8)
-                }
-                reportCard.addView(chartHeading)
-                reportCard.addView(chartView, LinearLayout.LayoutParams(-1, -2).apply {
-                    bottomMargin = 8
-                })
-                val vargaAnalysisHeading = TextView(this).apply {
-                    text = "D1 RASI — ANALYSIS MODULE"
-                    textSize = 18f
-                    typeface = Typeface.DEFAULT_BOLD
-                    setTextColor(Color.rgb(36, 75, 56))
-                    setPadding(0, 12, 0, 8)
-                }
-                val vargaAnalysisText = TextView(this).apply {
-                    text = buildVargaAnalysisText("D1 RASI", chartLagnaLongitude, chartPlanetPositions, chartLagnaLongitude, chartPlanetPositions)
-                    textSize = 15f
-                    setTextColor(Color.rgb(35, 45, 50))
-                    setPadding(16, 14, 16, 14)
-                    setTextIsSelectable(true)
-                    setBackgroundColor(Color.WHITE)
-                }
-                reportCard.addView(vargaAnalysisHeading)
-                reportCard.addView(vargaAnalysisText, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 10 })
-                var selectedChartView: GridLayout = chartView
-                var selectorInitialized = false
-                vargaSelector.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
-                    override fun onNothingSelected(parent: AdapterView<*>?) {}
-                    override fun onItemSelected(parent: AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
-                        if (!selectorInitialized) {
-                            selectorInitialized = true
-                            return
-                        }
-                        chartHeading.text = vargaDisplayNames[position] + " KATTAM — கட்டம்"
-                        // Actual divisional chart conversion for Lagna and all planetary longitudes.
-                        val selectedVarga = vargaNames[position]
-                        val transformedPositions = chartPlanetPositions.mapValues { (_, longitude) ->
-                            calculateVargaPosition(longitude, selectedVarga).longitude
-                        }
-                        val transformedLagnaLongitude = calculateVargaPosition(
-                            chartLagnaLongitude, selectedVarga
-                        ).longitude
-                        val transformedLagnaSign = signIndex(transformedLagnaLongitude)
-                        vargaAnalysisHeading.text = "${vargaDisplayNames[position]} — ANALYSIS MODULE / ஆய்வு"
-                        vargaAnalysisText.text = buildVargaAnalysisText(
-                            selectedVarga, transformedLagnaLongitude, transformedPositions,
-                            chartLagnaLongitude, chartPlanetPositions
-                        )
-                        val refreshedChart = createChart(
-                            transformedLagnaSign, transformedPositions, chartRetrogradeNames,
-                            emptySet(), null,
-                            nameInput.text.toString().trim(), dateInput.text.toString().trim(),
-                            timeInput.text.toString().trim(), placeInput.text.toString().trim(),
-                            chartTitle = selectedVarga
-                        )
-                        val chartIndex = reportCard.indexOfChild(selectedChartView)
-                        if (chartIndex >= 0) {
-                            reportCard.removeViewAt(chartIndex)
-                            reportCard.addView(refreshedChart, chartIndex, LinearLayout.LayoutParams(-1, -2).apply {
-                                bottomMargin = 8
-                            })
-                            selectedChartView = refreshedChart
-                        }
-                    }
-                }
-            }
-            reportCard.addView(TextView(this).apply {
-                text = "Detailed calculation output"
-                textSize = 13f
-                setTextColor(Color.rgb(100, 116, 125))
-                setPadding(0, 0, 0, 16)
-            })
-
-            val actionRow = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER
-            }
-            val copyButton = Button(this).apply { text = "COPY REPORT" }
-            val shareButton = Button(this).apply { text = "SHARE REPORT" }
-            actionRow.addView(copyButton, LinearLayout.LayoutParams(0, -2, 1f).apply { rightMargin = 8 })
-            actionRow.addView(shareButton, LinearLayout.LayoutParams(0, -2, 1f))
-            reportCard.addView(actionRow)
-
-            val reportScroll = ScrollView(this).apply {
-                setBackgroundColor(Color.rgb(246, 248, 250))
-                isFillViewport = false
-            }
-            val report = TextView(this).apply {
-                text = reportText
-                textSize = 14f
-                typeface = Typeface.MONOSPACE
-                setTextColor(Color.rgb(35, 45, 50))
-                setPadding(16, 18, 16, 18)
-                setTextIsSelectable(true)
-            }
-            val sectionContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-            val buckets = linkedMapOf("Planet Analysis" to StringBuilder(), "Bhava Analysis" to StringBuilder(), "Nakshatra Analysis" to StringBuilder(), "Other Analysis" to StringBuilder())
-            reportText.lines().forEach { line ->
-                val lower = line.lowercase(Locale.ROOT)
-                val bucket = when {
-                    lower.contains("nakshatra") || lower.contains("nakṣatra") -> buckets["Nakshatra Analysis"]!!
-                    lower.contains("bhava") || lower.contains("house") -> buckets["Bhava Analysis"]!!
-                    lower.contains("planet") || lower.contains("graha") || lower.contains("rasi") || lower.contains("raasi") -> buckets["Planet Analysis"]!!
-                    else -> buckets["Other Analysis"]!!
-                }
-                bucket.append(line).append('\n')
-            }
-            buckets.forEach { (heading, content) ->
-                if (content.isNotBlank()) {
-                    val section = LinearLayout(this).apply {
-                        orientation = LinearLayout.VERTICAL
-                        setPadding(16, 14, 16, 14)
-                        setBackgroundColor(Color.WHITE)
-                    }
-                    section.addView(TextView(this).apply {
-                        text = heading
-                        textSize = 17f
-                        typeface = Typeface.DEFAULT_BOLD
-                        setTextColor(Color.rgb(36, 75, 56))
-                        setPadding(0, 0, 0, 8)
-                    })
-                    section.addView(TextView(this).apply {
-                        text = content.toString().trim()
-                        textSize = 14f
-                        typeface = Typeface.MONOSPACE
-                        setTextColor(Color.rgb(35, 45, 50))
-                        setTextIsSelectable(true)
-                    })
-                    sectionContainer.addView(section, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 12 })
-                }
-            }
-            reportScroll.addView(sectionContainer)
-            reportCard.addView(reportScroll, LinearLayout.LayoutParams(-1, 700).apply { topMargin = 16 })
-
-            copyButton.setOnClickListener {
-                val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                clipboard.setPrimaryClip(ClipData.newPlainText("Astrology Report", reportText))
-                Toast.makeText(this, "Report copied", Toast.LENGTH_SHORT).show()
-            }
-            shareButton.setOnClickListener {
-                val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                    type = "text/plain"
-                    putExtra(Intent.EXTRA_TEXT, reportText)
-                }
-                startActivity(Intent.createChooser(shareIntent, "Share Astrology Report"))
-            }
-            outputLayout.addView(reportCard, LinearLayout.LayoutParams(-1, -1).apply {
-                setMargins(8, 8, 8, 16)
-            })
-            calculationRunning = false
-            calculateButtonRef.isEnabled = true
-            calculationThread = null
+runOnUiThread {
+            renderCalculationReport(reportText, chartLagnaSign, chartLagnaLongitude, chartPlanetPositions, chartRetrogradeNames, chartTithiSunyaSigns, chartMudakkuSign)
         }
         }
         calculationThread = worker
