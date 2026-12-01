@@ -279,15 +279,159 @@ class MainActivity : Activity() {
             sb.append("  பெறும் பார்வை: ${if (received.isEmpty()) "குறிப்பிட்ட பார்வை இல்லை" else received.joinToString(", ")}\n")
         }
 
+        if (chart == "D2 HORA") {
+            sb.append(buildD2HoraInterpretation(lagnaSign, positions))
+        }
+
         sb.append("\nVARGA-SPECIFIC INTERPRETATION FRAMEWORK:\n")
         sb.append("இந்த வர்க்கத்தை அதன் குறிப்பிட்ட வாழ்க்கைத் துறையுடன் தொடர்புபடுத்தி வாசிக்க வேண்டும். பாவம், பாவ அதிபதி, அதிபதியின் பாவ நிலை, dignity, சேர்க்கை, பார்வை ஆகியவை ஒருங்கிணைந்த குறியீடுகளாகப் பயன்படுத்தப்படுகின்றன.\n")
         sb.append("\nD1 SUPPORT / CROSS-CHART NOTE:\n")
-        sb.append("இந்தத் திருக்கணக்கில் D1-இன் ஆதரவு தானாக இணைக்கப்படவில்லை; D1 மற்றும் தேர்ந்தெடுக்கப்பட்ட Varga-வை ஒப்பிடும் cross-chart module பின்னர் தனியாக இணைக்கப்பட வேண்டும்.\n")
+        sb.append("D1 ↔ selected Varga position comparison report, கீழே தனி cross-chart பகுதியில் சேர்க்கப்பட்டுள்ளது; இது sign, house மற்றும் dignity நிலைகளை ஒப்பிடும் descriptive comparison ஆகும்.\n")
         sb.append("\nகுறிப்பு: இது பாரம்பரிய ஜோதிடக் குறியீடுகளின் விளக்கம்; உறுதியான நிகழ்வு கணிப்பு அல்லது அறிவியல் உறுதிப்படுத்தல் அல்ல.\n")
         return sb.toString()
     }
 
-    private fun buildVargaAnalysisText(chart: String, lagnaLongitude: Double, positions: Map<String, Double>): String {
+    private fun buildD2HoraInterpretation(lagnaSign: Int, positions: Map<String, Double>): String {
+        val sb = StringBuilder()
+        sb.append("\n==============================\n")
+        sb.append("D2 HORA — செல்வம் & பொருளாதார குறியீடுகள்\n")
+        sb.append("==============================\n")
+        sb.append("D2-ல் 2-ம் மற்றும் 11-ம் பாவங்கள் முதன்மையாகவும், 1-ம் பாவம் மற்றும் அவற்றின் அதிபதி நிலைகள் துணைக் குறியீடுகளாகவும் பார்க்கப்படுகின்றன.\n")
+        for (h in listOf(1, 2, 11)) {
+            val sign = (lagnaSign + h - 1) % 12
+            val occupants = positions.filter { signIndex(it.value) == sign }.keys
+            val lord = getHouseLord(h, lagnaSign)
+            val lordLon = positions[lord]
+            val lordHouse = lordLon?.let { ((signIndex(it) - lagnaSign + 12) % 12) + 1 }
+            val lordDignity = lordLon?.let { getVargaDignity(lord, signIndex(it)) } ?: "நிலை கிடைக்கவில்லை"
+            val aspects = positions.mapNotNull { (planet, lon) ->
+                val sourceHouse = ((signIndex(lon) - lagnaSign + 12) % 12) + 1
+                if (h in getGrahaAspectsFromHouse(sourceHouse, planet)) planet else null
+            }
+            val title = if (h == 1) "1-ம் பாவம் — அடிப்படை வளம்" else if (h == 2) "2-ம் பாவம் — சேமிப்பு/குடும்ப வளம்" else "11-ம் பாவம் — வருவாய்/லாபக் குறியீடு"
+            sb.append("\n$title (${rasiNames[sign]}):\n")
+            sb.append("கிரகங்கள்: ${if (occupants.isEmpty()) "இல்லை" else occupants.joinToString(", ")}\n")
+            sb.append("பார்வை: ${if (aspects.isEmpty()) "இல்லை" else aspects.joinToString(", ")}\n")
+            sb.append("பாவ அதிபதி: $lord\n")
+            sb.append("அதிபதி நிலை: ${if (lordLon == null) "நிலை கிடைக்கவில்லை" else "${rasiNames[signIndex(lordLon)]} ராசி, $lordHouse-ஆம் பாவம்; $lordDignity"}\n")
+        }
+        sb.append("\nD2 ஒருங்கிணைந்த வாசிப்பு:\n")
+        val secondLord = getHouseLord(2, lagnaSign)
+        val eleventhLord = getHouseLord(11, lagnaSign)
+        val secondLon = positions[secondLord]
+        val eleventhLon = positions[eleventhLord]
+        val secondHouse = secondLon?.let { ((signIndex(it) - lagnaSign + 12) % 12) + 1 }
+        val eleventhHouse = eleventhLon?.let { ((signIndex(it) - lagnaSign + 12) % 12) + 1 }
+        if (secondLon == null) sb.append("2-ம் பாவ அதிபதி நிலை கிடைக்கவில்லை; அதன் அடிப்படையிலான synthesis விடப்பட்டுள்ளது.\n")
+        else sb.append("2-ம் பாவ அதிபதி $secondLord, ${rasiNames[signIndex(secondLon)]} ராசி, $secondHouse-ஆம் பாவத்தில் இருப்பதால் 2-ம் பாவக் குறியீடுகளை அதன் நிலை, dignity மற்றும் பார்வையுடன் இணைத்து வாசிக்கவும்.\n")
+        if (eleventhLon == null) sb.append("11-ம் பாவ அதிபதி நிலை கிடைக்கவில்லை; அதன் அடிப்படையிலான synthesis விடப்பட்டுள்ளது.\n")
+        else sb.append("11-ம் பாவ அதிபதி $eleventhLord, ${rasiNames[signIndex(eleventhLon)]} ராசி, $eleventhHouse-ஆம் பாவத்தில் இருப்பதால் வருவாய்/லாபக் குறியீடுகளை அதன் நிலை, dignity மற்றும் பார்வையுடன் இணைத்து வாசிக்கவும்.\n")
+        sb.append("2-ம் மற்றும் 11-ம் அதிபதிகளின் நிலைகள், சேர்க்கைகள் மற்றும் பெறும் பார்வைகளை ஒரே நேரத்தில் பரிசீலிக்கவும்; தனிப்பட்ட ஒரு placement-ஐ மட்டும் வைத்து பொருளாதார முடிவை உறுதி செய்ய வேண்டாம்.\n")
+        sb.append("குறிப்பு: D2 விளக்கம் பாரம்பரிய ஜோதிடக் குறியீடுகளை அடிப்படையாகக் கொண்டது; நிதி முடிவுகளுக்கான உறுதியான கணிப்பு அல்ல.\n")
+        return sb.toString()
+    }
+
+    private fun buildIntegratedVargaInterpretationText(
+        chart: String,
+        selectedLagnaLongitude: Double,
+        selectedPositions: Map<String, Double>,
+        d1LagnaLongitude: Double,
+        d1Positions: Map<String, Double>
+    ): String {
+        val focusHouses = when (chart) {
+            "D2 HORA" -> listOf(2, 11)
+            "D3 DREKKANA" -> listOf(3, 6)
+            "D4 CHATURTHAMSA" -> listOf(4, 9)
+            "D7 SAPTAMSA" -> listOf(5, 7)
+            "D9 NAVAMSA" -> listOf(7, 9)
+            "D10 DASAMSA" -> listOf(10, 6)
+            "D12 DWADASAMSA" -> listOf(4, 9)
+            "D16 SHODASHAMSA" -> listOf(4, 12)
+            "D20 VIMSHAMSA" -> listOf(5, 9, 12)
+            "D24 CHATURVIMSHAMSA" -> listOf(2, 4, 5, 9)
+            "D27 BHAMSHA" -> listOf(1, 3, 6)
+            "D30 TRIMSHAMSA" -> listOf(6, 8, 12)
+            "D40 KHAVEDAMSA" -> listOf(4, 9)
+            "D45 AKSHAVEDAMSA" -> listOf(9, 10)
+            "D60 SHASHTIAMSA" -> listOf(1, 5, 9, 12)
+            else -> listOf(1, 5, 9, 10)
+        }
+        val selectedLagnaSign = signIndex(selectedLagnaLongitude)
+        val d1LagnaSign = signIndex(d1LagnaLongitude)
+        val sb = StringBuilder()
+        sb.append("\n\n==============================\n")
+        sb.append("D1 + $chart — INTEGRATED INDICATOR SUMMARY\n")
+        sb.append("==============================\n")
+        sb.append("இந்த பகுதி பாரம்பரிய குறியீடுகளை ஒருங்கிணைத்து விவரிக்கிறது; உறுதியான நிகழ்வு கணிப்பு அல்ல.\n")
+        sb.append("\n$chart முக்கிய பாவங்கள்: ${focusHouses.joinToString(", ")}\n")
+        for (h in focusHouses) {
+            val selectedSign = (selectedLagnaSign + h - 1) % 12
+            val selectedLord = getHouseLord(h, selectedLagnaSign)
+            val selectedLordLon = selectedPositions[selectedLord]
+            val occupants = selectedPositions.filter { signIndex(it.value) == selectedSign }.keys
+            val lordHouse = selectedLordLon?.let { ((signIndex(it) - selectedLagnaSign + 12) % 12) + 1 }
+            val lordDignity = selectedLordLon?.let { getVargaDignity(selectedLord, signIndex(it)) } ?: "நிலை கிடைக்கவில்லை"
+            val d1RelatedHouse = h
+            val d1Sign = (d1LagnaSign + d1RelatedHouse - 1) % 12
+            val d1Lord = getHouseLord(d1RelatedHouse, d1LagnaSign)
+            val d1LordLon = d1Positions[d1Lord]
+            val d1LordHouse = d1LordLon?.let { ((signIndex(it) - d1LagnaSign + 12) % 12) + 1 }
+            sb.append("\n$chart $h-ஆம் பாவம் (${rasiNames[selectedSign]}):\n")
+            sb.append("  கிரகங்கள்: ${if (occupants.isEmpty()) "இல்லை" else occupants.joinToString(", ")}\n")
+            sb.append("  அதிபதி: $selectedLord\n")
+            sb.append("  அதிபதி நிலை: ${if (selectedLordLon == null) "நிலை கிடைக்கவில்லை" else "${rasiNames[signIndex(selectedLordLon)]} ராசி, $lordHouse-ஆம் பாவம்; $lordDignity"}\n")
+            sb.append("  D1 reference — $d1RelatedHouse-ஆம் பாவம் (${rasiNames[d1Sign]}), அதிபதி $d1Lord: ${if (d1LordLon == null) "நிலை கிடைக்கவில்லை" else "${rasiNames[signIndex(d1LordLon)]} ராசி, $d1LordHouse-ஆம் பாவம்"}\n")
+        }
+        sb.append("\nகுறிப்பு: D1 மற்றும் selected Varga-வின் house meanings chart-specific பாரம்பரிய முறையில் இணைக்கப்படுகின்றன. இது descriptive synthesis; சாதக/பாதக முடிவுகளை உறுதி செய்வதில்லை.\n")
+        return sb.toString()
+    }
+
+    private fun buildD1VargaCrossAnalysisText(
+        chart: String,
+        selectedLagnaLongitude: Double,
+        selectedPositions: Map<String, Double>,
+        d1LagnaLongitude: Double,
+        d1Positions: Map<String, Double>
+    ): String {
+        val sb = StringBuilder()
+        sb.append("\n\n==============================\n")
+        sb.append("D1 ↔ $chart CROSS-CHART COMPARISON\n")
+        sb.append("==============================\n")
+        if (chart == "D1 RASI") {
+            sb.append("Selected chart is D1 itself; cross-chart comparison is not applicable.\n")
+            return sb.toString()
+        }
+        val d1LagnaSign = signIndex(d1LagnaLongitude)
+        val selectedLagnaSign = signIndex(selectedLagnaLongitude)
+        sb.append("D1 Lagna: ${rasiNames[d1LagnaSign]} | $chart Lagna: ${rasiNames[selectedLagnaSign]}\n")
+        sb.append("\nPlanet-by-planet comparison (sign, house and dignity):\n")
+        val commonNames = (d1Positions.keys intersect selectedPositions.keys).sorted()
+        if (commonNames.isEmpty()) {
+            sb.append("No common planet-position records available for comparison.\n")
+            return sb.toString()
+        }
+        for (name in commonNames) {
+            val d1Lon = d1Positions[name] ?: continue
+            val vargaLon = selectedPositions[name] ?: continue
+            val d1Sign = signIndex(d1Lon)
+            val vargaSign = signIndex(vargaLon)
+            val d1House = ((d1Sign - d1LagnaSign + 12) % 12) + 1
+            val vargaHouse = ((vargaSign - selectedLagnaSign + 12) % 12) + 1
+            val d1Dignity = getVargaDignity(name, d1Sign)
+            val vargaDignity = getVargaDignity(name, vargaSign)
+            sb.append("\n$name:\n")
+            sb.append("  D1: ${rasiNames[d1Sign]} rasi, $d1House-ஆம் பாவம் | $d1Dignity\n")
+            sb.append("  $chart: ${rasiNames[vargaSign]} rasi, $vargaHouse-ஆம் பாவம் | $vargaDignity\n")
+            sb.append("  Rasi match: ${if (d1Sign == vargaSign) "same sign" else "different signs"} | House match: ${if (d1House == vargaHouse) "same house number" else "different house numbers"}\n")
+        }
+        sb.append("\nComparison note: this section reports chart-position differences only; it does not automatically label them as positive or negative outcomes.\n")
+        return sb.toString()
+    }
+
+    private fun buildVargaAnalysisText(
+        chart: String, lagnaLongitude: Double, positions: Map<String, Double>,
+        d1LagnaLongitude: Double, d1Positions: Map<String, Double>
+    ): String {
         val focus = when (chart) {
             "D1 RASI" -> "முழு ஜாதகம், வாழ்க்கை திசை, 12 பாவங்கள் மற்றும் அடிப்படை கிரக நிலைகள்"
             "D2 HORA" -> "செல்வம், பொருளாதார வளம் மற்றும் பணநிலை தொடர்பான பாரம்பரிய indicators"
@@ -326,6 +470,8 @@ class MainActivity : Activity() {
         }
         sb.append("\nNote: These are traditional astrology indicators, not guaranteed predictions.\n")
         sb.append(buildVargaPredictionText(chart, lagnaLongitude, positions))
+        sb.append(buildIntegratedVargaInterpretationText(chart, lagnaLongitude, positions, d1LagnaLongitude, d1Positions))
+        sb.append(buildD1VargaCrossAnalysisText(chart, lagnaLongitude, positions, d1LagnaLongitude, d1Positions))
         return sb.toString()
     }
 
@@ -6472,7 +6618,7 @@ private fun appendStep114RankAgreementRobustness(
                     setPadding(0, 12, 0, 8)
                 }
                 val vargaAnalysisText = TextView(this).apply {
-                    text = buildVargaAnalysisText("D1 RASI", chartLagnaLongitude, chartPlanetPositions)
+                    text = buildVargaAnalysisText("D1 RASI", chartLagnaLongitude, chartPlanetPositions, chartLagnaLongitude, chartPlanetPositions)
                     textSize = 15f
                     setTextColor(Color.rgb(35, 45, 50))
                     setPadding(16, 14, 16, 14)
@@ -6502,7 +6648,8 @@ private fun appendStep114RankAgreementRobustness(
                         val transformedLagnaSign = signIndex(transformedLagnaLongitude)
                         vargaAnalysisHeading.text = "$selectedVarga — ANALYSIS MODULE"
                         vargaAnalysisText.text = buildVargaAnalysisText(
-                            selectedVarga, transformedLagnaLongitude, transformedPositions
+                            selectedVarga, transformedLagnaLongitude, transformedPositions,
+                            chartLagnaLongitude, chartPlanetPositions
                         )
                         val refreshedChart = createChart(
                             transformedLagnaSign, transformedPositions, chartRetrogradeNames,
