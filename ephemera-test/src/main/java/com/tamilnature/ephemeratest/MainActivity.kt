@@ -137,6 +137,27 @@ class MainActivity : Activity() {
     private fun formatDegree(value: Double): String =
         String.format(Locale.US, "%.6f°", value)
 
+    private fun getVargaDignity(planet: String, sign: Int): String {
+        val own = mapOf(
+            "சூரியன்" to setOf(4), "சந்திரன்" to setOf(3),
+            "செவ்வாய்" to setOf(0, 7), "புதன்" to setOf(2, 5),
+            "குரு" to setOf(8, 11), "சுக்கிரன்" to setOf(1, 6),
+            "சனி" to setOf(9, 10)
+        )
+        val exalt = mapOf(
+            "சூரியன்" to 0, "சந்திரன்" to 1, "செவ்வாய்" to 9,
+            "புதன்" to 5, "குரு" to 3, "சுக்கிரன்" to 11, "சனி" to 6
+        )
+        val debil = mapOf(
+            "சூரியன்" to 6, "சந்திரன்" to 7, "செவ்வாய்" to 3,
+            "புதன்" to 11, "குரு" to 9, "சுக்கிரன்" to 5, "சனி" to 0
+        )
+        if (exalt[planet] == sign) return "உச்சம் (Exaltation)"
+        if (debil[planet] == sign) return "நீச்சம் (Debilitation)"
+        if (own[planet]?.contains(sign) == true) return "ஆட்சி (Own Sign)"
+        return "Other Sign"
+    }
+
     private fun buildVargaAnalysisText(chart: String, lagnaLongitude: Double, positions: Map<String, Double>): String {
         val focus = when (chart) {
             "D1 RASI" -> "முழு ஜாதகம், வாழ்க்கை திசை, 12 பாவங்கள் மற்றும் அடிப்படை கிரக நிலைகள்"
@@ -164,8 +185,10 @@ class MainActivity : Activity() {
         sb.append("Varga Lagna: ${formatRasi(lagnaLongitude)}\n")
         sb.append("\nGRAHA POSITIONS & HOUSE INDICATORS\n")
         positions.toSortedMap().forEach { (name, longitude) ->
-            val house = ((signIndex(longitude) - lagnaSign + 12) % 12) + 1
-            sb.append("$name: ${formatRasi(longitude)} | House $house\n")
+            val sign = signIndex(longitude)
+            val house = ((sign - lagnaSign + 12) % 12) + 1
+            val dignity = getVargaDignity(name, sign)
+            sb.append("$name: ${formatRasi(longitude)} | House $house | $dignity\n")
         }
         sb.append("\n12-HOUSE FRAMEWORK\n")
         for (h in 1..12) {
