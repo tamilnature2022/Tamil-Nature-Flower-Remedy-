@@ -690,6 +690,7 @@ class MainActivity : Activity() {
         sb.append("==============================\n")
         sb.append("இந்த synthesis, D1 அடிப்படை மற்றும் தேர்ந்தெடுக்கப்பட்ட Varga-வின் தொடர்புடைய பாவங்களை இணைத்த descriptive reading. பாரம்பரியக் குறியீடுகள்; உறுதியான நிகழ்வு கணிப்பு அல்ல.\n")
         sb.append("\n$chart thematic houses: ${focusHouses.joinToString(", ")}\n")
+        val phase8Scores = mutableListOf<Pair<Int, Int>>()
         for (h in focusHouses) {
             val d1Sign = (d1Lagna + h - 1) % 12; val vSign = (vargaLagna + h - 1) % 12
             val d1Lord = getHouseLord(h, d1Lagna); val vLord = getHouseLord(h, vargaLagna)
@@ -711,11 +712,37 @@ class MainActivity : Activity() {
             sb.append(buildRuleBasedHouseSynthesis(chart, h, d1Lagna, vargaLagna, d1Positions, selectedPositions))
             sb.append(buildPhase4DrishtiLordCombinationIntegration(h, d1Lagna, vargaLagna, d1Positions, selectedPositions))
             val phase5ScoreText = buildPhase5HousePriorityScore(h, d1Lagna, vargaLagna, d1Positions, selectedPositions)
+            Regex("Combined priority: (\\d+)/100").find(phase5ScoreText)?.groupValues?.getOrNull(1)?.toIntOrNull()?.let { phase8Scores.add(h to it) }
             sb.append(phase5ScoreText)
             sb.append(buildPhase6SignalBalance(h, chart, phase5ScoreText))
             sb.append(buildPhase7TamilNarrative(h, chart, phase5ScoreText))
         }
         sb.append("\nMaster summary guidance: D1 அடிப்படை அமைப்பையும் $chart-ன் தொடர்புடைய குறியீடுகளையும் இணைத்து வாசிக்கவும். கீழே உள்ள rule-based வாக்கியங்கள் கிரக இருப்பு, அதிபதி நிலை மற்றும் dignity அடிப்படையிலான பாரம்பரிய விளக்கத் தொகுப்பு மட்டுமே; உறுதியான நிகழ்வு கணிப்பு அல்ல.\n")
+        sb.append(buildPhase8FinalVargaSummary(chart, focusHouses, phase8Scores))
+        return sb.toString()
+    }
+
+    // PHASE 8: Summarize the selected Varga's focus-house signals in a final Tamil overview.
+    private fun buildPhase8FinalVargaSummary(chart: String, focusHouses: List<Int>, scores: List<Pair<Int, Int>>): String {
+        val sb = StringBuilder("\n==============================\nPHASE 8 — FINAL VARGA SUMMARY\n==============================\n")
+        sb.append("$chart: focus-house summary\n")
+        if (scores.isEmpty()) {
+            sb.append("Priority scores கிடைக்கவில்லை; final score summary உருவாக்கப்படவில்லை.\n\n")
+            return sb.toString()
+        }
+        val sorted = scores.sortedByDescending { it.second }
+        val high = sorted.filter { it.second >= 75 }
+        val mid = sorted.filter { it.second in 60..74 }
+        val mixed = sorted.filter { it.second in 45..59 }
+        val low = sorted.filter { it.second < 45 }
+        sb.append("Priority ranking: ${sorted.joinToString(" | ") { "${it.first}-ஆம் பாவம்: ${it.second}/100" }}\n")
+        if (high.isNotEmpty()) sb.append("அதிக supportive heuristic signals: ${high.joinToString(", ") { "${it.first}-ஆம் பாவம் (${it.second})" }}.\n")
+        if (mid.isNotEmpty()) sb.append("மிதமான supportive signals: ${mid.joinToString(", ") { "${it.first}-ஆம் பாவம் (${it.second})" }}.\n")
+        if (mixed.isNotEmpty()) sb.append("கலந்த signals: ${mixed.joinToString(", ") { "${it.first}-ஆம் பாவம் (${it.second})" }}; பிற indicators உடன் இணைத்து வாசிக்கவும்.\n")
+        if (low.isNotEmpty()) sb.append("கூடுதல் கவனம் தேவைப்படக்கூடிய signals: ${low.joinToString(", ") { "${it.first}-ஆம் பாவம் (${it.second})" }}; இது உறுதியான எதிர்மறை பலன் அல்ல.\n")
+        val top = sorted.take(3)
+        sb.append("Top priority houses: ${top.joinToString(", ") { "${it.first}-ஆம் பாவம்" }}.\n")
+        sb.append("இந்த summary, Phase 5 heuristic priority scores மற்றும் Phase 6–7 descriptive synthesis அடிப்படையிலான தொகுப்பு மட்டுமே; score-கள் நிகழ்வு probability அல்ல. முழு chart context மற்றும் பாரம்பரிய விளக்கத்துடன் வாசிக்கவும்.\n\n")
         return sb.toString()
     }
 
