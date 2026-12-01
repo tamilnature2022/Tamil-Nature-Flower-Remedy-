@@ -723,12 +723,52 @@ class MainActivity : Activity() {
         sb.append(buildPhase11IntegratedHouseSignals(chart, focusHouses, phase8Scores))
         sb.append(buildPhase12EvidenceTrace(chart, focusHouses, phase8Scores))
         sb.append(buildPhase15VisualScoreChart(chart, phase8Scores))
+        sb.append(buildPhase16ScoreDistribution(chart, phase8Scores))
+        sb.append(buildPhase17ScoreBandDashboard(chart, phase8Scores))
+        sb.append(buildPhase18MultiVargaComparison(d1LagnaLongitude, d1Positions))
         val masterReport = sb.toString()
         sb.append(buildPhase9ReportValidation(chart, focusHouses, phase8Scores, masterReport))
         return sb.toString()
     }
 
 
+
+
+    // PHASE 18: Multi-Varga comparison computed from the available D1 longitude data.
+    private fun buildPhase18MultiVargaComparison(d1LagnaLongitude: Double, d1Positions: Map<String, Double>): String {
+        val sb = StringBuilder("\n==============================\nPHASE 18 — MULTI-VARGA COMPARISON\n==============================\n")
+        val charts = listOf("D2 HORA", "D3 DREKKANA", "D4 CHATURTHAMSA", "D7 SAPTAMSA", "D9 NAVAMSA", "D10 DASAMSA", "D12 DWADASAMSA", "D16 SHODASHAMSA", "D20 VIMSHAMSA", "D24 CHATURVIMSHAMSA", "D27 BHAMSHA", "D30 TRIMSHAMSA", "D40 KHAVEDAMSA", "D45 AKSHAVEDAMSA", "D60 SHASHTIAMSA")
+        val focusMap = mapOf(
+            "D2 HORA" to listOf(2,11), "D3 DREKKANA" to listOf(3,6,11), "D4 CHATURTHAMSA" to listOf(4,9,1),
+            "D7 SAPTAMSA" to listOf(5,7,9), "D9 NAVAMSA" to listOf(7,9,1), "D10 DASAMSA" to listOf(10,6,2,11),
+            "D12 DWADASAMSA" to listOf(4,9,1), "D16 SHODASHAMSA" to listOf(4,12,1), "D20 VIMSHAMSA" to listOf(5,9,12,1),
+            "D24 CHATURVIMSHAMSA" to listOf(2,4,5,9), "D27 BHAMSHA" to listOf(1,3,6,10), "D30 TRIMSHAMSA" to listOf(6,8,12,1),
+            "D40 KHAVEDAMSA" to listOf(4,9,1), "D45 AKSHAVEDAMSA" to listOf(9,10,1), "D60 SHASHTIAMSA" to listOf(1,5,9,12)
+        )
+        val results = mutableListOf<Pair<String, Int>>()
+        for (varga in charts) {
+            val transformed = d1Positions.mapValues { (_, lon) -> calculateVargaPosition(lon, varga).longitude }
+            val vargaLagna = calculateVargaPosition(d1LagnaLongitude, varga).longitude
+            val scores = mutableListOf<Int>()
+            for (house in focusMap[varga].orEmpty()) {
+                val scoreText = buildPhase5HousePriorityScore(house, signIndex(d1LagnaLongitude), signIndex(vargaLagna), d1Positions, transformed)
+                Regex("Combined priority: (\\d+)/100").find(scoreText)?.groupValues?.getOrNull(1)?.toIntOrNull()?.let { scores.add(it.coerceIn(0,100)) }
+            }
+            if (scores.isNotEmpty()) results.add(varga to scores.average().toInt())
+        }
+        if (results.isEmpty()) return sb.append("D1 longitude data மூலம் comparison scores கணக்கிட முடியவில்லை.\n").toString()
+        val sorted = results.sortedByDescending { it.second }
+        sb.append("D1 longitude-களிலிருந்து கணக்கிடப்பட்ட divisional chart heuristic averages (0–100):\n")
+        for ((name, score) in sorted) {
+            val barCount = (score / 5).coerceIn(0,20)
+            val bar = "█".repeat(barCount) + "░".repeat(20-barCount)
+            sb.append(String.format("%-18s | %s | %3d/100\n", name, bar, score))
+        }
+        sb.append("\nHighest signal average: ${sorted.first().first} (${sorted.first().second}/100)\n")
+        sb.append("Lowest signal average: ${sorted.last().first} (${sorted.last().second}/100)\n")
+        sb.append("\nMethod: each Varga's configured focus-house set is scored using the existing Phase 5 heuristic from transformed D1 positions. Chart averages are descriptive, not probability or validated outcome measures.\n\n")
+        return sb.toString()
+    }
 
     // PHASE 15: Text-based visual score chart (0-100) for focus houses.
     private fun buildPhase15VisualScoreChart(chart: String, scores: List<Pair<Int, Int>>): String {
@@ -744,6 +784,59 @@ class MainActivity : Activity() {
             sb.append(String.format("H%-2d | %s | %3d/100 | %s\n", house, bar, score, band))
         }
         sb.append("\nScale: 0–100. இந்த score பாரம்பரிய rule-based heuristic; probability அல்லது உறுதியான பலன் அல்ல.\n")
+        return sb.toString()
+    }
+
+
+
+    // PHASE 16: Score distribution and average comparison (descriptive heuristic only).
+    private fun buildPhase16ScoreDistribution(chart: String, scores: List<Pair<Int, Int>>): String {
+        val sb = StringBuilder("\n==============================\nPHASE 16 — SCORE DISTRIBUTION\n==============================\n")
+        val valid = scores.distinctBy { it.first }.filter { it.first in 1..12 && it.second in 0..100 }
+        if (valid.isEmpty()) return sb.append("Valid score data இல்லை.\n\n").toString()
+        val avg = valid.map { it.second }.average()
+        sb.append("$chart — Focus-house score distribution (heuristic)\n")
+        sb.append(String.format("Average score: %.1f/100\n", avg))
+        sb.append("House | Score | Difference from average\n")
+        valid.sortedByDescending { it.second }.forEach { (house, score) ->
+            val delta = score - avg
+            val sign = if (delta > 0) "+" else ""
+            sb.append(String.format("H%-2d   | %3d   | %s%.1f points\n", house, score, sign, delta))
+        }
+        val above = valid.filter { it.second > avg }
+        val below = valid.filter { it.second < avg }
+        val equal = valid.filter { it.second == avg }
+        sb.append("Above average: ${if (above.isEmpty()) "none" else above.joinToString(", ") { "H${it.first}" }}\n")
+        sb.append("Below average: ${if (below.isEmpty()) "none" else below.joinToString(", ") { "H${it.first}" }}\n")
+        if (equal.isNotEmpty()) sb.append("At average: ${equal.joinToString(", ") { "H${it.first}" }}\n")
+        sb.append("\nScores are heuristic summaries of rule-based signals—not probabilities, validated measurements, or guaranteed outcomes. Read the individual house interpretations alongside this comparison.\n\n")
+        return sb.toString()
+    }
+
+
+
+    // PHASE 17: Compact score-band dashboard for quick visual comparison.
+    private fun buildPhase17ScoreBandDashboard(chart: String, scores: List<Pair<Int, Int>>): String {
+        val sb = StringBuilder("\n==============================\nPHASE 17 — SCORE BAND DASHBOARD\n==============================\n")
+        val valid = scores.distinctBy { it.first }.filter { it.first in 1..12 && it.second in 0..100 }
+        if (valid.isEmpty()) return sb.append("Valid score data இல்லை.\n\n").toString()
+        val high = valid.filter { it.second >= 60 }
+        val mixed = valid.filter { it.second in 45..59 }
+        val low = valid.filter { it.second < 45 }
+        val total = valid.size.toDouble()
+        fun bandLine(label: String, count: Int): String {
+            val pct = (count / total * 100.0).toInt().coerceIn(0, 100)
+            val blocks = (pct / 5).coerceIn(0, 20)
+            return String.format("%-12s | %s | %2d/%d (%d%%)\n", label, "█".repeat(blocks) + "░".repeat(20-blocks), count, valid.size, pct)
+        }
+        sb.append("$chart — score band counts (descriptive)\n")
+        sb.append(bandLine("HIGH 60–100", high.size))
+        sb.append(bandLine("MIXED 45–59", mixed.size))
+        sb.append(bandLine("LOW 0–44", low.size))
+        sb.append("\nHigh: ${if (high.isEmpty()) "none" else high.joinToString(", ") { "H${it.first}" }}\n")
+        sb.append("Mixed: ${if (mixed.isEmpty()) "none" else mixed.joinToString(", ") { "H${it.first}" }}\n")
+        sb.append("Low: ${if (low.isEmpty()) "none" else low.joinToString(", ") { "H${it.first}" }}\n")
+        sb.append("\nThese bands summarize heuristic scores only; they are not outcome probabilities or validated measures.\n\n")
         return sb.toString()
     }
 
