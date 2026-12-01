@@ -726,6 +726,7 @@ class MainActivity : Activity() {
         sb.append(buildPhase16ScoreDistribution(chart, phase8Scores))
         sb.append(buildPhase17ScoreBandDashboard(chart, phase8Scores))
         sb.append(buildPhase18MultiVargaComparison(d1LagnaLongitude, d1Positions))
+        sb.append(buildPhase19MultiVargaInterpretationMatrix(d1LagnaLongitude, d1Positions))
         val masterReport = sb.toString()
         sb.append(buildPhase9ReportValidation(chart, focusHouses, phase8Scores, masterReport))
         return sb.toString()
@@ -733,6 +734,37 @@ class MainActivity : Activity() {
 
 
 
+
+
+    // PHASE 19: Multi-Varga planet matrix, repeated positional signals and synthesized notes.
+    private fun buildPhase19MultiVargaInterpretationMatrix(d1LagnaLongitude: Double, d1Positions: Map<String, Double>): String {
+        val sb = StringBuilder("\n==============================\nPHASE 19 — MULTI-VARGA INTERPRETATION MATRIX\n==============================\n")
+        val charts = listOf("D2 HORA", "D3 DREKKANA", "D4 CHATURTHAMSA", "D7 SAPTAMSA", "D9 NAVAMSA", "D10 DASAMSA", "D12 DWADASAMSA", "D16 SHODASHAMSA", "D20 VIMSHAMSA", "D24 CHATURVIMSHAMSA", "D27 BHAMSHA", "D30 TRIMSHAMSA", "D40 KHAVEDAMSA", "D45 AKSHAVEDAMSA", "D60 SHASHTIAMSA")
+        if (d1Positions.isEmpty()) return sb.append("Planet longitude data இல்லை; matrix உருவாக்கப்படவில்லை.\n\n").toString()
+        val transformed = charts.associateWith { chart -> d1Positions.mapValues { (_, lon) -> calculateVargaPosition(lon, chart).longitude } }
+        sb.append("Graha-wise divisional chart position & dignity matrix (derived from supplied D1 longitude data):\n")
+        for (planet in d1Positions.keys.sorted()) {
+            sb.append("\n$planet:\n")
+            val signResults = mutableListOf<Int>()
+            for (chart in charts) {
+                val lon = transformed[chart]?.get(planet) ?: continue
+                val sign = signIndex(lon)
+                signResults.add(sign)
+                sb.append("  %-18s : %-10s | %s\n".format(chart, rasiNames[sign], getVargaDignity(planet, sign)))
+            }
+            val repeatCounts = signResults.groupingBy { it }.eachCount().filterValues { it >= 2 }.entries.sortedByDescending { it.value }
+            if (repeatCounts.isNotEmpty()) sb.append("  Repeated sign-position counts (descriptive): ").append(repeatCounts.joinToString { rasiNames[it.key] + " × " + it.value }).append("\n")
+        }
+        sb.append("\nCross-Varga pattern notes:\n")
+        for (planet in d1Positions.keys.sorted()) {
+            val dignities = charts.mapNotNull { chart -> transformed[chart]?.get(planet)?.let { getVargaDignity(planet, signIndex(it)) } }
+            val strong = dignities.count { it.contains("own", true) || it.contains("exalt", true) || it.contains("உச்ச", true) || it.contains("ஆட்சி", true) }
+            val weak = dignities.count { it.contains("debil", true) || it.contains("நீச", true) }
+            sb.append("• $planet — dignity-tag observations: strong-tag=$strong, debility-tag=$weak across available vargas.\n")
+        }
+        sb.append("\nInterpretation guidance: repeatedly observed sign/dignity patterns may be considered thematic reinforcement for traditional reading. Treat these as rule-based descriptive observations; they are not validated prediction, probability, or guaranteed outcomes. Individual Varga meanings and house interpretations should be read alongside this matrix.\n\n")
+        return sb.toString()
+    }
 
     // PHASE 18: Multi-Varga comparison computed from the available D1 longitude data.
     private fun buildPhase18MultiVargaComparison(d1LagnaLongitude: Double, d1Positions: Map<String, Double>): String {
