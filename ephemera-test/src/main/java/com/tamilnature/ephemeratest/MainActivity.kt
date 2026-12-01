@@ -282,12 +282,53 @@ class MainActivity : Activity() {
         if (chart == "D2 HORA") {
             sb.append(buildD2HoraInterpretation(lagnaSign, positions))
         }
+        if (chart == "D3 DREKKANA") {
+            sb.append(buildD3DrekkanaInterpretation(lagnaSign, positions))
+        }
+        if (chart != "D1 RASI" && chart != "D2 HORA" && chart != "D3 DREKKANA") {
+            sb.append(buildAllRemainingVargaInterpretation(chart, lagnaSign, positions))
+        }
 
         sb.append("\nVARGA-SPECIFIC INTERPRETATION FRAMEWORK:\n")
         sb.append("இந்த வர்க்கத்தை அதன் குறிப்பிட்ட வாழ்க்கைத் துறையுடன் தொடர்புபடுத்தி வாசிக்க வேண்டும். பாவம், பாவ அதிபதி, அதிபதியின் பாவ நிலை, dignity, சேர்க்கை, பார்வை ஆகியவை ஒருங்கிணைந்த குறியீடுகளாகப் பயன்படுத்தப்படுகின்றன.\n")
         sb.append("\nD1 SUPPORT / CROSS-CHART NOTE:\n")
         sb.append("D1 ↔ selected Varga position comparison report, கீழே தனி cross-chart பகுதியில் சேர்க்கப்பட்டுள்ளது; இது sign, house மற்றும் dignity நிலைகளை ஒப்பிடும் descriptive comparison ஆகும்.\n")
         sb.append("\nகுறிப்பு: இது பாரம்பரிய ஜோதிடக் குறியீடுகளின் விளக்கம்; உறுதியான நிகழ்வு கணிப்பு அல்லது அறிவியல் உறுதிப்படுத்தல் அல்ல.\n")
+        return sb.toString()
+    }
+
+
+    private fun buildD3DrekkanaInterpretation(lagnaSign: Int, positions: Map<String, Double>): String {
+        val sb = StringBuilder()
+        sb.append("\n==============================\n")
+        sb.append("D3 DREKKANA — முயற்சி, தைரியம் & சகோதர உறவுக் குறியீடுகள்\n")
+        sb.append("==============================\n")
+        sb.append("D3-ல் 3-ம் பாவம் மற்றும் அதன் அதிபதி முதன்மையாகவும், 11-ம் பாவம், 6-ம் பாவம் மற்றும் செவ்வாய் தொடர்பான குறியீடுகள் துணையாகவும் பாரம்பரியமாக ஆய்வு செய்யப்படுகின்றன.\n")
+        for (h in listOf(3, 6, 11)) {
+            val sign = (lagnaSign + h - 1) % 12
+            val occupants = positions.filter { signIndex(it.value) == sign }.keys
+            val lord = getHouseLord(h, lagnaSign)
+            val lordLon = positions[lord]
+            val lordHouse = lordLon?.let { ((signIndex(it) - lagnaSign + 12) % 12) + 1 }
+            val lordDignity = lordLon?.let { getVargaDignity(lord, signIndex(it)) } ?: "நிலை கிடைக்கவில்லை"
+            val aspects = positions.mapNotNull { (planet, lon) ->
+                val sourceHouse = ((signIndex(lon) - lagnaSign + 12) % 12) + 1
+                if (h in getGrahaAspectsFromHouse(sourceHouse, planet)) planet else null
+            }
+            val title = when (h) {
+                3 -> "3-ம் பாவம் — முயற்சி, தைரியம், சகோதரர்/சகோதரி"
+                6 -> "6-ம் பாவம் — போட்டி, தடைகளை எதிர்கொள்ளும் குறியீடுகள்"
+                else -> "11-ம் பாவம் — முயற்சியின் விளைவுகள், ஆதரவு மற்றும் இலக்குகள்"
+            }
+            sb.append("\n$title (${rasiNames[sign]}):\n")
+            sb.append("கிரகங்கள்: ${if (occupants.isEmpty()) "இல்லை" else occupants.joinToString(", ")}\n")
+            sb.append("பார்வை: ${if (aspects.isEmpty()) "இல்லை" else aspects.joinToString(", ")}\n")
+            sb.append("பாவ அதிபதி: $lord\n")
+            sb.append("அதிபதி நிலை: ${if (lordLon == null) "நிலை கிடைக்கவில்லை" else "${rasiNames[signIndex(lordLon)]} ராசி, $lordHouse-ஆம் பாவம்; $lordDignity"}\n")
+        }
+        val marsLon = positions["செவ்வாய்"]
+        sb.append("\nசெவ்வாய் குறியீடு: ${if (marsLon == null) "செவ்வாய் நிலை கிடைக்கவில்லை" else "${rasiNames[signIndex(marsLon)]} ராசி, ${((signIndex(marsLon)-lagnaSign+12)%12)+1}-ஆம் பாவம்; ${getVargaDignity("செவ்வாய்", signIndex(marsLon))}"}\n")
+        sb.append("\nD3 ஒருங்கிணைந்த வாசிப்பு: 3-ம் பாவம்/அதிபதி, 6-ம் மற்றும் 11-ம் பாவக் குறியீடுகள், செவ்வாய் நிலை, dignity, சேர்க்கை மற்றும் பார்வைகளை ஒன்றாகப் பரிசீலிக்கவும். இந்த output chart indicators-ஐ தொகுக்கிறது; உறுதியான நிகழ்வு கணிப்பாகக் கருத வேண்டாம்.\n")
         return sb.toString()
     }
 
@@ -328,6 +369,92 @@ class MainActivity : Activity() {
         else sb.append("11-ம் பாவ அதிபதி $eleventhLord, ${rasiNames[signIndex(eleventhLon)]} ராசி, $eleventhHouse-ஆம் பாவத்தில் இருப்பதால் வருவாய்/லாபக் குறியீடுகளை அதன் நிலை, dignity மற்றும் பார்வையுடன் இணைத்து வாசிக்கவும்.\n")
         sb.append("2-ம் மற்றும் 11-ம் அதிபதிகளின் நிலைகள், சேர்க்கைகள் மற்றும் பெறும் பார்வைகளை ஒரே நேரத்தில் பரிசீலிக்கவும்; தனிப்பட்ட ஒரு placement-ஐ மட்டும் வைத்து பொருளாதார முடிவை உறுதி செய்ய வேண்டாம்.\n")
         sb.append("குறிப்பு: D2 விளக்கம் பாரம்பரிய ஜோதிடக் குறியீடுகளை அடிப்படையாகக் கொண்டது; நிதி முடிவுகளுக்கான உறுதியான கணிப்பு அல்ல.\n")
+        return sb.toString()
+    }
+
+    private fun buildAllRemainingVargaInterpretation(chart: String, lagnaSign: Int, positions: Map<String, Double>): String {
+        val profile = when (chart) {
+            "D4 CHATURTHAMSA" -> Triple(listOf(4, 9, 1), "D4 CHaturthamsa — வீடு, நிலம், சொத்து, குடியிருப்பு, உள்ளார்ந்த நிலைத்தன்மை", "4-ம் பாவம்/அதிபதி முதன்மை; 1-ம் மற்றும் 9-ம் பாவங்கள் துணைச் சூழலாகப் பார்க்கப்படுகின்றன.")
+            "D7 SAPTAMSA" -> Triple(listOf(5, 7, 9), "D7 Saptamsa — சந்ததி மற்றும் குடும்பத் தொடர்ச்சி தொடர்பான பாரம்பரிய குறியீடுகள்", "5-ம் பாவம்/அதிபதி முதன்மை; 7-ம் மற்றும் 9-ம் பாவங்கள் கூடுதல் சூழலாகப் பார்க்கப்படுகின்றன.")
+            "D9 NAVAMSA" -> Triple(listOf(7, 9, 1), "D9 Navamsa — திருமணம், உறவு, தர்மம் மற்றும் கிரக நிலைத்தன்மை", "7-ம் பாவம்/அதிபதி, 9-ம் பாவம் மற்றும் லக்னம் இணைத்து வாசிக்கப்படுகின்றன.")
+            "D10 DASAMSA" -> Triple(listOf(10, 6, 2, 11), "D10 Dasamsa — தொழில், பணி, பொறுப்பு, சேவை மற்றும் வருவாய் தொடர்பான career indicators", "10-ம் பாவம்/அதிபதி முதன்மை; 6, 2 மற்றும் 11-ம் பாவங்கள் தொழில் சூழலுக்கான துணைக் குறியீடுகள்.")
+            "D12 DWADASAMSA" -> Triple(listOf(4, 9, 1), "D12 Dwadasamsa — பெற்றோர், குடும்ப மரபு மற்றும் lineage குறியீடுகள்", "4-ம் மற்றும் 9-ம் பாவங்கள், அவற்றின் அதிபதிகள் மற்றும் லக்னம் இணைத்து ஆய்வு செய்யப்படுகின்றன.")
+            "D16 SHODASHAMSA" -> Triple(listOf(4, 12, 1), "D16 Shodashamsa — வாகனம், வசதி, சுகம் மற்றும் வாழ்க்கை அனுபவங்கள்", "4-ம் பாவம் முதன்மை; 12-ம் பாவம் மற்றும் லக்னம் துணைக் குறியீடுகளாகப் பார்க்கப்படுகின்றன.")
+            "D20 VIMSHAMSA" -> Triple(listOf(5, 9, 12, 1), "D20 Vimshamsa — ஆன்மிகம், வழிபாடு, பயிற்சி மற்றும் ஆன்மிகப் பயணம்", "5, 9 மற்றும் 12-ம் பாவங்கள்; லக்னம் மற்றும் அவற்றின் அதிபதிகள் இணைத்து வாசிக்கப்படுகின்றன.")
+            "D24 CHATURVIMSHAMSA" -> Triple(listOf(2, 4, 5, 9), "D24 Chaturvimshamsa — கல்வி, அறிவு, கற்றல், திறன் மற்றும் கல்வி ஆதரவு", "4, 5 மற்றும் 9-ம் பாவங்கள் முதன்மை; 2-ம் பாவம் அறிவு வெளிப்பாடு/ஆதரவு சூழலாகப் பார்க்கப்படுகிறது.")
+            "D27 BHAMSHA" -> Triple(listOf(1, 3, 6, 10), "D27 Bhamsa — உட்பலம், திறன்கள், resilience மற்றும் பலவீனக் குறியீடுகள்", "லக்னம் மற்றும் 3, 6, 10-ம் பாவங்களின் குறியீடுகளை இணைத்து ஆய்வு செய்யவும்.")
+            "D30 TRIMSHAMSA" -> Triple(listOf(6, 8, 12, 1), "D30 Trimshamsa — சவால்கள், தடைகள் மற்றும் adversity சார்ந்த பாரம்பரிய ஆய்வு", "6, 8, 12-ம் பாவங்கள் மற்றும் லக்னம்; தனிப்பட்ட placement ஒன்றை மட்டும் வைத்து முடிவு செய்ய வேண்டாம்.")
+            "D40 KHAVEDAMSA" -> Triple(listOf(4, 9, 1), "D40 Khavedamsa — தாய்வழி மரபு தொடர்பான பாரம்பரிய குறியீடுகள்", "4 மற்றும் 9-ம் பாவங்கள், அவற்றின் அதிபதிகள் மற்றும் லக்னம் ஒருங்கிணைக்கப்படுகின்றன.")
+            "D45 AKSHAVEDAMSA" -> Triple(listOf(9, 10, 1), "D45 Akshavedamsa — தந்தைவழி மரபு மற்றும் குண/நெறி தொடர்பான பாரம்பரிய குறியீடுகள்", "9 மற்றும் 10-ம் பாவங்கள், அவற்றின் அதிபதிகள் மற்றும் லக்னம் துணைச் சூழலுடன் வாசிக்கப்படுகின்றன.")
+            "D60 SHASHTIAMSA" -> Triple(listOf(1, 5, 9, 12), "D60 Shashtiamsa — நுண்ணிய பாரம்பரிய மற்றும் கர்ம விளக்கக் குறியீடுகள்", "லக்னம், 5, 9, 12-ம் பாவங்கள் மற்றும் அவற்றின் அதிபதிகள்; பிற chart factors உடன் மட்டுமே ஒருங்கிணைக்கவும்.")
+            else -> return ""
+        }
+        val houses = profile.first
+        val sb = StringBuilder()
+        sb.append("\n\n==============================\n${profile.second}\n==============================\n")
+        sb.append(profile.third + "\n")
+        sb.append("\nமுக்கிய பாவங்களின் ஆய்வு (occupancy, incoming Drishti, lord placement & dignity):\n")
+        for (h in houses) {
+            val sign = (lagnaSign + h - 1) % 12
+            val occupants = positions.filter { signIndex(it.value) == sign }.keys
+            val lord = getHouseLord(h, lagnaSign)
+            val lordLon = positions[lord]
+            val lordHouse = lordLon?.let { ((signIndex(it) - lagnaSign + 12) % 12) + 1 }
+            val lordDignity = lordLon?.let { getVargaDignity(lord, signIndex(it)) } ?: "நிலை கிடைக்கவில்லை"
+            val incoming = positions.mapNotNull { (planet, lon) ->
+                val sourceHouse = ((signIndex(lon) - lagnaSign + 12) % 12) + 1
+                if (h in getGrahaAspectsFromHouse(sourceHouse, planet)) planet else null
+            }
+            val title = when (chart) {
+                "D4 CHATURTHAMSA" -> when(h) { 4 -> "4-ம் பாவம் — வீடு/சொத்து"; 9 -> "9-ம் பாவம் — ஆதரவு/பாக்கியச் சூழல்"; else -> "1-ம் பாவம் — அடிப்படை நிலை" }
+                "D7 SAPTAMSA" -> when(h) { 5 -> "5-ம் பாவம் — சந்ததி"; 7 -> "7-ம் பாவம் — உறவு/குடும்ப சூழல்"; else -> "9-ம் பாவம் — மரபு/ஆதரவு" }
+                "D9 NAVAMSA" -> when(h) { 7 -> "7-ம் பாவம் — திருமணம்/உறவு"; 9 -> "9-ம் பாவம் — தர்மம்"; else -> "1-ம் பாவம் — தன்மை" }
+                "D10 DASAMSA" -> when(h) { 10 -> "10-ம் பாவம் — தொழில்"; 6 -> "6-ம் பாவம் — சேவை/பணி"; 2 -> "2-ம் பாவம் — வளங்கள்"; else -> "11-ம் பாவம் — லாபம்/தொடர்பு" }
+                "D12 DWADASAMSA" -> when(h) { 4 -> "4-ம் பாவம் — தாய்/குடும்ப அடித்தளம்"; 9 -> "9-ம் பாவம் — தந்தை/மரபு"; else -> "1-ம் பாவம் — தன்மை" }
+                "D16 SHODASHAMSA" -> when(h) { 4 -> "4-ம் பாவம் — வசதி/வாகனம்"; 12 -> "12-ம் பாவம் — செலவு/சுக அனுபவம்"; else -> "1-ம் பாவம் — தன்மை" }
+                "D20 VIMSHAMSA" -> when(h) { 5 -> "5-ம் பாவம் — பயிற்சி/உள்ளுணர்வு"; 9 -> "9-ம் பாவம் — ஆன்மிக வழி"; 12 -> "12-ம் பாவம் — தியான/விலகல்"; else -> "1-ம் பாவம் — ஆன்மிக தன்மை" }
+                "D24 CHATURVIMSHAMSA" -> when(h) { 2 -> "2-ம் பாவம் — அறிவு வெளிப்பாடு"; 4 -> "4-ம் பாவம் — கற்றல் அடித்தளம்"; 5 -> "5-ம் பாவம் — புரிதல்/பயிற்சி"; else -> "9-ம் பாவம் — உயர்கல்வி/ஆசிரியர்" }
+                "D27 BHAMSHA" -> when(h) { 1 -> "1-ம் பாவம் — உட்பலம்"; 3 -> "3-ம் பாவம் — முயற்சி"; 6 -> "6-ம் பாவம் — எதிர்கொள்ளும் திறன்"; else -> "10-ம் பாவம் — செயல்திறன்" }
+                "D30 TRIMSHAMSA" -> when(h) { 6 -> "6-ம் பாவம் — சவால்கள்"; 8 -> "8-ம் பாவம் — மாற்றம்/ஆழமான சிக்கல்கள்"; 12 -> "12-ம் பாவம் — இழப்பு/விலகல் குறியீடுகள்"; else -> "1-ம் பாவம் — எதிர்கொள்ளும் தன்மை" }
+                "D40 KHAVEDAMSA" -> when(h) { 4 -> "4-ம் பாவம் — தாய்வழி அடித்தளம்"; 9 -> "9-ம் பாவம் — மரபு/ஆதரவு"; else -> "1-ம் பாவம் — தன்மை" }
+                "D45 AKSHAVEDAMSA" -> when(h) { 9 -> "9-ம் பாவம் — மரபு/நெறி"; 10 -> "10-ம் பாவம் — செயல்/குண வெளிப்பாடு"; else -> "1-ம் பாவம் — தன்மை" }
+                else -> when(h) { 1 -> "1-ம் பாவம் — அடிப்படை"; 5 -> "5-ம் பாவம் — தொடர்புடைய குறியீடுகள்"; 9 -> "9-ம் பாவம் — மரபு/தர்மம்"; else -> "12-ம் பாவம் — உள்/விலகல்" }
+            }
+            sb.append("\n$title (${rasiNames[sign]}):\n")
+            sb.append("கிரகங்கள்: ${if (occupants.isEmpty()) "இல்லை" else occupants.joinToString(", ")}\n")
+            sb.append("பார்வை: ${if (incoming.isEmpty()) "இல்லை" else incoming.joinToString(", ")}\n")
+            sb.append("பாவ அதிபதி: $lord\n")
+            sb.append("அதிபதி நிலை: ${if (lordLon == null) "நிலை கிடைக்கவில்லை" else "${rasiNames[signIndex(lordLon)]} ராசி, $lordHouse-ஆம் பாவம்; $lordDignity"}\n")
+        }
+        sb.append("\nPlanet-specific supporting indicators:\n")
+        val relevantPlanets = when(chart) {
+            "D4 CHATURTHAMSA" -> listOf("சந்திரன்", "செவ்வாய்", "சுக்கிரன்")
+            "D7 SAPTAMSA" -> listOf("குரு", "சந்திரன்", "சுக்கிரன்")
+            "D9 NAVAMSA" -> listOf("சுக்கிரன்", "குரு")
+            "D10 DASAMSA" -> listOf("சூரியன்", "சனி", "புதன்", "செவ்வாய்")
+            "D12 DWADASAMSA" -> listOf("சூரியன்", "சந்திரன்")
+            "D16 SHODASHAMSA" -> listOf("சுக்கிரன்", "சந்திரன்")
+            "D20 VIMSHAMSA" -> listOf("குரு", "சனி", "கேது")
+            "D24 CHATURVIMSHAMSA" -> listOf("புதன்", "குரு")
+            "D27 BHAMSHA" -> listOf("செவ்வாய்", "சூரியன்", "சனி")
+            "D30 TRIMSHAMSA" -> listOf("செவ்வாய்", "சனி")
+            "D40 KHAVEDAMSA" -> listOf("சந்திரன்", "சுக்கிரன்")
+            "D45 AKSHAVEDAMSA" -> listOf("சூரியன்", "குரு")
+            "D60 SHASHTIAMSA" -> listOf("குரு", "சனி", "ராகு", "கேது")
+            else -> emptyList()
+        }
+        for (planet in relevantPlanets) {
+            val lon = positions[planet] ?: continue
+            val sign = signIndex(lon)
+            val house = ((sign - lagnaSign + 12) % 12) + 1
+            val received = positions.mapNotNull { (source, sourceLon) ->
+                if (source == planet) return@mapNotNull null
+                val sourceHouse = ((signIndex(sourceLon) - lagnaSign + 12) % 12) + 1
+                if (house in getGrahaAspectsFromHouse(sourceHouse, source)) source else null
+            }
+            sb.append("$planet: ${rasiNames[sign]}, $house-ஆம் பாவம்; ${getVargaDignity(planet, sign)}; பெறும் பார்வை: ${if(received.isEmpty()) "இல்லை" else received.joinToString(", ")}\n")
+        }
+        sb.append("\nIntegrated reading guidance: முக்கிய பாவங்கள், அவற்றின் அதிபதிகள், dignity, occupancy, incoming Drishti மற்றும் தொடர்புடைய கிரகக் குறியீடுகளை ஒன்றாக வாசிக்கவும். இவை பாரம்பரிய ஜோதிடக் குறியீடுகள்; உறுதியான prediction அல்ல.\n")
         return sb.toString()
     }
 
