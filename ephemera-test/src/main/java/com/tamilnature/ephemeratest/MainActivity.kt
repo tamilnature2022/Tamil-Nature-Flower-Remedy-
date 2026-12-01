@@ -224,7 +224,7 @@ class MainActivity : Activity() {
         getSignLord((lagnaSign + house - 1) % 12)
 
     private fun getGrahaAspectsFromHouse(sourceHouse: Int, graha: String): List<Int> =
-        getDrishtiOffsets(graha).map { offset -> ((sourceHouse + offset - 2) % 12) + 1 }
+        getDrishtiOffsets(graha).map { offset -> getAspectTargetHouse(sourceHouse, offset) }
 
     private fun buildVargaPredictionText(chart: String, lagnaLongitude: Double, positions: Map<String, Double>): String {
         val lagnaSign = signIndex(lagnaLongitude)
@@ -380,15 +380,24 @@ class MainActivity : Activity() {
         }
     }
 
-    // STEP 6: GRAHA DRISHTI OFFSETS
+    // STEP 6: PARASHARI GRAHA DRISHTI OFFSETS (whole-sign counting)
+    // Offset numbers are inclusive sign/house counts from the source planet's sign:
+    // all planets: 7th; Mars: 4th/7th/8th; Jupiter: 5th/7th/9th;
+    // Saturn: 3rd/7th/10th; Rahu and Ketu: 3rd/7th/11th (project convention).
     private fun getDrishtiOffsets(graha: String): List<Int> {
-        return when (graha) {
-            "செவ்வாய்" -> listOf(4, 7, 8)
-            "குரு" -> listOf(5, 7, 9)
-            "சனி" -> listOf(3, 7, 10)
-            "ராகு", "கேது" -> listOf(3, 7, 11)
+        return when (graha.trim()) {
+            "செவ்வாய்", "Mars" -> listOf(4, 7, 8)
+            "குரு", "Guru", "Jupiter" -> listOf(5, 7, 9)
+            "சனி", "Saturn" -> listOf(3, 7, 10)
+            "ராகு", "Rahu", "கேது", "Ketu" -> listOf(3, 7, 11)
             else -> listOf(7)
         }
+    }
+
+    // Convert a source house (1..12) plus a classical inclusive aspect count
+    // into a target house (1..12), with wrap-around.
+    private fun getAspectTargetHouse(sourceHouse: Int, aspectCount: Int): Int {
+        return ((sourceHouse + aspectCount - 2) % 12) + 1
     }
 
     private fun createCell(
@@ -3874,7 +3883,7 @@ private fun appendStep114RankAgreementRobustness(
                 result.append("Drishti Offsets: ${offsets.joinToString(", ")}\n")
 
                 for (offset in offsets) {
-                    val targetHouse = ((sourceHouse + offset - 2) % 12) + 1
+                    val targetHouse = getAspectTargetHouse(sourceHouse, offset)
                     val targetSign = (lagnaSign + targetHouse - 1) % 12
                     val occupants = planetPositions.filter {
                         houseNumber(it.value, lagnaSidereal) == targetHouse &&
@@ -3910,7 +3919,7 @@ private fun appendStep114RankAgreementRobustness(
                     val offsets = getDrishtiOffsets(sourceName)
 
                     for (offset in offsets) {
-                        val calculatedTarget = ((sourceHouse + offset - 2) % 12) + 1
+                        val calculatedTarget = getAspectTargetHouse(sourceHouse, offset)
                         if (calculatedTarget == targetHouse) {
                             receivedFrom.add(sourceName)
                             break
@@ -3995,7 +4004,7 @@ private fun appendStep114RankAgreementRobustness(
                     val sourceLongitude = planetPositions[sourceName]!!
                     val sourceHouse = houseNumber(sourceLongitude, lagnaSidereal)
                     for (offset in getDrishtiOffsets(sourceName)) {
-                        val calculatedTarget = ((sourceHouse + offset - 2) % 12) + 1
+                        val calculatedTarget = getAspectTargetHouse(sourceHouse, offset)
                         if (calculatedTarget == targetHouse) {
                             aspectSources.add(sourceName)
                             val adjustment = when (sourceName) {
@@ -4382,7 +4391,7 @@ private fun appendStep114RankAgreementRobustness(
                     val sourceLongitude = planetPositions[sourceName] ?: continue
                     val sourceHouse = houseNumber(sourceLongitude, lagnaSidereal)
                     for (offset in getDrishtiOffsets(sourceName)) {
-                        val calculatedTarget = ((sourceHouse + offset - 2) % 12) + 1
+                        val calculatedTarget = getAspectTargetHouse(sourceHouse, offset)
                         if (calculatedTarget == targetHouse) {
                             receivedFrom.add(sourceName)
                             break
