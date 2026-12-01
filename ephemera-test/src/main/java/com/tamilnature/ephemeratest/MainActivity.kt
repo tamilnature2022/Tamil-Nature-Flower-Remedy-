@@ -289,6 +289,8 @@ class MainActivity : Activity() {
             sb.append(buildAllRemainingVargaInterpretation(chart, lagnaSign, positions))
         }
 
+        sb.append(buildIntegratedPredictionNarrative(chart, lagnaSign, positions))
+
         sb.append("\nVARGA-SPECIFIC INTERPRETATION FRAMEWORK:\n")
         sb.append("இந்த வர்க்கத்தை அதன் குறிப்பிட்ட வாழ்க்கைத் துறையுடன் தொடர்புபடுத்தி வாசிக்க வேண்டும். பாவம், பாவ அதிபதி, அதிபதியின் பாவ நிலை, dignity, சேர்க்கை, பார்வை ஆகியவை ஒருங்கிணைந்த குறியீடுகளாகப் பயன்படுத்தப்படுகின்றன.\n")
         sb.append("\nD1 SUPPORT / CROSS-CHART NOTE:\n")
@@ -297,6 +299,53 @@ class MainActivity : Activity() {
         return sb.toString()
     }
 
+
+    private fun buildIntegratedPredictionNarrative(chart: String, lagnaSign: Int, positions: Map<String, Double>): String {
+        val focusHouses = when (chart) {
+            "D1 RASI" -> listOf(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12)
+            "D2 HORA" -> listOf(1, 2, 11)
+            "D3 DREKKANA" -> listOf(3, 6, 11)
+            "D4 CHATURTHAMSA" -> listOf(4, 9, 1)
+            "D7 SAPTAMSA" -> listOf(5, 7, 9)
+            "D9 NAVAMSA" -> listOf(7, 9, 1)
+            "D10 DASAMSA" -> listOf(10, 6, 2, 11)
+            "D12 DWADASAMSA" -> listOf(4, 9, 1)
+            "D16 SHODASHAMSA" -> listOf(4, 12, 1)
+            "D20 VIMSHAMSA" -> listOf(5, 9, 12, 1)
+            "D24 CHATURVIMSHAMSA" -> listOf(2, 4, 5, 9)
+            "D27 BHAMSHA" -> listOf(1, 3, 6, 10)
+            "D30 TRIMSHAMSA" -> listOf(6, 8, 12, 1)
+            "D40 KHAVEDAMSA" -> listOf(4, 9, 1)
+            "D45 AKSHAVEDAMSA" -> listOf(9, 10, 1)
+            "D60 SHASHTIAMSA" -> listOf(1, 5, 9, 12)
+            "D1 RASI" -> listOf(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12)
+            else -> listOf(1, 5, 9, 10)
+        }
+        val sb = StringBuilder()
+        sb.append("\n==============================\n")
+        sb.append("தமிழ் ஒருங்கிணைந்த Prediction — $chart\n")
+        sb.append("==============================\n")
+        sb.append("இந்த synthesis, தேர்ந்தெடுக்கப்பட்ட வர்க்கத்தின் முக்கிய பாவங்கள், அவற்றின் அதிபதிகள், அதிபதிகளின் நிலை, கிரக இருப்பு, dignity மற்றும் பார்வைகளை ஒன்றாக இணைக்கும் வாசிப்பு வழிகாட்டி.\n")
+        for (h in focusHouses) {
+            val sign = (lagnaSign + h - 1) % 12
+            val lord = getHouseLord(h, lagnaSign)
+            val lordLon = positions[lord]
+            val lordHouse = lordLon?.let { ((signIndex(it) - lagnaSign + 12) % 12) + 1 }
+            val occupants = positions.filter { signIndex(it.value) == sign }.keys.toList()
+            val incoming = positions.mapNotNull { (planet, lon) ->
+                val sourceHouse = ((signIndex(lon) - lagnaSign + 12) % 12) + 1
+                if (h in getGrahaAspectsFromHouse(sourceHouse, planet)) planet else null
+            }
+            sb.append("\n${h}-ம் பாவ ஒருங்கிணைப்பு (${rasiNames[sign]}): ")
+            if (occupants.isEmpty()) sb.append("இந்த பாவத்தில் நேரடி கிரக இருப்பு இல்லை; அதிபதி நிலை முக்கியமாக ஆய்வு செய்யப்படுகிறது. ")
+            else sb.append("${occupants.joinToString(", ")} கிரகங்கள் இந்த பாவத்தில் உள்ளன; அவற்றின் தனிப்பட்ட குறியீடுகளும் சேர்த்து வாசிக்கப்பட வேண்டும். ")
+            if (incoming.isNotEmpty()) sb.append("பெறும் பார்வைகள்: ${incoming.joinToString(", ")}. ")
+            if (lordLon == null) sb.append("பாவ அதிபதி $lord நிலை தரவுகளில் கிடைக்கவில்லை.\n")
+            else sb.append("பாவ அதிபதி $lord, ${rasiNames[signIndex(lordLon)]} ராசியில் ${lordHouse}-ஆம் பாவத்தில்; ${getVargaDignity(lord, signIndex(lordLon))}. அதிபதி நிலை, பாவ இருப்பு மற்றும் பார்வைகளை இணைத்து இந்த வாழ்க்கைத் துறையின் வாய்ப்புகள்/சவால்களை மதிப்பீடு செய்யலாம்.\n")
+        }
+        sb.append("\nமொத்த synthesis: மேலே குறிப்பிடப்பட்ட முக்கிய பாவங்களில் நேரடி கிரக இருப்பு, பாவ அதிபதிகளின் நிலை, dignity, சேர்க்கை மற்றும் Drishti ஆகியவை ஒரே திசையில் வலியுறுத்துகிறதா அல்லது வேறுபட்ட குறியீடுகளைக் காட்டுகிறதா என்பதை ஒருங்கிணைத்து வாசிக்க வேண்டும். இந்த engine தற்போதைய chart data-விலிருந்து குறியீட்டு synthesis வழங்குகிறது; குறிப்பிட்ட நிகழ்வு, தேதி அல்லது முடிவை உறுதிப்படுத்தாது.\n")
+        return sb.toString()
+    }
 
     private fun buildD3DrekkanaInterpretation(lagnaSign: Int, positions: Map<String, Double>): String {
         val sb = StringBuilder()
@@ -481,6 +530,7 @@ class MainActivity : Activity() {
             "D40 KHAVEDAMSA" -> listOf(4, 9)
             "D45 AKSHAVEDAMSA" -> listOf(9, 10)
             "D60 SHASHTIAMSA" -> listOf(1, 5, 9, 12)
+            "D1 RASI" -> listOf(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12)
             else -> listOf(1, 5, 9, 10)
         }
         val selectedLagnaSign = signIndex(selectedLagnaLongitude)
