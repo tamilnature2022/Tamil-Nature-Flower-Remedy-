@@ -727,7 +727,6 @@ class MainActivity : Activity() {
         sb.append(buildPhase17ScoreBandDashboard(chart, phase8Scores))
         sb.append(buildPhase18MultiVargaComparison(d1LagnaLongitude, d1Positions))
         sb.append(buildPhase19MultiVargaInterpretationMatrix(d1LagnaLongitude, d1Positions))
-        sb.append(buildPhase20VargaYogaDetection(d1LagnaLongitude, d1Positions))
         val masterReport = sb.toString()
         sb.append(buildPhase9ReportValidation(chart, focusHouses, phase8Scores, masterReport))
         return sb.toString()
@@ -764,40 +763,6 @@ class MainActivity : Activity() {
             sb.append("• $planet — dignity-tag observations: strong-tag=$strong, debility-tag=$weak across available vargas.\n")
         }
         sb.append("\nInterpretation guidance: repeatedly observed sign/dignity patterns may be considered thematic reinforcement for traditional reading. Treat these as rule-based descriptive observations; they are not validated prediction, probability, or guaranteed outcomes. Individual Varga meanings and house interpretations should be read alongside this matrix.\n\n")
-        return sb.toString()
-    }
-
-    // PHASE 20: Varga-specific prototype Yoga detection from calculated divisional positions.
-    private fun buildPhase20VargaYogaDetection(d1LagnaLongitude: Double, d1Positions: Map<String, Double>): String {
-        val sb = StringBuilder("\n==============================\nPHASE 20 — VARGA YOGA DETECTION ENGINE\n==============================\n")
-        val charts = listOf("D1 RASI", "D2 HORA", "D3 DREKKANA", "D4 CHATURTHAMSA", "D7 SAPTAMSA", "D9 NAVAMSA", "D10 DASAMSA", "D12 DWADASAMSA", "D16 SHODASHAMSA", "D20 VIMSHAMSA", "D24 CHATURVIMSHAMSA", "D27 BHAMSHA", "D30 TRIMSHAMSA", "D40 KHAVEDAMSA", "D45 AKSHAVEDAMSA", "D60 SHASHTIAMSA")
-        if (d1Positions.isEmpty()) return sb.append("Planet longitude data unavailable; Yoga matrix skipped.\n\n").toString()
-        val lordBySign = arrayOf("செவ்வாய்", "சுக்கிரன்", "புதன்", "சந்திரன்", "சூரியன்", "புதன்", "சுக்கிரன்", "செவ்வாய்", "குரு", "சனி", "சனி", "குரு")
-        val planetNames = listOf("சூரியன்", "சந்திரன்", "செவ்வாய்", "புதன்", "குரு", "சுக்கிரன்", "சனி", "ராகு", "கேது")
-        for (chart in charts) {
-            val pos = if (chart == "D1 RASI") d1Positions else d1Positions.mapValues { (_, lon) -> calculateVargaPosition(lon, chart).longitude }
-            val signs = pos.mapValues { signIndex(it.value) }
-            val lagnaSign = signIndex(if (chart == "D1 RASI") d1LagnaLongitude else calculateVargaPosition(d1LagnaLongitude, chart).longitude)
-            fun lord(h: Int): String = lordBySign[(lagnaSign + h - 1) % 12]
-            fun linked(a: String, b: String): Boolean = signs[a] != null && signs[a] == signs[b]
-            val yogas = mutableListOf<String>()
-            val kendraLords = listOf(1, 4, 7, 10).map { lord(it) }.distinct()
-            val trikonaLords = listOf(5, 9).map { lord(it) }.distinct()
-            for (k in kendraLords) for (t in trikonaLords) if (k != t && linked(k, t)) yogas.add("Raja Yoga candidate — $k & $t in same sign")
-            val wealthLords = listOf(2, 11).map { lord(it) }.distinct()
-            val prosperityLords = listOf(1, 4, 5, 7, 9, 10).map { lord(it) }.distinct()
-            for (w in wealthLords) for (p in prosperityLords) if (w != p && linked(w, p)) yogas.add("Dhana Yoga candidate — $w & $p in same sign")
-            val moonSign = signs["சந்திரன்"]
-            val jupSign = signs["குரு"]
-            if (moonSign != null && jupSign != null) {
-                val relative = ((jupSign - moonSign + 12) % 12) + 1
-                if (relative in listOf(1, 4, 7, 10)) yogas.add("Gaja Kesari Yoga candidate — Jupiter in Kendra from Moon")
-            }
-            if (signs["சூரியன்"] != null && signs["சூரியன்"] == signs["புதன்"]) yogas.add("Budha-Aditya Yoga candidate — Sun & Mercury same sign")
-            sb.append("\n$chart (Lagna sign: ${rasiNames[lagnaSign]}):\n")
-            if (yogas.isEmpty()) sb.append("  No Yoga detected by these prototype rules.\n") else yogas.distinct().forEach { sb.append("  • $it\n") }
-        }
-        sb.append("\nRule coverage note: Prototype checks conjunction/same-sign links for Raja/Dhana candidates, Jupiter Kendra from Moon, and Sun-Mercury same sign. This does not yet evaluate all classical Yoga rules, aspect-based links, exceptions, combustion, dispositors, or variant traditions. Results are candidate flags for review, not definitive judgments.\n\n")
         return sb.toString()
     }
 
@@ -4384,290 +4349,6 @@ private fun appendStep114RankAgreementRobustness(
     }
 
 
-    private fun renderCalculationReport(
-        reportText: String,
-        chartLagnaSign: Int,
-        chartLagnaLongitude: Double,
-        chartPlanetPositions: Map<String, Double>,
-        chartRetrogradeNames: Set<String>,
-        chartTithiSunyaSigns: Set<String>,
-        chartMudakkuSign: String?
-    ) {
-
-            outputLayout.removeAllViews()
-            if (calculationCancelled || Thread.currentThread().isInterrupted) {
-                outputLayout.addView(TextView(this).apply {
-                    text = "Calculation cancelled. You can try again."
-                    textSize = 16f
-                    setPadding(16, 16, 16, 16)
-                })
-                calculationRunning = false
-                calculateButtonRef.isEnabled = true
-                calculationThread = null
-                return
-            }
-
-            val reportCard = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                setPadding(20, 20, 20, 20)
-                setBackgroundColor(Color.WHITE)
-            }
-            val reportHeading = TextView(this).apply {
-                text = "✦  ASTROLOGY ANALYSIS REPORT"
-                textSize = 20f
-                setTextColor(Color.rgb(36, 75, 56))
-                typeface = Typeface.DEFAULT_BOLD
-                setPadding(0, 0, 0, 6)
-            }
-            reportCard.addView(reportHeading)
-            d1ChartView = createChart(
-                chartLagnaSign,
-                chartPlanetPositions,
-                chartRetrogradeNames,
-                chartTithiSunyaSigns,
-                chartMudakkuSign,
-                nameInput.text.toString().trim(), dateInput.text.toString().trim(),
-                timeInput.text.toString().trim(), placeInput.text.toString().trim()
-            )
-            d1ChartView?.let { chartView ->
-                (chartView.parent as? android.view.ViewGroup)?.removeView(chartView)
-                val vargaNames = arrayOf(
-                    "D1 RASI", "D2 HORA", "D3 DREKKANA", "D4 CHATURTHAMSA",
-                    "D7 SAPTAMSA", "D9 NAVAMSA", "D10 DASAMSA", "D12 DWADASAMSA",
-                    "D16 SHODASHAMSA", "D20 VIMSHAMSA", "D24 CHATURVIMSHAMSA",
-                    "D27 BHAMSHA", "D30 TRIMSHAMSA", "D40 KHAVEDAMSA",
-                    "D45 AKSHAVEDAMSA", "D60 SHASHTIAMSA"
-                )
-                val vargaDisplayNames = arrayOf(
-                    "D1 RASI — ராசி", "D2 HORA — ஹோரா", "D3 DREKKANA — திரேக்காணம்",
-                    "D4 CHATURTHAMSA — சதுர்த்தாம்சம்", "D7 SAPTAMSA — சப்தாம்சம்",
-                    "D9 NAVAMSA — நவாம்சம்", "D10 DASAMSA — தசாம்சம்",
-                    "D12 DWADASAMSA — துவாதசாம்சம்", "D16 SHODASHAMSA — ஷோடசாம்சம்",
-                    "D20 VIMSHAMSA — விம்சாம்சம்", "D24 CHATURVIMSHAMSA — சதுர்விம்சாம்சம்",
-                    "D27 BHAMSHA — பாம்சம்", "D30 TRIMSHAMSA — திரிம்சாம்சம்",
-                    "D40 KHAVEDAMSA — கவேதாம்சம்", "D45 AKSHAVEDAMSA — அக்ஷவேதாம்சம்",
-                    "D60 SHASHTIAMSA — ஷஷ்டியாம்சம்"
-                )
-                val vargaSelector = Spinner(this).apply {
-                    adapter = ArrayAdapter(this@MainActivity,
-                        android.R.layout.simple_spinner_dropdown_item, vargaDisplayNames)
-                    setSelection(0)
-                }
-                reportCard.addView(TextView(this).apply {
-                    text = "SHODASHAVARGA CHART SELECTOR — ஷோடச வர்க்க சக்கரத் தேர்வு"
-                    textSize = 16f
-                    typeface = Typeface.DEFAULT_BOLD
-                    setTextColor(Color.rgb(36, 75, 56))
-                    setPadding(0, 12, 0, 6)
-                })
-                reportCard.addView(vargaSelector, LinearLayout.LayoutParams(-1, -2).apply {
-                    bottomMargin = 8
-                })
-                val chartHeading = TextView(this).apply {
-                    text = "D1 RASI KATTAM"
-                    textSize = 18f
-                    typeface = Typeface.DEFAULT_BOLD
-                    setTextColor(Color.rgb(36, 75, 56))
-                    setPadding(0, 12, 0, 8)
-                }
-                reportCard.addView(chartHeading)
-                reportCard.addView(chartView, LinearLayout.LayoutParams(-1, -2).apply {
-                    bottomMargin = 8
-                })
-                val vargaAnalysisHeading = TextView(this).apply {
-                    text = "D1 RASI — ANALYSIS MODULE"
-                    textSize = 18f
-                    typeface = Typeface.DEFAULT_BOLD
-                    setTextColor(Color.rgb(36, 75, 56))
-                    setPadding(0, 12, 0, 8)
-                }
-                val vargaAnalysisText = TextView(this).apply {
-                    text = buildVargaAnalysisText("D1 RASI", chartLagnaLongitude, chartPlanetPositions, chartLagnaLongitude, chartPlanetPositions)
-                    textSize = 15f
-                    setTextColor(Color.rgb(35, 45, 50))
-                    setPadding(16, 14, 16, 14)
-                    setTextIsSelectable(true)
-                    setBackgroundColor(Color.WHITE)
-                }
-                reportCard.addView(vargaAnalysisHeading)
-                reportCard.addView(vargaAnalysisText, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 10 })
-                var selectedChartView: GridLayout = chartView
-                var selectorInitialized = false
-                vargaSelector.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
-                    override fun onNothingSelected(parent: AdapterView<*>?) {}
-                    override fun onItemSelected(parent: AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
-                        if (!selectorInitialized) {
-                            selectorInitialized = true
-                            return
-                        }
-                        chartHeading.text = vargaDisplayNames[position] + " KATTAM — கட்டம்"
-                        // Actual divisional chart conversion for Lagna and all planetary longitudes.
-                        val selectedVarga = vargaNames[position]
-                        val transformedPositions = chartPlanetPositions.mapValues { (_, longitude) ->
-                            calculateVargaPosition(longitude, selectedVarga).longitude
-                        }
-                        val transformedLagnaLongitude = calculateVargaPosition(
-                            chartLagnaLongitude, selectedVarga
-                        ).longitude
-                        val transformedLagnaSign = signIndex(transformedLagnaLongitude)
-                        vargaAnalysisHeading.text = "${vargaDisplayNames[position]} — ANALYSIS MODULE / ஆய்வு"
-                        vargaAnalysisText.text = buildVargaAnalysisText(
-                            selectedVarga, transformedLagnaLongitude, transformedPositions,
-                            chartLagnaLongitude, chartPlanetPositions
-                        )
-                        val refreshedChart = createChart(
-                            transformedLagnaSign, transformedPositions, chartRetrogradeNames,
-                            emptySet(), null,
-                            nameInput.text.toString().trim(), dateInput.text.toString().trim(),
-                            timeInput.text.toString().trim(), placeInput.text.toString().trim(),
-                            chartTitle = selectedVarga
-                        )
-                        val chartIndex = reportCard.indexOfChild(selectedChartView)
-                        if (chartIndex >= 0) {
-                            reportCard.removeViewAt(chartIndex)
-                            reportCard.addView(refreshedChart, chartIndex, LinearLayout.LayoutParams(-1, -2).apply {
-                                bottomMargin = 8
-                            })
-                            selectedChartView = refreshedChart
-                        }
-                    }
-                }
-            }
-            reportCard.addView(TextView(this).apply {
-                text = "Detailed calculation output"
-                textSize = 13f
-                setTextColor(Color.rgb(100, 116, 125))
-                setPadding(0, 0, 0, 16)
-            })
-
-            val actionRow = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER
-            }
-            val copyButton = Button(this).apply { text = "COPY REPORT" }
-            val shareButton = Button(this).apply { text = "SHARE REPORT" }
-            actionRow.addView(copyButton, LinearLayout.LayoutParams(0, -2, 1f).apply { rightMargin = 8 })
-            actionRow.addView(shareButton, LinearLayout.LayoutParams(0, -2, 1f))
-            reportCard.addView(actionRow)
-
-            val reportScroll = ScrollView(this).apply {
-                setBackgroundColor(Color.rgb(246, 248, 250))
-                isFillViewport = false
-            }
-            val report = TextView(this).apply {
-                text = reportText
-                textSize = 14f
-                typeface = Typeface.MONOSPACE
-                setTextColor(Color.rgb(35, 45, 50))
-                setPadding(16, 18, 16, 18)
-                setTextIsSelectable(true)
-            }
-            val sectionContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-            val buckets = linkedMapOf("Planet Analysis" to StringBuilder(), "Bhava Analysis" to StringBuilder(), "Nakshatra Analysis" to StringBuilder(), "Other Analysis" to StringBuilder())
-            reportText.lines().forEach { line ->
-                val lower = line.lowercase(Locale.ROOT)
-                val bucket = when {
-                    lower.contains("nakshatra") || lower.contains("nakṣatra") -> buckets["Nakshatra Analysis"]!!
-                    lower.contains("bhava") || lower.contains("house") -> buckets["Bhava Analysis"]!!
-                    lower.contains("planet") || lower.contains("graha") || lower.contains("rasi") || lower.contains("raasi") -> buckets["Planet Analysis"]!!
-                    else -> buckets["Other Analysis"]!!
-                }
-                bucket.append(line).append('\n')
-            }
-            buckets.forEach { (heading, content) ->
-                if (content.isNotBlank()) {
-                    val section = LinearLayout(this).apply {
-                        orientation = LinearLayout.VERTICAL
-                        setPadding(16, 14, 16, 14)
-                        setBackgroundColor(Color.WHITE)
-                    }
-                    section.addView(TextView(this).apply {
-                        text = heading
-                        textSize = 17f
-                        typeface = Typeface.DEFAULT_BOLD
-                        setTextColor(Color.rgb(36, 75, 56))
-                        setPadding(0, 0, 0, 8)
-                    })
-                    section.addView(TextView(this).apply {
-                        text = content.toString().trim()
-                        textSize = 14f
-                        typeface = Typeface.MONOSPACE
-                        setTextColor(Color.rgb(35, 45, 50))
-                        setTextIsSelectable(true)
-                    })
-                    sectionContainer.addView(section, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 12 })
-                }
-            }
-            reportScroll.addView(sectionContainer)
-            reportCard.addView(reportScroll, LinearLayout.LayoutParams(-1, 700).apply { topMargin = 16 })
-
-            copyButton.setOnClickListener {
-                val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                clipboard.setPrimaryClip(ClipData.newPlainText("Astrology Report", reportText))
-                Toast.makeText(this, "Report copied", Toast.LENGTH_SHORT).show()
-            }
-            shareButton.setOnClickListener {
-                val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                    type = "text/plain"
-                    putExtra(Intent.EXTRA_TEXT, reportText)
-                }
-                startActivity(Intent.createChooser(shareIntent, "Share Astrology Report"))
-            }
-            outputLayout.addView(reportCard, LinearLayout.LayoutParams(-1, -1).apply {
-                setMargins(8, 8, 8, 16)
-            })
-            calculationRunning = false
-            calculateButtonRef.isEnabled = true
-            calculationThread = null
-        
-    }
-
-    private fun runStep29ConnectivityAnalysis(
-        result: StringBuilder,
-        step26LinksByDestination: Map<Int, List<Int>>,
-        lagnaSign: Int,
-        signLords: Array<String>,
-        planetPositions: Map<String, Double>,
-        lagnaSidereal: Double
-    ) {
-            // STEP 29: BHAVA NETWORK CONNECTIVITY ANALYSIS (DESCRIPTIVE)
-            result.append("\n=============================\n")
-            result.append("STEP 29 - BHAVA NETWORK CONNECTIVITY ANALYSIS\n")
-            result.append("=============================\n\n")
-            result.append("Direct house-lord connectivity, incoming links, and isolated nodes are summarized descriptively. No scoring is applied.\n\n")
-
-            val step29OutgoingTargets = mutableMapOf<Int, Int>()
-            val step29IncomingCounts = (1..12).associateWith { (step26LinksByDestination[it] ?: emptyList()).size }
-            for (sourceHouse in 1..12) {
-                val sourceSign = (lagnaSign + sourceHouse - 1) % 12
-                val sourceLord = signLords[sourceSign]
-                val sourceLongitude = planetPositions[sourceLord]
-                val targetHouse = sourceLongitude?.let { houseNumber(it, lagnaSidereal) }
-                if (targetHouse != null && targetHouse in 1..12) step29OutgoingTargets[sourceHouse] = targetHouse
-            }
-
-            result.append("DIRECT CONNECTIVITY (SOURCE -> DESTINATION)\n")
-            for (sourceHouse in 1..12) {
-                val target = step29OutgoingTargets[sourceHouse]
-                result.append("House $sourceHouse -> ${target?.let { "House $it" } ?: "Unavailable"}\n")
-            }
-            result.append("\nMULTI-LINK DESTINATION HOUSES (2 or more incoming)\n")
-            val step29MultiLinkHouses = (1..12).filter { (step29IncomingCounts[it] ?: 0) >= 2 }
-            result.append(if (step29MultiLinkHouses.isEmpty()) "None identified\n\n" else step29MultiLinkHouses.joinToString { "House $it (${step29IncomingCounts[it]} incoming)" } + "\n\n")
-
-            result.append("ISOLATED HOUSE NODES (no incoming links and no available outgoing link)\n")
-            val step29IsolatedHouses = (1..12).filter { house -> (step29IncomingCounts[house] ?: 0) == 0 && !step29OutgoingTargets.containsKey(house) }
-            result.append(if (step29IsolatedHouses.isEmpty()) "None identified\n\n" else step29IsolatedHouses.joinToString { "House $it" } + "\n\n")
-
-            result.append("CONNECTIVITY SUMMARY\n")
-            result.append("Available direct lord-links: ${step29OutgoingTargets.size} of 12\n")
-            result.append("Houses receiving 2 or more links: ${step29MultiLinkHouses.size}\n")
-            result.append("Isolated nodes under the defined criteria: ${step29IsolatedHouses.size}\n")
-            result.append("Step 29 note: connectivity is a structural description only; it does not indicate beneficence, maleficence, strength, or predictive certainty.\n")
-
-            // 
-    }
-
     private fun calculate(
         birthYear: Int,
         birthMonth: Int,
@@ -5390,43 +5071,6 @@ private fun appendStep114RankAgreementRobustness(
             result.append("Note: Rule-based prototype; traditional variants may differ.\n")
 
 
-            // PHASE 20 REVISED: VARGA-SPECIFIC YOGA CANDIDATE MATRIX (D1-D60)
-            result.append("\n=============================\n")
-            result.append("PHASE 20 - VARGA-SPECIFIC YOGA MATRIX\n")
-            result.append("=============================\n\n")
-            result.append("Yoga candidates are evaluated separately in each selected Varga.\n")
-            result.append("These are prototype candidate rules, not complete classical validation.\n\n")
-            val yogaVargaCharts = listOf("D1 RASI", "D2 HORA", "D3 DREKKANA", "D4 CHATURTHAMSA", "D7 SAPTAMSA", "D9 NAVAMSA", "D10 DASAMSA", "D12 DWADASAMSA", "D16 SHODASHAMSA", "D20 VIMSHAMSA", "D24 CHATURVIMSHAMSA", "D27 BHAMSHA", "D30 TRIMSHAMSA", "D40 KHAVEDAMSA", "D45 AKSHAVEDAMSA", "D60 SHASHTIAMSA")
-            val yogaVargaLordTable = arrayOf("செவ்வாய்", "சுக்கிரன்", "புதன்", "சந்திரன்", "சூரியன்", "புதன்", "சுக்கிரன்", "செவ்வாய்", "குரு", "சனி", "சனி", "குரு")
-            for (vargaName in yogaVargaCharts) {
-                val vargaPositions = planetPositions.mapValues { (_, lon) -> calculateVargaPosition(lon, vargaName).longitude }
-                val vargaLagnaLon = calculateVargaPosition(lagnaSidereal, vargaName).longitude
-                val vargaLagnaSign = signIndex(vargaLagnaLon)
-                val vargaHouses = vargaPositions.mapValues { (_, lon) -> ((signIndex(lon) - vargaLagnaSign + 12) % 12) + 1 }
-                val vargaSigns = vargaPositions.mapValues { (_, lon) -> signIndex(lon) }
-                val candidates = mutableListOf<String>()
-                fun vargaHouseLord(house: Int): String = yogaVargaLordTable[(vargaLagnaSign + house - 1) % 12]
-                fun vargaLinked(a: String, b: String): Boolean {
-                    if (vargaSigns[a] == vargaSigns[b]) return true
-                    val ah = vargaHouses[a] ?: return false
-                    val bh = vargaHouses[b] ?: return false
-                    return getDrishtiOffsets(a).any { ((ah + it - 2) % 12) + 1 == bh } || getDrishtiOffsets(b).any { ((bh + it - 2) % 12) + 1 == ah }
-                }
-                val vKendraLords = listOf(1,4,7,10).map { vargaHouseLord(it) }.distinct()
-                val vTrikonaLords = listOf(5,9).map { vargaHouseLord(it) }.distinct()
-                for (k in vKendraLords) for (t in vTrikonaLords) if (k != t && vargaLinked(k,t)) candidates.add("Raja Yoga candidate: $k + $t")
-                val vWealthLords = listOf(2,11).map { vargaHouseLord(it) }.distinct()
-                val vProsperityLords = listOf(1,4,5,7,9,10).map { vargaHouseLord(it) }.distinct()
-                for (w in vWealthLords) for (pl in vProsperityLords) if (w != pl && vargaLinked(w,pl)) candidates.add("Dhana Yoga candidate: $w + $pl")
-                val mh = vargaHouses["சந்திரன்"]; val jh = vargaHouses["குரு"]
-                if (mh != null && jh != null && ((jh - mh + 12) % 12) + 1 in listOf(1,4,7,10)) candidates.add("Gaja Kesari candidate")
-                if (vargaSigns["சூரியன்"] != null && vargaSigns["சூரியன்"] == vargaSigns["புதன்"]) candidates.add("Budha-Aditya candidate")
-                result.append("$vargaName\n")
-                if (candidates.isEmpty()) result.append("No candidate detected by prototype rules\n") else candidates.distinct().forEach { result.append("• $it\n") }
-                result.append("-----------------------------\n")
-            }
-            result.append("Applicability note: this matrix reports candidate patterns in each Varga; classical Yoga applicability, exceptions, aspects, combustion and rule-specific prerequisites require further validation.\n")
-
             // STEP 10: YOGA STRENGTH & VALIDATION (prototype)
             result.append("\n=============================\n")
             result.append("STEP 10 - YOGA STRENGTH & VALIDATION\n")
@@ -6094,29 +5738,14 @@ private fun appendStep114RankAgreementRobustness(
             }
             result.append("\nStep 28 note: these are organizational patterns derived from Steps 24, 26, and 27. They do not establish strength, outcomes, or predictive certainty.\n")
 
-            runStep29ConnectivityAnalysis(result, step26LinksByDestination, lagnaSign, signLords, planetPositions, lagnaSidereal)
-
-            // STEP 30: BHAVA NETWORK STRUCTURAL CLASSIFICATION (DESCRIPTIVE)
-            result.append("\n=============================\n")
-            result.append("STEP 30 - BHAVA NETWORK STRUCTURAL CLASSIFICATION\n")
-            result.append("=============================\n\n")
-            result.append("Classifies houses by incoming lord-link count. These labels are organizational only.\n\n")
-
-            val step30IncomingCounts = (1..12).associateWith { (step26LinksByDestination[it] ?: emptyList()).size }
-            val step30HighConnectivity = (1..12).filter { (step30IncomingCounts[it] ?: 0) >= 3 }
-            val step30ModerateConnectivity = (1..12).filter { (step30IncomingCounts[it] ?: 0) in 2..2 }
-            val step30LowConnectivity = (1..12).filter { (step30IncomingCounts[it] ?: 0) == 1 }
-            val step30NoIncoming = (1..12).filter { (step30IncomingCounts[it] ?: 0) == 0 }
-
-            result.append("HIGH CONNECTIVITY (3 or more incoming links)\n")
-            result.append(if (step30HighConnectivity.isEmpty()) "None identified\n\n" else step30HighConnectivity.joinToString { "House $it (${step30IncomingCounts[it]} links)" } + "\n\n")
-            result.append("MODERATE CONNECTIVITY (2 incoming links)\n")
-            result.append(if (step30ModerateConnectivity.isEmpty()) "None identified\n\n" else step30ModerateConnectivity.joinToString { "House $it (2 links)" } + "\n\n")
-            result.append("LOW CONNECTIVITY (1 incoming link)\n")
-            result.append(if (step30LowConnectivity.isEmpty()) "None identified\n\n" else step30LowConnectivity.joinToString { "House $it (1 link)" } + "\n\n")
-            result.append("NO INCOMING LINK (0 incoming links)\n")
-            result.append(if (step30NoIncoming.isEmpty()) "None identified\n\n" else step30NoIncoming.joinToString { "House $it" } + "\n\n")
-            result.append("Step 30 note: this classification is based only on incoming-link counts and is not an astrological strength score or prediction.\n")
+            appendStep29And30BhavaConnectivity(
+                result = result,
+                step26LinksByDestination = step26LinksByDestination,
+                lagnaSign = lagnaSign,
+                signLords = signLords,
+                planetPositions = planetPositions,
+                lagnaSidereal = lagnaSidereal
+            )
 
             // STEP 31: BHAVA NETWORK TOPOLOGY ANALYSIS (DESCRIPTIVE)
             result.append("\n=============================\n")
@@ -6124,16 +5753,7 @@ private fun appendStep114RankAgreementRobustness(
             result.append("=============================\n\n")
             result.append("Source nodes, destination nodes, reciprocal links, and directed loops are summarized structurally. No scoring or prediction is applied.\n\n")
 
-            // Rebuild direct house-lord destinations in this scope (STEP 29 map is local to its helper).
-            val step31OutgoingTargets = mutableMapOf<Int, Int>()
-            for (sourceHouse in 1..12) {
-                val sourceSign = (lagnaSign + sourceHouse - 1) % 12
-                val sourceLord = signLords[sourceSign]
-                val sourceLongitude = planetPositions[sourceLord]
-                val targetHouse = sourceLongitude?.let { houseNumber(it, lagnaSidereal) }
-                if (targetHouse != null && targetHouse in 1..12) step31OutgoingTargets[sourceHouse] = targetHouse
-            }
-            val step31Edges = step31OutgoingTargets.filter { (source, target) -> source in 1..12 && target in 1..12 }
+            val step31Edges = step29OutgoingTargets.filter { (source, target) -> source in 1..12 && target in 1..12 }
             val step31Sources = step31Edges.keys.sorted()
             val step31Destinations = step31Edges.values.toSet().sorted()
 
@@ -6188,17 +5808,7 @@ private fun appendStep114RankAgreementRobustness(
             result.append("=============================\n\n")
             result.append("Direct paths, two-step paths, and reachability are summarized from the house-lord network. No scoring or prediction is applied.\n\n")
 
-            val step32Edges: Map<Int, Int> = step31OutgoingTargets.entries
-                .mapNotNull { entry ->
-                    val source = entry.key
-                    val destination = entry.value
-                    if (source in 1..12 && destination in 1..12) {
-                        source to destination
-                    } else {
-                        null
-                    }
-                }
-                .toMap()
+            val step32Edges = step29OutgoingTargets.filter { (source, target) -> source in 1..12 && target in 1..12 }
             result.append("DIRECT PATHS (one-step connections)\n")
             result.append(if (step32Edges.isEmpty()) "None identified\n\n" else step32Edges.entries.sortedBy { it.key }.joinToString("\n") { "House ${it.key} -> House ${it.value}" } + "\n\n")
 
@@ -6356,11 +5966,11 @@ private fun appendStep114RankAgreementRobustness(
             result.append("=============================\n\n")
             result.append("Centrality measures describe connectivity in the directed house-link network only.\n\n")
 
-            val step35InDegree: Map<Int, Int> = (1..12).associateWith { house: Int ->
-                step32Edges.values.count { destination: Int -> destination == house }
+            val step35InDegree = (1..12).associateWith { house ->
+                step32Edges.values.count { destination -> destination == house }
             }
-            val step35OutDegree: Map<Int, Int> = (1..12).associateWith { house: Int ->
-                if (step32Edges[house]?.let { destination: Int -> destination in 1..12 } == true) 1 else 0
+            val step35OutDegree = (1..12).associateWith { house ->
+                if (step32Edges[house] != null && step32Edges[house] in 1..12) 1 else 0
             }
             val step35MaximumInDegree = step35InDegree.values.maxOrNull() ?: 0
             val step35CentralHouses = step35InDegree.entries
@@ -6410,15 +6020,15 @@ private fun appendStep114RankAgreementRobustness(
             result.append("=============================\n\n")
             result.append("Clusters are weakly connected groups in the house-link network, treating links as undirected for grouping only. No score or prediction is applied.\n\n")
 
-            val step36Adjacency: MutableMap<Int, MutableSet<Int>> = (1..12).associateWith { mutableSetOf<Int>() }.toMutableMap()
+            val step36Adjacency = (1..12).associateWith { mutableSetOf<Int>() }.toMutableMap()
             for ((source, destination) in step32Edges) {
                 if (source in 1..12 && destination in 1..12) {
                     step36Adjacency[source]?.add(destination)
                     step36Adjacency[destination]?.add(source)
                 }
             }
-            val step36Visited: MutableSet<Int> = mutableSetOf()
-            val step36Clusters: MutableList<List<Int>> = mutableListOf()
+            val step36Visited = mutableSetOf<Int>()
+            val step36Clusters = mutableListOf<List<Int>>()
             for (start in 1..12) {
                 if (start in step36Visited) continue
                 val queue = mutableListOf(start)
@@ -6427,7 +6037,7 @@ private fun appendStep114RankAgreementRobustness(
                 while (queue.isNotEmpty()) {
                     val node = queue.removeAt(0)
                     cluster.add(node)
-                    for (neighbor: Int in (step36Adjacency[node] ?: mutableSetOf<Int>()).sorted()) {
+                    for (neighbor in (step36Adjacency[node] ?: emptySet()).sorted()) {
                         if (step36Visited.add(neighbor)) queue.add(neighbor)
                     }
                 }
@@ -6461,27 +6071,19 @@ private fun appendStep114RankAgreementRobustness(
             for ((clusterIndex, cluster) in step36Clusters.withIndex()) {
                 for (house in cluster) step37ClusterOfHouse[house] = clusterIndex
             }
-            val step37UniqueEdges: Set<Pair<Int, Int>> = step32Edges.entries.mapNotNull { entry ->
-                val source: Int = entry.key
-                val destination: Int = entry.value
+            val step37UniqueEdges = step32Edges.mapNotNull { (source, destination) ->
                 if (source in 1..12 && destination in 1..12 && source != destination) {
                     Pair(minOf(source, destination), maxOf(source, destination))
                 } else null
             }.toSet()
-            var step37InterClusterEdges: Int = 0
-            for (edge: Pair<Int, Int> in step37UniqueEdges) {
-                val a: Int = edge.first
-                val b: Int = edge.second
+            var step37InterClusterEdges = 0
+            for ((a, b) in step37UniqueEdges) {
                 if (step37ClusterOfHouse[a] != step37ClusterOfHouse[b]) step37InterClusterEdges++
             }
             result.append("CLUSTER COHESION DETAILS\n")
             for ((index, cluster) in step36Clusters.withIndex()) {
                 val members = cluster.toSet()
-                val internalEdges: Int = step37UniqueEdges.count { edge: Pair<Int, Int> ->
-                    val a: Int = edge.first
-                    val b: Int = edge.second
-                    a in members && b in members
-                }
+                val internalEdges = step37UniqueEdges.count { (a, b) -> a in members && b in members }
                 val possibleEdges = cluster.size * (cluster.size - 1) / 2
                 val density = if (possibleEdges > 0) internalEdges.toDouble() / possibleEdges else 0.0
                 result.append("Cluster ${index + 1}: ${cluster.joinToString { "House $it" }}\n")
@@ -6509,7 +6111,7 @@ private fun appendStep114RankAgreementRobustness(
                 step38Discovery[node] = step38Time
                 step38Low[node] = step38Time
                 var children = 0
-                for (neighbor: Int in (step36Adjacency[node] ?: mutableSetOf<Int>()).sorted()) {
+                for (neighbor in (step36Adjacency[node] ?: emptySet()).sorted()) {
                     if (neighbor !in step38Discovery) {
                         children++
                         step38Parent[neighbor] = node
@@ -6548,7 +6150,7 @@ private fun appendStep114RankAgreementRobustness(
                 step39Time++
                 step39Discovery[node] = step39Time
                 step39Low[node] = step39Time
-                for (neighbor: Int in (step36Adjacency[node] ?: mutableSetOf<Int>()).sorted()) {
+                for (neighbor in (step36Adjacency[node] ?: emptySet()).sorted()) {
                     if (neighbor !in step39Discovery) {
                         step39Parent[neighbor] = node
                         step39Dfs(neighbor)
@@ -6580,7 +6182,7 @@ private fun appendStep114RankAgreementRobustness(
 
             val step40AllLinks = mutableListOf<Pair<Int, Int>>()
             for (node in 1..12) {
-                for (neighbor: Int in (step36Adjacency[node] ?: mutableSetOf<Int>()).sorted()) {
+                for (neighbor in (step36Adjacency[node] ?: emptySet()).sorted()) {
                     if (node < neighbor) step40AllLinks.add(node to neighbor)
                 }
             }
@@ -6615,7 +6217,7 @@ private fun appendStep114RankAgreementRobustness(
                 step41Discovery[node] = step41Time
                 step41Low[node] = step41Time
                 var step41Children = 0
-                for (neighbor: Int in (step36Adjacency[node] ?: mutableSetOf<Int>()).sorted()) {
+                for (neighbor in (step36Adjacency[node] ?: emptySet()).sorted()) {
                     if (neighbor !in step41Discovery) {
                         step41Children++
                         step41EdgeStack.add(node to neighbor)
@@ -7667,7 +7269,16 @@ private fun appendStep114RankAgreementRobustness(
 
             appendStep70To148Analysis(result, step50CoreNumbers, step67CrossShellEdges)
 
-            appendCalculationCompletion(result)
+            // COMPLETION
+
+            result.append("\n")
+            result.append("CALCULATION COMPLETE\n")
+            result.append("Ayanamsa: Lahiri\n")
+            result.append("Node: Mean Node\n")
+            result.append("Step 6: Graha Drishti included\n")
+            result.append("Step 7: Bhava Drishti Received Analysis included\n")
+            result.append("Step 12: Planet Strength Ranking included\n")
+            result.append("Step 13: Integrated Horoscope Analysis included\nStep 14: Integrated Bhava Prediction Score included\nStep 15: Prediction Interpretation Layer included\nStep 16: Planet-specific Bhava Interpretation included\nStep 17: Planetary Influence Integration included\nStep 18: Badhaka Lord Analysis included\nStep 19: Tithi Sunya Analysis included\nStep 20: Experimental Mudakku Rasi Analysis included\nStep 21: Karana Calculation included\nStep 22: Combined Astrological Factor Summary included\nStep 23: 12 Bhava Factor Association included\nStep 24: Bhava Factor Consolidation included\nStep 25: Bhava Factor Context Matrix included\nStep 26: Bhava Lord Cross-Link Matrix included\nStep 27: Bhava Network Summary included\nStep 28: Bhava Network Pattern Analysis included\nStep 29: Bhava Network Connectivity Analysis included\nStep 30: Bhava Network Structural Classification included\nStep 31: Bhava Network Topology Analysis included\nStep 32: Bhava Network Path Analysis included\nStep 33: Bhava Network Influence Propagation included\nStep 34: Bhava Network Dependency Analysis included\nStep 35: Bhava Network Centrality Analysis included\nStep 36: Bhava Network Cluster Analysis included\nStep 37: Bhava Network Cluster Cohesion Analysis included\nStep 38: Bhava Network Articulation Node Analysis included\nStep 39: Bhava Network Bridge-Link Analysis included\nStep 40: Bhava Network Link Redundancy Analysis included\nStep 41: Bhava Network Biconnected Component Analysis included\nStep 42: Bhava Network Block-Cut Tree Analysis included\nStep 43: Bhava Block-Cut Representation Topology Metrics included\nStep 44: Block-Cut Graph Distance and Centrality Metrics included\nStep 45: Component Eccentricity, Radius, Center and Periphery included\nStep 46: Connected-Component Diameter and Distance Profile included\nStep 47: Component Distance Distribution and Global Efficiency included\nStep 48: Degree Distribution and Degree Assortativity included\nStep 49: Local Clustering Coefficient and Graph Transitivity included\nStep 50: K-Core Decomposition included\nStep 51: K-Core Structure Profile included\nStep 52: K-Core Shell and Inter-Shell Edge Profile included\nStep 53: Core-Shell Edge Assortativity included\nStep 54: Core-Shell Connected Component Profile included\nStep 55: Core-Shell Mixing Matrix included\nStep 56: Core-Shell Structural Cohesion included\nStep 57: Core-Shell Neighbor Composition Profile included\nStep 58: Core-Shell Hierarchy Transition Profile included\nStep 59: Core-Shell Retention Profile included\nStep 60: Core-Shell Node Importance Ranking included\nStep 61: Core-Peeling Order Analysis included\nStep 62: Core-Peeling Layer Statistics included\nStep 63: Core-Peeling Persistence & Layer Transition included\nStep 64: Core-Peeling Structural Stability Profile included\nStep 65: Core-Peeling Structural Boundary Analysis included\nStep 66: Boundary Connectivity & Boundary Influence Analysis included\nStep 67: Boundary Bridge & Structural Bottleneck Analysis included\nStep 68: Boundary Vulnerability & Shell Separation Analysis included\nStep 69: Shell Boundary Flow & Structural Interaction Analysis included\nStep 70: Global Shell Interaction Network Analysis included\nStep 71: Shell Interaction Intensity & Participation Analysis included\nStep 72: Shell Interaction Distribution & Balance Analysis included\nStep 73: Node Shell Interaction Centrality & Participation Analysis included\nStep 74: Node Cross-Shell Interaction Diversity Analysis included\nStep 75: Cross-Shell Edge Density & Occupancy Profile included\nStep 76: Shell Gap Connectivity Profile included\nStep 77: Shell Gap Link Share & Entropy Profile included\nStep 78: Shell Gap Weighted Distance Profile included\nStep 79: Shell Gap Cumulative Distribution Profile included\nStep 80: Shell Gap Dispersion and Shape Profile included\nStep 81: Shell Gap Quartile and Robust Spread Profile included\nStep 82: Shell Gap Outlier Detail Profile included\nStep 83: Shell Gap Frequency Concentration Profile included\nStep 84: Shell Gap Frequency Balance Profile included\nStep 85: Shell Gap Comparative Frequency Profile included\nStep 86: Shell Gap Frequency Rank & Relative Deviation Profile included\nStep 87: Shell Gap Comparative Frequency Ratio Profile included\nStep 88: Shell Gap Frequency Comparison Summary included\nStep 89: Shell Gap Frequency Trend Profile included\nStep 90: Shell Gap Trend Stability Profile included\nStep 91: Shell Gap Trend Acceleration Profile included\nStep 92: Shell Gap Trend Third-Difference Profile included\nStep 93: Shell Gap Frequency Turning-Point Profile included\nStep 94: Shell Gap Local Peak & Valley Profile included\nStep 95: Shell Gap Local Peak Prominence Profile included\nStep 96: Shell Gap Local Valley Prominence Profile included\nStep 97: Shell Gap Peak-Valley Contrast Profile included\nStep 98: Shell Gap Peak-Valley Separation Profile included\nStep 99: Shell Gap Peak-Valley Structure Comparison included\nStep 101: Shell Gap Frequency Leave-One-Link-Out Sensitivity included\nStep 102: Cross-Shell Gap Mean and Variance Jackknife Profile included\nStep 103: Cross-Shell Gap Robust Dispersion Profile included\nStep 104: Robust Dispersion Leave-One-Link-Out Sensitivity included\nStep 105: Robust Dispersion Bootstrap Confidence Profile included\nStep 106: Bootstrap Interval Stability Profile included\nStep 107: Bootstrap Distribution Shape Analysis included\nStep 109: Bootstrap Convergence Diagnostics included\nStep 110: Composite Bootstrap Stability Index included\nStep 111: Composite Stability Weight Sensitivity included\nStep 117: Consensus Threshold Sensitivity Profile included\nStep 122: Concentration Profile Transition & Structural Change Analysis included\nStep 118: Consensus Score Distribution & Separation Profile included\nStep 121: Concentration Pattern Persistence & Rank Stability included\n")
 
         } catch (e: Exception) {
 
@@ -7677,28 +7288,238 @@ private fun appendStep114RankAgreementRobustness(
 
         val reportText = result.toString()
 
-runOnUiThread {
-            renderCalculationReport(reportText, chartLagnaSign, chartLagnaLongitude, chartPlanetPositions, chartRetrogradeNames, chartTithiSunyaSigns, chartMudakkuSign)
+        runOnUiThread {
+            outputLayout.removeAllViews()
+            if (calculationCancelled || Thread.currentThread().isInterrupted) {
+                outputLayout.addView(TextView(this).apply {
+                    text = "Calculation cancelled. You can try again."
+                    textSize = 16f
+                    setPadding(16, 16, 16, 16)
+                })
+                calculationRunning = false
+                calculateButtonRef.isEnabled = true
+                calculationThread = null
+                return@runOnUiThread
+            }
+
+            val reportCard = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(20, 20, 20, 20)
+                setBackgroundColor(Color.WHITE)
+            }
+            val reportHeading = TextView(this).apply {
+                text = "✦  ASTROLOGY ANALYSIS REPORT"
+                textSize = 20f
+                setTextColor(Color.rgb(36, 75, 56))
+                typeface = Typeface.DEFAULT_BOLD
+                setPadding(0, 0, 0, 6)
+            }
+            reportCard.addView(reportHeading)
+            d1ChartView = createChart(
+                chartLagnaSign,
+                chartPlanetPositions,
+                chartRetrogradeNames,
+                chartTithiSunyaSigns,
+                chartMudakkuSign,
+                nameInput.text.toString().trim(), dateInput.text.toString().trim(),
+                timeInput.text.toString().trim(), placeInput.text.toString().trim()
+            )
+            d1ChartView?.let { chartView ->
+                (chartView.parent as? android.view.ViewGroup)?.removeView(chartView)
+                val vargaNames = arrayOf(
+                    "D1 RASI", "D2 HORA", "D3 DREKKANA", "D4 CHATURTHAMSA",
+                    "D7 SAPTAMSA", "D9 NAVAMSA", "D10 DASAMSA", "D12 DWADASAMSA",
+                    "D16 SHODASHAMSA", "D20 VIMSHAMSA", "D24 CHATURVIMSHAMSA",
+                    "D27 BHAMSHA", "D30 TRIMSHAMSA", "D40 KHAVEDAMSA",
+                    "D45 AKSHAVEDAMSA", "D60 SHASHTIAMSA"
+                )
+                val vargaDisplayNames = arrayOf(
+                    "D1 RASI — ராசி", "D2 HORA — ஹோரா", "D3 DREKKANA — திரேக்காணம்",
+                    "D4 CHATURTHAMSA — சதுர்த்தாம்சம்", "D7 SAPTAMSA — சப்தாம்சம்",
+                    "D9 NAVAMSA — நவாம்சம்", "D10 DASAMSA — தசாம்சம்",
+                    "D12 DWADASAMSA — துவாதசாம்சம்", "D16 SHODASHAMSA — ஷோடசாம்சம்",
+                    "D20 VIMSHAMSA — விம்சாம்சம்", "D24 CHATURVIMSHAMSA — சதுர்விம்சாம்சம்",
+                    "D27 BHAMSHA — பாம்சம்", "D30 TRIMSHAMSA — திரிம்சாம்சம்",
+                    "D40 KHAVEDAMSA — கவேதாம்சம்", "D45 AKSHAVEDAMSA — அக்ஷவேதாம்சம்",
+                    "D60 SHASHTIAMSA — ஷஷ்டியாம்சம்"
+                )
+                val vargaSelector = Spinner(this).apply {
+                    adapter = ArrayAdapter(this@MainActivity,
+                        android.R.layout.simple_spinner_dropdown_item, vargaDisplayNames)
+                    setSelection(0)
+                }
+                reportCard.addView(TextView(this).apply {
+                    text = "SHODASHAVARGA CHART SELECTOR — ஷோடச வர்க்க சக்கரத் தேர்வு"
+                    textSize = 16f
+                    typeface = Typeface.DEFAULT_BOLD
+                    setTextColor(Color.rgb(36, 75, 56))
+                    setPadding(0, 12, 0, 6)
+                })
+                reportCard.addView(vargaSelector, LinearLayout.LayoutParams(-1, -2).apply {
+                    bottomMargin = 8
+                })
+                val chartHeading = TextView(this).apply {
+                    text = "D1 RASI KATTAM"
+                    textSize = 18f
+                    typeface = Typeface.DEFAULT_BOLD
+                    setTextColor(Color.rgb(36, 75, 56))
+                    setPadding(0, 12, 0, 8)
+                }
+                reportCard.addView(chartHeading)
+                reportCard.addView(chartView, LinearLayout.LayoutParams(-1, -2).apply {
+                    bottomMargin = 8
+                })
+                val vargaAnalysisHeading = TextView(this).apply {
+                    text = "D1 RASI — ANALYSIS MODULE"
+                    textSize = 18f
+                    typeface = Typeface.DEFAULT_BOLD
+                    setTextColor(Color.rgb(36, 75, 56))
+                    setPadding(0, 12, 0, 8)
+                }
+                val vargaAnalysisText = TextView(this).apply {
+                    text = buildVargaAnalysisText("D1 RASI", chartLagnaLongitude, chartPlanetPositions, chartLagnaLongitude, chartPlanetPositions)
+                    textSize = 15f
+                    setTextColor(Color.rgb(35, 45, 50))
+                    setPadding(16, 14, 16, 14)
+                    setTextIsSelectable(true)
+                    setBackgroundColor(Color.WHITE)
+                }
+                reportCard.addView(vargaAnalysisHeading)
+                reportCard.addView(vargaAnalysisText, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 10 })
+                var selectedChartView: GridLayout = chartView
+                var selectorInitialized = false
+                vargaSelector.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+                    override fun onNothingSelected(parent: AdapterView<*>?) {}
+                    override fun onItemSelected(parent: AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
+                        if (!selectorInitialized) {
+                            selectorInitialized = true
+                            return
+                        }
+                        chartHeading.text = vargaDisplayNames[position] + " KATTAM — கட்டம்"
+                        // Actual divisional chart conversion for Lagna and all planetary longitudes.
+                        val selectedVarga = vargaNames[position]
+                        val transformedPositions = chartPlanetPositions.mapValues { (_, longitude) ->
+                            calculateVargaPosition(longitude, selectedVarga).longitude
+                        }
+                        val transformedLagnaLongitude = calculateVargaPosition(
+                            chartLagnaLongitude, selectedVarga
+                        ).longitude
+                        val transformedLagnaSign = signIndex(transformedLagnaLongitude)
+                        vargaAnalysisHeading.text = "${vargaDisplayNames[position]} — ANALYSIS MODULE / ஆய்வு"
+                        vargaAnalysisText.text = buildVargaAnalysisText(
+                            selectedVarga, transformedLagnaLongitude, transformedPositions,
+                            chartLagnaLongitude, chartPlanetPositions
+                        )
+                        val refreshedChart = createChart(
+                            transformedLagnaSign, transformedPositions, chartRetrogradeNames,
+                            emptySet(), null,
+                            nameInput.text.toString().trim(), dateInput.text.toString().trim(),
+                            timeInput.text.toString().trim(), placeInput.text.toString().trim(),
+                            chartTitle = selectedVarga
+                        )
+                        val chartIndex = reportCard.indexOfChild(selectedChartView)
+                        if (chartIndex >= 0) {
+                            reportCard.removeViewAt(chartIndex)
+                            reportCard.addView(refreshedChart, chartIndex, LinearLayout.LayoutParams(-1, -2).apply {
+                                bottomMargin = 8
+                            })
+                            selectedChartView = refreshedChart
+                        }
+                    }
+                }
+            }
+            reportCard.addView(TextView(this).apply {
+                text = "Detailed calculation output"
+                textSize = 13f
+                setTextColor(Color.rgb(100, 116, 125))
+                setPadding(0, 0, 0, 16)
+            })
+
+            val actionRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER
+            }
+            val copyButton = Button(this).apply { text = "COPY REPORT" }
+            val shareButton = Button(this).apply { text = "SHARE REPORT" }
+            actionRow.addView(copyButton, LinearLayout.LayoutParams(0, -2, 1f).apply { rightMargin = 8 })
+            actionRow.addView(shareButton, LinearLayout.LayoutParams(0, -2, 1f))
+            reportCard.addView(actionRow)
+
+            val reportScroll = ScrollView(this).apply {
+                setBackgroundColor(Color.rgb(246, 248, 250))
+                isFillViewport = false
+            }
+            val report = TextView(this).apply {
+                text = reportText
+                textSize = 14f
+                typeface = Typeface.MONOSPACE
+                setTextColor(Color.rgb(35, 45, 50))
+                setPadding(16, 18, 16, 18)
+                setTextIsSelectable(true)
+            }
+            val sectionContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            val buckets = linkedMapOf("Planet Analysis" to StringBuilder(), "Bhava Analysis" to StringBuilder(), "Nakshatra Analysis" to StringBuilder(), "Other Analysis" to StringBuilder())
+            reportText.lines().forEach { line ->
+                val lower = line.lowercase(Locale.ROOT)
+                val bucket = when {
+                    lower.contains("nakshatra") || lower.contains("nakṣatra") -> buckets["Nakshatra Analysis"]!!
+                    lower.contains("bhava") || lower.contains("house") -> buckets["Bhava Analysis"]!!
+                    lower.contains("planet") || lower.contains("graha") || lower.contains("rasi") || lower.contains("raasi") -> buckets["Planet Analysis"]!!
+                    else -> buckets["Other Analysis"]!!
+                }
+                bucket.append(line).append('\n')
+            }
+            buckets.forEach { (heading, content) ->
+                if (content.isNotBlank()) {
+                    val section = LinearLayout(this).apply {
+                        orientation = LinearLayout.VERTICAL
+                        setPadding(16, 14, 16, 14)
+                        setBackgroundColor(Color.WHITE)
+                    }
+                    section.addView(TextView(this).apply {
+                        text = heading
+                        textSize = 17f
+                        typeface = Typeface.DEFAULT_BOLD
+                        setTextColor(Color.rgb(36, 75, 56))
+                        setPadding(0, 0, 0, 8)
+                    })
+                    section.addView(TextView(this).apply {
+                        text = content.toString().trim()
+                        textSize = 14f
+                        typeface = Typeface.MONOSPACE
+                        setTextColor(Color.rgb(35, 45, 50))
+                        setTextIsSelectable(true)
+                    })
+                    sectionContainer.addView(section, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 12 })
+                }
+            }
+            reportScroll.addView(sectionContainer)
+            reportCard.addView(reportScroll, LinearLayout.LayoutParams(-1, 700).apply { topMargin = 16 })
+
+            copyButton.setOnClickListener {
+                val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                clipboard.setPrimaryClip(ClipData.newPlainText("Astrology Report", reportText))
+                Toast.makeText(this, "Report copied", Toast.LENGTH_SHORT).show()
+            }
+            shareButton.setOnClickListener {
+                val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_TEXT, reportText)
+                }
+                startActivity(Intent.createChooser(shareIntent, "Share Astrology Report"))
+            }
+            outputLayout.addView(reportCard, LinearLayout.LayoutParams(-1, -1).apply {
+                setMargins(8, 8, 8, 16)
+            })
+            calculationRunning = false
+            calculateButtonRef.isEnabled = true
+            calculationThread = null
         }
         }
         calculationThread = worker
         worker.start()
     }
 
-
-
-    private fun appendCalculationCompletion(result: StringBuilder) {
-
-        result.append("\n")
-        result.append("CALCULATION COMPLETE\n")
-        result.append("Ayanamsa: Lahiri\n")
-        result.append("Node: Mean Node\n")
-        result.append("Step 6: Graha Drishti included\n")
-        result.append("Step 7: Bhava Drishti Received Analysis included\n")
-        result.append("Step 12: Planet Strength Ranking included\n")
-        result.append("Step 13: Integrated Horoscope Analysis included\nStep 14: Integrated Bhava Prediction Score included\nStep 15: Prediction Interpretation Layer included\nStep 16: Planet-specific Bhava Interpretation included\nStep 17: Planetary Influence Integration included\nStep 18: Badhaka Lord Analysis included\nStep 19: Tithi Sunya Analysis included\nStep 20: Experimental Mudakku Rasi Analysis included\nStep 21: Karana Calculation included\nStep 22: Combined Astrological Factor Summary included\nStep 23: 12 Bhava Factor Association included\nStep 24: Bhava Factor Consolidation included\nStep 25: Bhava Factor Context Matrix included\nStep 26: Bhava Lord Cross-Link Matrix included\nStep 27: Bhava Network Summary included\nStep 28: Bhava Network Pattern Analysis included\nStep 29: Bhava Network Connectivity Analysis included\nStep 30: Bhava Network Structural Classification included\nStep 31: Bhava Network Topology Analysis included\nStep 32: Bhava Network Path Analysis included\nStep 33: Bhava Network Influence Propagation included\nStep 34: Bhava Network Dependency Analysis included\nStep 35: Bhava Network Centrality Analysis included\nStep 36: Bhava Network Cluster Analysis included\nStep 37: Bhava Network Cluster Cohesion Analysis included\nStep 38: Bhava Network Articulation Node Analysis included\nStep 39: Bhava Network Bridge-Link Analysis included\nStep 40: Bhava Network Link Redundancy Analysis included\nStep 41: Bhava Network Biconnected Component Analysis included\nStep 42: Bhava Network Block-Cut Tree Analysis included\nStep 43: Bhava Block-Cut Representation Topology Metrics included\nStep 44: Block-Cut Graph Distance and Centrality Metrics included\nStep 45: Component Eccentricity, Radius, Center and Periphery included\nStep 46: Connected-Component Diameter and Distance Profile included\nStep 47: Component Distance Distribution and Global Efficiency included\nStep 48: Degree Distribution and Degree Assortativity included\nStep 49: Local Clustering Coefficient and Graph Transitivity included\nStep 50: K-Core Decomposition included\nStep 51: K-Core Structure Profile included\nStep 52: K-Core Shell and Inter-Shell Edge Profile included\nStep 53: Core-Shell Edge Assortativity included\nStep 54: Core-Shell Connected Component Profile included\nStep 55: Core-Shell Mixing Matrix included\nStep 56: Core-Shell Structural Cohesion included\nStep 57: Core-Shell Neighbor Composition Profile included\nStep 58: Core-Shell Hierarchy Transition Profile included\nStep 59: Core-Shell Retention Profile included\nStep 60: Core-Shell Node Importance Ranking included\nStep 61: Core-Peeling Order Analysis included\nStep 62: Core-Peeling Layer Statistics included\nStep 63: Core-Peeling Persistence & Layer Transition included\nStep 64: Core-Peeling Structural Stability Profile included\nStep 65: Core-Peeling Structural Boundary Analysis included\nStep 66: Boundary Connectivity & Boundary Influence Analysis included\nStep 67: Boundary Bridge & Structural Bottleneck Analysis included\nStep 68: Boundary Vulnerability & Shell Separation Analysis included\nStep 69: Shell Boundary Flow & Structural Interaction Analysis included\nStep 70: Global Shell Interaction Network Analysis included\nStep 71: Shell Interaction Intensity & Participation Analysis included\nStep 72: Shell Interaction Distribution & Balance Analysis included\nStep 73: Node Shell Interaction Centrality & Participation Analysis included\nStep 74: Node Cross-Shell Interaction Diversity Analysis included\nStep 75: Cross-Shell Edge Density & Occupancy Profile included\nStep 76: Shell Gap Connectivity Profile included\nStep 77: Shell Gap Link Share & Entropy Profile included\nStep 78: Shell Gap Weighted Distance Profile included\nStep 79: Shell Gap Cumulative Distribution Profile included\nStep 80: Shell Gap Dispersion and Shape Profile included\nStep 81: Shell Gap Quartile and Robust Spread Profile included\nStep 82: Shell Gap Outlier Detail Profile included\nStep 83: Shell Gap Frequency Concentration Profile included\nStep 84: Shell Gap Frequency Balance Profile included\nStep 85: Shell Gap Comparative Frequency Profile included\nStep 86: Shell Gap Frequency Rank & Relative Deviation Profile included\nStep 87: Shell Gap Comparative Frequency Ratio Profile included\nStep 88: Shell Gap Frequency Comparison Summary included\nStep 89: Shell Gap Frequency Trend Profile included\nStep 90: Shell Gap Trend Stability Profile included\nStep 91: Shell Gap Trend Acceleration Profile included\nStep 92: Shell Gap Trend Third-Difference Profile included\nStep 93: Shell Gap Frequency Turning-Point Profile included\nStep 94: Shell Gap Local Peak & Valley Profile included\nStep 95: Shell Gap Local Peak Prominence Profile included\nStep 96: Shell Gap Local Valley Prominence Profile included\nStep 97: Shell Gap Peak-Valley Contrast Profile included\nStep 98: Shell Gap Peak-Valley Separation Profile included\nStep 99: Shell Gap Peak-Valley Structure Comparison included\nStep 101: Shell Gap Frequency Leave-One-Link-Out Sensitivity included\nStep 102: Cross-Shell Gap Mean and Variance Jackknife Profile included\nStep 103: Cross-Shell Gap Robust Dispersion Profile included\nStep 104: Robust Dispersion Leave-One-Link-Out Sensitivity included\nStep 105: Robust Dispersion Bootstrap Confidence Profile included\nStep 106: Bootstrap Interval Stability Profile included\nStep 107: Bootstrap Distribution Shape Analysis included\nStep 109: Bootstrap Convergence Diagnostics included\nStep 110: Composite Bootstrap Stability Index included\nStep 111: Composite Stability Weight Sensitivity included\nStep 117: Consensus Threshold Sensitivity Profile included\nStep 122: Concentration Profile Transition & Structural Change Analysis included\nStep 118: Consensus Score Distribution & Separation Profile included\nStep 121: Concentration Pattern Persistence & Rank Stability included\n")
-
-    }
 
     private fun appendStep118ConsensusScoreDistribution(
         result: StringBuilder,
@@ -8303,62 +8124,6 @@ runOnUiThread {
 
 
 
-
-private fun appendStep130AssociationNetworkStructuralValidation(
-    result: StringBuilder,
-    step50CoreNumbers: Map<String, Int>,
-    step67CrossShellEdges: List<Pair<String, String>>
-) {
-    result.append("\n=============================\n")
-    result.append("STEP 130 - ASSOCIATION NETWORK STRUCTURAL VALIDATION\n")
-    result.append("=============================\n\n")
-
-    val nodeSet129 = step50CoreNumbers.keys
-    val totalEdges129 = step67CrossShellEdges.size
-    val selfLoops129 = step67CrossShellEdges.count { edge -> edge.first == edge.second }
-    val unknownEndpointEdges129 = step67CrossShellEdges.count { edge ->
-        edge.first !in nodeSet129 || edge.second !in nodeSet129
-    }
-    val validEdges129 = step67CrossShellEdges.filter { edge ->
-        edge.first != edge.second && edge.first in nodeSet129 && edge.second in nodeSet129
-    }
-    val canonicalEdges129 = validEdges129.map { edge ->
-        if (edge.first <= edge.second) edge.first to edge.second else edge.second to edge.first
-    }
-    val uniqueEdges129 = canonicalEdges129.toSet()
-    val duplicateEdgeCount129 = canonicalEdges129.size - uniqueEdges129.size
-    val invalidCoreValues129 = step50CoreNumbers.filterValues { value -> value < 0 }.size
-    val coreValueRange129 = step50CoreNumbers.values
-    val minCore129 = coreValueRange129.minOrNull() ?: 0
-    val maxCore129 = coreValueRange129.maxOrNull() ?: 0
-    val validEdgeRatio129 = if (totalEdges129 > 0) validEdges129.size.toDouble() / totalEdges129 else 0.0
-
-    result.append("Node count: %d\n".format(nodeSet129.size))
-    result.append("Input edge count: %d\n".format(totalEdges129))
-    result.append("Valid non-self edges: %d\n".format(validEdges129.size))
-    result.append("Self-loop edges: %d\n".format(selfLoops129))
-    result.append("Edges with unknown endpoints: %d\n".format(unknownEndpointEdges129))
-    result.append("Duplicate undirected edge observations: %d\n".format(duplicateEdgeCount129.coerceAtLeast(0)))
-    result.append("Unique valid undirected edges: %d\n".format(uniqueEdges129.size))
-    result.append("Valid-edge ratio: %.4f\n".format(validEdgeRatio129.coerceIn(0.0, 1.0)))
-    result.append("Core-number minimum/maximum: %d / %d\n".format(minCore129, maxCore129))
-    result.append("Negative core-number entries: %d\n".format(invalidCoreValues129))
-
-    val checks129 = listOf(
-        "Node map non-empty" to (nodeSet129.isNotEmpty()),
-        "All valid edges have known endpoints" to (unknownEndpointEdges129 == 0),
-        "No self-loop edges" to (selfLoops129 == 0),
-        "No negative core values" to (invalidCoreValues129 == 0),
-        "Core-number range is consistent" to (minCore129 <= maxCore129)
-    )
-    checks129.forEach { (label, passed) ->
-        result.append("%s: %s\n".format(label, if (passed) "PASS" else "CHECK"))
-    }
-    val passed129 = checks129.count { it.second }
-    result.append("\nValidation checks passed: %d/%d\n".format(passed129, checks129.size))
-    result.append(if (passed129 == checks129.size) "STRUCTURAL VALIDATION: PASS\n" else "STRUCTURAL VALIDATION: REVIEW REQUIRED\n")
-    result.append("This validation checks data structure consistency only; it does not establish causal relationships or predictive validity.\n")
-}
 
     private fun appendStep128AssociationBalanceAndReciprocity(
         result: StringBuilder,
@@ -9246,10 +9011,7 @@ private fun appendStep130AssociationNetworkStructuralValidation(
             appendStep125TransitionPatternConcentration(result, step50CoreNumbers, step67CrossShellEdges)
             appendStep126TransitionPatternAssociation(result, step50CoreNumbers, step67CrossShellEdges)
             appendStep127AssociationEntropyAndStrength(result, step50CoreNumbers, step67CrossShellEdges)
-
-
             appendStep128AssociationBalanceAndReciprocity(result, step50CoreNumbers, step67CrossShellEdges)
-            appendStep130AssociationNetworkStructuralValidation(result, step50CoreNumbers, step67CrossShellEdges)
             appendStep129DirectionalAssociationAsymmetry(result, step50CoreNumbers, step67CrossShellEdges)
             appendStep130DirectionalMagnitudeProfile(result, step50CoreNumbers, step67CrossShellEdges)
             appendStep131ScenarioBandPersistence(result, step50CoreNumbers, step67CrossShellEdges)
@@ -11900,5 +11662,67 @@ private fun appendStep130AssociationNetworkStructuralValidation(
         }
         result.append("\nSteps 4511–5000 generated as a grouped descriptive review extension (490 records).\n")
     }
+
+    private fun appendStep29And30BhavaConnectivity(
+        result: StringBuilder,
+        step26LinksByDestination: Map<Int, List<Int>>,
+        lagnaSign: Int,
+        signLords: Array<String>,
+        planetPositions: Map<String, Double>,
+        lagnaSidereal: Double
+    ) {
+        // STEP 29: BHAVA NETWORK CONNECTIVITY ANALYSIS (DESCRIPTIVE)
+        result.append("\n=============================\n")
+        result.append("STEP 29 - BHAVA NETWORK CONNECTIVITY ANALYSIS\n")
+        result.append("=============================\n\n")
+        result.append("Direct house-lord connectivity, incoming links, and isolated nodes are summarized descriptively. No scoring is applied.\n\n")
+
+        val step29OutgoingTargets = mutableMapOf<Int, Int>()
+        val step29IncomingCounts = (1..12).associateWith { (step26LinksByDestination[it] ?: emptyList()).size }
+        for (sourceHouse in 1..12) {
+            val sourceSign = (lagnaSign + sourceHouse - 1) % 12
+            val sourceLord = signLords[sourceSign]
+            val sourceLongitude = planetPositions[sourceLord]
+            val targetHouse = sourceLongitude?.let { houseNumber(it, lagnaSidereal) }
+            if (targetHouse != null && targetHouse in 1..12) step29OutgoingTargets[sourceHouse] = targetHouse
+        }
+        result.append("DIRECT CONNECTIVITY (SOURCE -> DESTINATION)\n")
+        for (sourceHouse in 1..12) {
+            val target = step29OutgoingTargets[sourceHouse]
+            result.append("House $sourceHouse -> ${target?.let { "House $it" } ?: "Unavailable"}\n")
+        }
+        result.append("\nMULTI-LINK DESTINATION HOUSES (2 or more incoming)\n")
+        val step29MultiLinkHouses = (1..12).filter { (step29IncomingCounts[it] ?: 0) >= 2 }
+        result.append(if (step29MultiLinkHouses.isEmpty()) "None identified\n\n" else step29MultiLinkHouses.joinToString { "House $it (${step29IncomingCounts[it]} incoming)" } + "\n\n")
+        result.append("ISOLATED HOUSE NODES (no incoming links and no available outgoing link)\n")
+        val step29IsolatedHouses = (1..12).filter { house -> (step29IncomingCounts[house] ?: 0) == 0 && !step29OutgoingTargets.containsKey(house) }
+        result.append(if (step29IsolatedHouses.isEmpty()) "None identified\n\n" else step29IsolatedHouses.joinToString { "House $it" } + "\n\n")
+        result.append("CONNECTIVITY SUMMARY\n")
+        result.append("Available direct lord-links: ${step29OutgoingTargets.size} of 12\n")
+        result.append("Houses receiving 2 or more links: ${step29MultiLinkHouses.size}\n")
+        result.append("Isolated nodes under the defined criteria: ${step29IsolatedHouses.size}\n")
+        result.append("Step 29 note: connectivity is a structural description only; it does not indicate beneficence, maleficence, strength, or predictive certainty.\n")
+
+        // STEP 30: BHAVA NETWORK STRUCTURAL CLASSIFICATION (DESCRIPTIVE)
+        result.append("\n=============================\n")
+        result.append("STEP 30 - BHAVA NETWORK STRUCTURAL CLASSIFICATION\n")
+        result.append("=============================\n\n")
+        result.append("Classifies houses by incoming lord-link count. These labels are organizational only.\n\n")
+        val step30IncomingCounts = (1..12).associateWith { (step26LinksByDestination[it] ?: emptyList()).size }
+        val step30HighConnectivity = (1..12).filter { (step30IncomingCounts[it] ?: 0) >= 3 }
+        val step30ModerateConnectivity = (1..12).filter { (step30IncomingCounts[it] ?: 0) == 2 }
+        val step30LowConnectivity = (1..12).filter { (step30IncomingCounts[it] ?: 0) == 1 }
+        val step30NoIncoming = (1..12).filter { (step30IncomingCounts[it] ?: 0) == 0 }
+        result.append("HIGH CONNECTIVITY (3 or more incoming links)\n")
+        result.append(if (step30HighConnectivity.isEmpty()) "None identified\n\n" else step30HighConnectivity.joinToString { "House $it (${step30IncomingCounts[it]} links)" } + "\n\n")
+        result.append("MODERATE CONNECTIVITY (2 incoming links)\n")
+        result.append(if (step30ModerateConnectivity.isEmpty()) "None identified\n\n" else step30ModerateConnectivity.joinToString { "House $it (2 links)" } + "\n\n")
+        result.append("LOW CONNECTIVITY (1 incoming link)\n")
+        result.append(if (step30LowConnectivity.isEmpty()) "None identified\n\n" else step30LowConnectivity.joinToString { "House $it (1 link)" } + "\n\n")
+        result.append("NO INCOMING LINK (0 incoming links)\n")
+        result.append(if (step30NoIncoming.isEmpty()) "None identified\n\n" else step30NoIncoming.joinToString { "House $it" } + "\n\n")
+        result.append("Step 30 note: this classification is based only on incoming-link counts and is not an astrological strength score or prediction.\n")
+    }
+
 
 }
