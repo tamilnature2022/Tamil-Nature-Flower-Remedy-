@@ -6179,7 +6179,11 @@ private fun appendStep114RankAgreementRobustness(
             result.append("=============================\n\n")
             result.append("Direct paths, two-step paths, and reachability are summarized from the house-lord network. No scoring or prediction is applied.\n\n")
 
-            val step32Edges = step29OutgoingTargets.filter { (source, target) -> source in 1..12 && target in 1..12 }
+            val step32Edges: Map<Int, Int> = buildMap<Int, Int> {
+                for ((source: Int, target: Int) in step29OutgoingTargets) {
+                    if (source in 1..12 && target in 1..12) put(source, target)
+                }
+            }
             result.append("DIRECT PATHS (one-step connections)\n")
             result.append(if (step32Edges.isEmpty()) "None identified\n\n" else step32Edges.entries.sortedBy { it.key }.joinToString("\n") { "House ${it.key} -> House ${it.value}" } + "\n\n")
 
@@ -6337,11 +6341,11 @@ private fun appendStep114RankAgreementRobustness(
             result.append("=============================\n\n")
             result.append("Centrality measures describe connectivity in the directed house-link network only.\n\n")
 
-            val step35InDegree = (1..12).associateWith { house ->
-                step32Edges.values.count { destination -> destination == house }
+            val step35InDegree: Map<Int, Int> = (1..12).associateWith { house: Int ->
+                step32Edges.values.count { destination: Int -> destination == house }
             }
-            val step35OutDegree = (1..12).associateWith { house ->
-                if (step32Edges[house] != null && step32Edges[house] in 1..12) 1 else 0
+            val step35OutDegree: Map<Int, Int> = (1..12).associateWith { house: Int ->
+                if (step32Edges[house]?.let { destination: Int -> destination in 1..12 } == true) 1 else 0
             }
             val step35MaximumInDegree = step35InDegree.values.maxOrNull() ?: 0
             val step35CentralHouses = step35InDegree.entries
@@ -6391,15 +6395,15 @@ private fun appendStep114RankAgreementRobustness(
             result.append("=============================\n\n")
             result.append("Clusters are weakly connected groups in the house-link network, treating links as undirected for grouping only. No score or prediction is applied.\n\n")
 
-            val step36Adjacency = (1..12).associateWith { mutableSetOf<Int>() }.toMutableMap()
+            val step36Adjacency: MutableMap<Int, MutableSet<Int>> = (1..12).associateWith { mutableSetOf<Int>() }.toMutableMap()
             for ((source, destination) in step32Edges) {
                 if (source in 1..12 && destination in 1..12) {
                     step36Adjacency[source]?.add(destination)
                     step36Adjacency[destination]?.add(source)
                 }
             }
-            val step36Visited = mutableSetOf<Int>()
-            val step36Clusters = mutableListOf<List<Int>>()
+            val step36Visited: MutableSet<Int> = mutableSetOf()
+            val step36Clusters: MutableList<List<Int>> = mutableListOf()
             for (start in 1..12) {
                 if (start in step36Visited) continue
                 val queue = mutableListOf(start)
@@ -6449,7 +6453,7 @@ private fun appendStep114RankAgreementRobustness(
                     Pair(minOf(source, destination), maxOf(source, destination))
                 } else null
             }.toSet()
-            var step37InterClusterEdges = 0
+            var step37InterClusterEdges: Int = 0
             for (edge: Pair<Int, Int> in step37UniqueEdges) {
                 val a: Int = edge.first
                 val b: Int = edge.second
@@ -6458,9 +6462,7 @@ private fun appendStep114RankAgreementRobustness(
             result.append("CLUSTER COHESION DETAILS\n")
             for ((index, cluster) in step36Clusters.withIndex()) {
                 val members = cluster.toSet()
-                val internalEdges: Int = step37UniqueEdges.count { edge: Pair<Int, Int> ->
-                    edge.first in members && edge.second in members
-                }
+                val internalEdges = step37UniqueEdges.count { (a, b) -> a in members && b in members }
                 val possibleEdges = cluster.size * (cluster.size - 1) / 2
                 val density = if (possibleEdges > 0) internalEdges.toDouble() / possibleEdges else 0.0
                 result.append("Cluster ${index + 1}: ${cluster.joinToString { "House $it" }}\n")
