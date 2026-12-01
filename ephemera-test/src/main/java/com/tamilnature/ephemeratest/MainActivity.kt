@@ -138,6 +138,7 @@ class MainActivity : Activity() {
         String.format(Locale.US, "%.6f°", value)
 
     private fun getVargaDignity(planet: String, sign: Int): String {
+        // Traditional natural planetary dignity by the sign occupied in the selected Varga.
         val own = mapOf(
             "சூரியன்" to setOf(4), "சந்திரன்" to setOf(3),
             "செவ்வாய்" to setOf(0, 7), "புதன்" to setOf(2, 5),
@@ -152,10 +153,40 @@ class MainActivity : Activity() {
             "சூரியன்" to 6, "சந்திரன்" to 7, "செவ்வாய்" to 3,
             "புதன்" to 11, "குரு" to 9, "சுக்கிரன்" to 5, "சனி" to 0
         )
+        val friends = mapOf(
+            "சூரியன்" to setOf("சந்திரன்", "செவ்வாய்", "குரு"),
+            "சந்திரன்" to setOf("சூரியன்", "புதன்"),
+            "செவ்வாய்" to setOf("சூரியன்", "சந்திரன்", "குரு"),
+            "புதன்" to setOf("சூரியன்", "சுக்கிரன்"),
+            "குரு" to setOf("சூரியன்", "சந்திரன்", "செவ்வாய்"),
+            "சுக்கிரன்" to setOf("புதன்", "சனி"),
+            "சனி" to setOf("புதன்", "சுக்கிரன்")
+        )
+        val enemies = mapOf(
+            "சூரியன்" to setOf("சுக்கிரன்", "சனி"),
+            "சந்திரன்" to emptySet<String>(),
+            "செவ்வாய்" to setOf("புதன்"),
+            "புதன்" to setOf("சந்திரன்"),
+            "குரு" to setOf("புதன்", "சுக்கிரன்"),
+            "சுக்கிரன்" to setOf("சூரியன்", "சந்திரன்"),
+            "சனி" to setOf("சூரியன்", "சந்திரன்", "செவ்வாய்")
+        )
         if (exalt[planet] == sign) return "உச்சம் (Exaltation)"
         if (debil[planet] == sign) return "நீச்சம் (Debilitation)"
         if (own[planet]?.contains(sign) == true) return "ஆட்சி (Own Sign)"
-        return "Other Sign"
+        val signLord = when (sign) {
+            0, 7 -> "செவ்வாய்"
+            1, 6 -> "சுக்கிரன்"
+            2, 5 -> "புதன்"
+            3 -> "சந்திரன்"
+            4 -> "சூரியன்"
+            8, 11 -> "குரு"
+            9, 10 -> "சனி"
+            else -> return "Other Sign"
+        }
+        if (friends[planet]?.contains(signLord) == true) return "நட்பு (Friendly Sign)"
+        if (enemies[planet]?.contains(signLord) == true) return "பகை (Enemy Sign)"
+        return "சமம் (Neutral Sign)"
     }
 
     private fun buildVargaAnalysisText(chart: String, lagnaLongitude: Double, positions: Map<String, Double>): String {
