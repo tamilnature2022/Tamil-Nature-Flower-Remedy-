@@ -771,6 +771,50 @@ class MainActivity : Activity() {
 
 
 
+    private fun buildVargaCrossValidationReport(
+        d1LagnaLongitude: Double,
+        d1Positions: Map<String, Double>
+    ): String {
+        val chartDomains = listOf(
+            "D1 RASI" to "பொது ஜாதக அடிப்படை",
+            "D2 HORA" to "செல்வம்",
+            "D3 DREKKANA" to "முயற்சி மற்றும் உடன்பிறப்புகள்",
+            "D4 CHATURTHAMSA" to "சொத்து",
+            "D7 SAPTAMSA" to "சந்ததி",
+            "D9 NAVAMSA" to "தர்மம் மற்றும் திருமணம்",
+            "D10 DASAMSA" to "தொழில்",
+            "D12 DWADASAMSA" to "பெற்றோர் மற்றும் மரபு",
+            "D16 SHODASHAMSA" to "வசதிகள்",
+            "D20 VIMSHAMSA" to "ஆன்மிகம்",
+            "D24 CHATURVIMSHAMSA" to "கல்வி",
+            "D27 BHAMSHA" to "உட்பலம்",
+            "D30 TRIMSHAMSA" to "சவால்கள்",
+            "D40 KHAVEDAMSA" to "மரபு குறியீடுகள்",
+            "D45 AKSHAVEDAMSA" to "குணநிலை மற்றும் மரபு",
+            "D60 SHASHTIAMSA" to "நுண்ணிய கர்மச் சூழல்"
+        )
+        val snapshots = chartDomains.map { (chart, domain) ->
+            val lagna = if (chart == "D1 RASI") d1LagnaLongitude
+                else calculateVargaPosition(d1LagnaLongitude, chart).longitude
+            val transformed = if (chart == "D1 RASI") d1Positions
+                else d1Positions.mapValues { (_, longitude) ->
+                    calculateVargaPosition(longitude, chart).longitude
+                }
+            val signs = transformed.mapValues { (_, longitude) -> signIndex(longitude) }
+            val dignities = signs.mapValues { (planet, sign) ->
+                getVargaDignity(planet, sign)
+            }
+            VargaCrossValidationEngine.ChartSnapshot(
+                chartName = chart,
+                domainName = domain,
+                lagnaSign = signIndex(lagna),
+                planetSigns = signs,
+                planetDignities = dignities
+            )
+        }
+        return VargaCrossValidationEngine.buildReport(snapshots, rasiNames)
+    }
+
     private fun buildVargaDomainSynthesisReport(
         d1LagnaLongitude: Double,
         d1Positions: Map<String, Double>
@@ -817,7 +861,7 @@ class MainActivity : Activity() {
                     val lordSign = signIndex(it)
                     "${rasiNames[lordSign]} (${getVargaDignity(lord, lordSign)})"
                 } ?: "தகவல் இல்லை"
-                "${house}-ம் பாவம் ${rasiNames[sign]} | கிரகங்கள்: ${occupants.ifEmpty { listOf("இல்லை") }.joinToString(", ")} | அதிபதி: $lord | அதிபதி நிலை: $lordInfo"
+                "${house}-ம் பாவம் ${rasiNames[sign]} | கிரகங்கள்: ${occupants.toList().ifEmpty { listOf("இல்லை") }.joinToString(", ")} | அதிபதி: $lord | அதிபதி நிலை: $lordInfo"
             }
             val planetSummary = transformed.map { (planet, longitude) ->
                 val sign = signIndex(longitude)
@@ -999,7 +1043,8 @@ class MainActivity : Activity() {
             buildVargaStrengthRankingReport(d1LagnaLongitude, d1Positions) +
             buildVargaAspectAnalysisReport(d1LagnaLongitude, d1Positions) +
             buildVargaBhavaSynthesisReport(d1LagnaLongitude, d1Positions) +
-            buildVargaDomainSynthesisReport(d1LagnaLongitude, d1Positions)
+            buildVargaDomainSynthesisReport(d1LagnaLongitude, d1Positions) +
+            buildVargaCrossValidationReport(d1LagnaLongitude, d1Positions)
     }
 
     private fun buildMasterPredictionEngineText(
