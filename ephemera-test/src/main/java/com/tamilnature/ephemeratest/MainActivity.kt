@@ -1253,7 +1253,71 @@ class MainActivity : Activity() {
             buildPlanetaryVargaInterpretationReport(d1LagnaLongitude, d1Positions) +
             buildVargaHouseLordAspectReport(d1LagnaLongitude, d1Positions) +
             buildVargaYogaCombinationReport(d1LagnaLongitude, d1Positions) +
-            buildVargaConflictReviewReport(d1LagnaLongitude, d1Positions)
+            buildVargaConflictReviewReport(d1LagnaLongitude, d1Positions) +
+            buildVargaLifeDomainPredictionReport(d1LagnaLongitude, d1Positions)
+    }
+
+    private fun buildVargaLifeDomainPredictionReport(
+        d1LagnaLongitude: Double,
+        d1Positions: Map<String, Double>
+    ): String {
+        val definitions = listOf(
+            Triple("WEALTH", "செல்வம் மற்றும் வருமானம்", "D2 HORA" to listOf(2, 11)),
+            Triple("SIBLINGS & EFFORT", "உடன்பிறப்புகள் மற்றும் முயற்சி", "D3 DREKKANA" to listOf(3, 6, 11)),
+            Triple("PROPERTY", "சொத்து மற்றும் வீடு", "D4 CHATURTHAMSA" to listOf(4, 9, 1)),
+            Triple("CHILDREN", "சந்ததி", "D7 SAPTAMSA" to listOf(5, 7, 9)),
+            Triple("MARRIAGE & DHARMA", "திருமணம் மற்றும் தர்மம்", "D9 NAVAMSA" to listOf(7, 9, 1)),
+            Triple("CAREER", "தொழில் மற்றும் பணிநிலை", "D10 DASAMSA" to listOf(10, 6, 2, 11)),
+            Triple("PARENTS & LINEAGE", "பெற்றோர் மற்றும் மரபு", "D12 DWADASAMSA" to listOf(4, 9, 1)),
+            Triple("VEHICLES & COMFORT", "வாகனம் மற்றும் வசதிகள்", "D16 SHODASHAMSA" to listOf(4, 12, 1)),
+            Triple("SPIRITUALITY", "ஆன்மிகம்", "D20 VIMSHAMSA" to listOf(5, 9, 12, 1)),
+            Triple("EDUCATION", "கல்வி", "D24 CHATURVIMSHAMSA" to listOf(2, 4, 5, 9)),
+            Triple("INNER STRENGTH", "உட்பலம்", "D27 BHAMSHA" to listOf(1, 3, 6, 10)),
+            Triple("CHALLENGES", "சவால்கள்", "D30 TRIMSHAMSA" to listOf(6, 8, 12, 1)),
+            Triple("ANCESTRAL THEMES", "மரபு சார்ந்த குறியீடுகள்", "D40 KHAVEDAMSA" to listOf(4, 9, 1)),
+            Triple("CHARACTER & LEGACY", "குணநிலை மற்றும் மரபுத் தொடர்ச்சி", "D45 AKSHAVEDAMSA" to listOf(9, 10, 1)),
+            Triple("SUBTLE KARMIC CONTEXT", "நுண்ணிய கர்மச் சூழல்", "D60 SHASHTIAMSA" to listOf(1, 5, 9, 12))
+        )
+
+        val domains = definitions.map { (code, tamilTitle, chartAndHouses) ->
+            val (chart, houses) = chartAndHouses
+            val lagnaLongitude = calculateVargaPosition(d1LagnaLongitude, chart).longitude
+            val lagnaSign = signIndex(lagnaLongitude)
+            val transformed = d1Positions.mapValues { (_, longitude) ->
+                calculateVargaPosition(longitude, chart).longitude
+            }
+            val planetSigns = transformed.mapValues { (_, longitude) -> signIndex(longitude) }
+            val houseStates = houses.map { house ->
+                val houseSign = (lagnaSign + house - 1) % 12
+                val occupants = planetSigns.filterValues { it == houseSign }.keys.toList()
+                val lord = getHouseLord(house, lagnaSign)
+                val lordSign = planetSigns[lord] ?: houseSign
+                val lordHouse = ((lordSign - lagnaSign + 12) % 12) + 1
+                val dignity = getVargaDignity(lord, lordSign)
+                val aspecting = planetSigns.filter { (planet, sign) ->
+                    val sourceHouse = ((sign - lagnaSign + 12) % 12) + 1
+                    house in getGrahaAspectsFromHouse(sourceHouse, planet)
+                }.keys.toList()
+                VargaLifeDomainPredictionEngine.HouseState(
+                    chartName = chart,
+                    house = house,
+                    signIndex = houseSign,
+                    occupants = occupants,
+                    lord = lord,
+                    lordHouse = lordHouse,
+                    lordDignity = dignity,
+                    aspectingPlanets = aspecting
+                )
+            }
+            VargaLifeDomainPredictionEngine.DomainState(
+                title = code,
+                tamilTitle = tamilTitle,
+                focus = houses.joinToString(", ") { "${it}ம் வீடு" },
+                chartName = chart,
+                houses = houseStates
+            )
+        }
+        return VargaLifeDomainPredictionEngine.buildReport(domains, rasiNames)
     }
 
     private fun buildMasterPredictionEngineText(
