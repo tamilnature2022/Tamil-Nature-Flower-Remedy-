@@ -14,8 +14,16 @@ internal object VargaCalculationEngine {
         val normalized = normalize(longitude)
         val degreeInSign = normalized % 30.0
         val size = 30.0 / divisions
-        val division = (degreeInSign / size).toInt().coerceIn(0, divisions - 1)
-        val remaining = degreeInSign - division * size
+
+        // Avoid assigning an exact division boundary to the previous segment
+        // because of floating-point values such as 0.9999999999999999.
+        val boundaryTolerance = 1e-10
+        val division = ((degreeInSign / size) + boundaryTolerance)
+            .toInt()
+            .coerceIn(0, divisions - 1)
+
+        // Clamp tiny negative residuals produced at exact boundaries to zero.
+        val remaining = (degreeInSign - division * size).coerceAtLeast(0.0)
         val targetDegree = remaining * divisions
         val targetSign = (startingSign + division) % 12
         val targetLongitude = targetSign * 30.0 + targetDegree
