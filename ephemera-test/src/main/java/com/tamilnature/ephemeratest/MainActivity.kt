@@ -285,7 +285,10 @@ class MainActivity : Activity() {
         if (chart == "D3 DREKKANA") {
             sb.append(buildD3DrekkanaInterpretation(lagnaSign, positions))
         }
-        if (chart != "D1 RASI" && chart != "D2 HORA" && chart != "D3 DREKKANA") {
+        if (chart == "D4 CHATURTHAMSA") {
+            sb.append(buildD4ChaturthamsaInterpretation(lagnaSign, positions))
+        }
+        if (chart != "D1 RASI" && chart != "D2 HORA" && chart != "D3 DREKKANA" && chart != "D4 CHATURTHAMSA") {
             sb.append(buildAllRemainingVargaInterpretation(chart, lagnaSign, positions))
         }
 
@@ -423,6 +426,18 @@ class MainActivity : Activity() {
 
     private fun buildD2HoraInterpretation(lagnaSign: Int, positions: Map<String, Double>): String {
         return D2AnalysisEngine.buildD2HoraInterpretation(
+            lagnaSign = lagnaSign,
+            positions = positions,
+            rasiNames = rasiNames,
+            signIndex = ::signIndex,
+            getHouseLord = ::getHouseLord,
+            getVargaDignity = ::getVargaDignity,
+            getGrahaAspectsFromHouse = ::getGrahaAspectsFromHouse
+        )
+    }
+
+    private fun buildD4ChaturthamsaInterpretation(lagnaSign: Int, positions: Map<String, Double>): String {
+        return D4AnalysisEngine.buildD4ChaturthamsaInterpretation(
             lagnaSign = lagnaSign,
             positions = positions,
             rasiNames = rasiNames,
