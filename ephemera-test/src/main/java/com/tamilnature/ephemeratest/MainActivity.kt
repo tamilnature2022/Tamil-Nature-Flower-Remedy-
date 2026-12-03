@@ -766,6 +766,37 @@ class MainActivity : Activity() {
     )
 
     // MASTER PREDICTION ENGINE: D1 foundation + selected divisional chart synthesis (D1 self-comparison skipped).
+
+    private fun buildD1ToD60MasterVargaReport(
+        d1LagnaLongitude: Double,
+        d1Positions: Map<String, Double>
+    ): String {
+        val chartNames = listOf(
+            "D1 RASI", "D2 HORA", "D3 DREKKANA", "D4 CHATURTHAMSA",
+            "D7 SAPTAMSA", "D9 NAVAMSA", "D10 DASAMSA", "D12 DWADASAMSA",
+            "D16 SHODASHAMSA", "D20 VIMSHAMSA", "D24 CHATURVIMSHAMSA",
+            "D27 BHAMSHA", "D30 TRIMSHAMSA", "D40 KHAVEDAMSA",
+            "D45 AKSHAVEDAMSA", "D60 SHASHTIAMSA"
+        )
+        val snapshots = chartNames.map { chart ->
+            val lagna = if (chart == "D1 RASI") d1LagnaLongitude
+                        else calculateVargaPosition(d1LagnaLongitude, chart).longitude
+            val transformed = if (chart == "D1 RASI") d1Positions
+                              else d1Positions.mapValues { (_, longitude) ->
+                                  calculateVargaPosition(longitude, chart).longitude
+                              }
+            val signs = transformed.mapValues { (_, longitude) -> signIndex(longitude) }
+            val dignities = signs.mapValues { (planet, sign) -> getVargaDignity(planet, sign) }
+            MasterVargaPredictionEngine.VargaSnapshot(
+                chartName = chart,
+                lagnaSign = signIndex(lagna),
+                planetSigns = signs,
+                planetDignities = dignities
+            )
+        }
+        return MasterVargaPredictionEngine.buildReport(snapshots, rasiNames)
+    }
+
     private fun buildMasterPredictionEngineText(
         chart: String, selectedLagnaLongitude: Double, selectedPositions: Map<String, Double>,
         d1LagnaLongitude: Double, d1Positions: Map<String, Double>
@@ -825,6 +856,7 @@ class MainActivity : Activity() {
         sb.append(buildPhase17ScoreBandDashboard(chart, phase8Scores))
         sb.append(buildPhase18MultiVargaComparison(d1LagnaLongitude, d1Positions))
         sb.append(buildPhase19MultiVargaInterpretationMatrix(d1LagnaLongitude, d1Positions))
+        sb.append(buildD1ToD60MasterVargaReport(d1LagnaLongitude, d1Positions))
         val masterReport = sb.toString()
         sb.append(buildPhase9ReportValidation(chart, focusHouses, phase8Scores, masterReport))
         return sb.toString()
