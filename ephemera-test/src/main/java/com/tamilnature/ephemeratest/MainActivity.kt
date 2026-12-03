@@ -770,6 +770,70 @@ class MainActivity : Activity() {
 
 
 
+
+    private fun buildVargaDomainSynthesisReport(
+        d1LagnaLongitude: Double,
+        d1Positions: Map<String, Double>
+    ): String {
+        data class DomainSpec(
+            val chart: String,
+            val domain: String,
+            val houses: List<Int>
+        )
+
+        val specs = listOf(
+            DomainSpec("D1 RASI", "முழுமையான ஜாதக அடிப்படை", listOf(1, 7, 9, 10)),
+            DomainSpec("D2 HORA", "செல்வம் மற்றும் வளங்கள்", listOf(2, 11)),
+            DomainSpec("D3 DREKKANA", "சகோதரர்கள், தைரியம் மற்றும் முயற்சி", listOf(3, 6)),
+            DomainSpec("D4 CHATURTHAMSA", "சொத்து, வீடு மற்றும் அடிப்படை வசதிகள்", listOf(4, 8)),
+            DomainSpec("D7 SAPTAMSA", "குழந்தைகள் மற்றும் சந்ததி", listOf(5, 9)),
+            DomainSpec("D9 NAVAMSA", "தர்மம், திருமண வாழ்க்கை மற்றும் கிரக தரம்", listOf(7, 9)),
+            DomainSpec("D10 DASAMSA", "தொழில், பொறுப்பு மற்றும் சமூகச் செயல்", listOf(6, 10)),
+            DomainSpec("D12 DWADASAMSA", "பெற்றோர் மற்றும் குடும்ப மரபு", listOf(4, 9)),
+            DomainSpec("D16 SHODASHAMSA", "வாகனம், சுகம் மற்றும் வசதிகள்", listOf(4, 12)),
+            DomainSpec("D20 VIMSHAMSA", "ஆன்மிகப் பயிற்சி மற்றும் வழிபாடு", listOf(5, 9, 12)),
+            DomainSpec("D24 CHATURVIMSHAMSA", "கல்வி, கற்றல் மற்றும் அறிவு", listOf(4, 5, 9)),
+            DomainSpec("D27 BHAMSHA", "உள் வலிமை மற்றும் பலவீனக் குறியீடுகள்", listOf(1, 3, 6)),
+            DomainSpec("D30 TRIMSHAMSA", "சவால்கள் மற்றும் பாதிப்பு குறியீடுகள்", listOf(6, 8, 12)),
+            DomainSpec("D40 KHAVEDAMSA", "மரபு சார்ந்த சுப/அசுபக் குறியீடுகள்", listOf(4, 9)),
+            DomainSpec("D45 AKSHAVEDAMSA", "குணநிலை, நெறி மற்றும் மரபு", listOf(1, 9, 10)),
+            DomainSpec("D60 SHASHTIAMSA", "நுண்ணிய கர்மச் சூழல் குறியீடுகள்", listOf(1, 5, 9, 12))
+        )
+
+        val snapshots = specs.map { spec ->
+            val lagnaLongitude = if (spec.chart == "D1 RASI") d1LagnaLongitude
+                else calculateVargaPosition(d1LagnaLongitude, spec.chart).longitude
+            val lagnaSign = signIndex(lagnaLongitude)
+            val transformed = if (spec.chart == "D1 RASI") d1Positions
+                else d1Positions.mapValues { (_, longitude) ->
+                    calculateVargaPosition(longitude, spec.chart).longitude
+                }
+            val houseSummary = spec.houses.map { house ->
+                val sign = (lagnaSign + house - 1) % 12
+                val occupants = transformed.filter { signIndex(it.value) == sign }.keys
+                val lord = getHouseLord(house, lagnaSign)
+                val lordLongitude = transformed[lord]
+                val lordInfo = lordLongitude?.let {
+                    val lordSign = signIndex(it)
+                    "${rasiNames[lordSign]} (${getVargaDignity(lord, lordSign)})"
+                } ?: "தகவல் இல்லை"
+                "${house}-ம் பாவம் ${rasiNames[sign]} | கிரகங்கள்: ${occupants.ifEmpty { listOf("இல்லை") }.joinToString(", ")} | அதிபதி: $lord | அதிபதி நிலை: $lordInfo"
+            }
+            val planetSummary = transformed.map { (planet, longitude) ->
+                val sign = signIndex(longitude)
+                "$planet — ${rasiNames[sign]}, ${getVargaDignity(planet, sign)}"
+            }
+            VargaDomainSynthesisEngine.DomainSnapshot(
+                chartName = spec.chart,
+                domainName = spec.domain,
+                lagnaSignName = rasiNames[lagnaSign],
+                keyHouseSummary = houseSummary,
+                planetSummary = planetSummary
+            )
+        }
+        return VargaDomainSynthesisEngine.buildReport(snapshots)
+    }
+
     private fun buildVargaBhavaSynthesisReport(
         d1LagnaLongitude: Double,
         d1Positions: Map<String, Double>
@@ -934,7 +998,8 @@ class MainActivity : Activity() {
         return MasterVargaPredictionEngine.buildReport(snapshots, rasiNames) +
             buildVargaStrengthRankingReport(d1LagnaLongitude, d1Positions) +
             buildVargaAspectAnalysisReport(d1LagnaLongitude, d1Positions) +
-            buildVargaBhavaSynthesisReport(d1LagnaLongitude, d1Positions)
+            buildVargaBhavaSynthesisReport(d1LagnaLongitude, d1Positions) +
+            buildVargaDomainSynthesisReport(d1LagnaLongitude, d1Positions)
     }
 
     private fun buildMasterPredictionEngineText(
