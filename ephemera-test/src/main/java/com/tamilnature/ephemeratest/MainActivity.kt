@@ -769,6 +769,59 @@ class MainActivity : Activity() {
 
 
 
+
+    private fun buildVargaBhavaSynthesisReport(
+        d1LagnaLongitude: Double,
+        d1Positions: Map<String, Double>
+    ): String {
+        val chartNames = listOf(
+            "D1 RASI", "D2 HORA", "D3 DREKKANA", "D4 CHATURTHAMSA",
+            "D7 SAPTAMSA", "D9 NAVAMSA", "D10 DASAMSA", "D12 DWADASAMSA",
+            "D16 SHODASHAMSA", "D20 VIMSHAMSA", "D24 CHATURVIMSHAMSA",
+            "D27 BHAMSHA", "D30 TRIMSHAMSA", "D40 KHAVEDAMSA",
+            "D45 AKSHAVEDAMSA", "D60 SHASHTIAMSA"
+        )
+        val records = mutableListOf<VargaBhavaSynthesisEngine.BhavaRecord>()
+        for (chart in chartNames) {
+            val lagnaLongitude = if (chart == "D1 RASI") d1LagnaLongitude
+                else calculateVargaPosition(d1LagnaLongitude, chart).longitude
+            val lagnaSign = signIndex(lagnaLongitude)
+            val transformed = if (chart == "D1 RASI") d1Positions
+                else d1Positions.mapValues { (_, longitude) ->
+                    calculateVargaPosition(longitude, chart).longitude
+                }
+            for (house in 1..12) {
+                val houseSign = (lagnaSign + house - 1) % 12
+                val occupants = transformed.filter { signIndex(it.value) == houseSign }.keys.toList()
+                val lord = getHouseLord(house, lagnaSign)
+                val lordLongitude = transformed[lord]
+                val lordHouse = lordLongitude?.let {
+                    ((signIndex(it) - lagnaSign + 12) % 12) + 1
+                }
+                val lordDignity = lordLongitude?.let {
+                    getVargaDignity(lord, signIndex(it))
+                } ?: "நிலை கிடைக்கவில்லை"
+                val aspecting = transformed.mapNotNull { (planet, longitude) ->
+                    val sourceHouse = ((signIndex(longitude) - lagnaSign + 12) % 12) + 1
+                    if (house in getGrahaAspectsFromHouse(sourceHouse, planet)) planet else null
+                }.distinct()
+                records.add(
+                    VargaBhavaSynthesisEngine.BhavaRecord(
+                        chartName = chart,
+                        house = house,
+                        signName = rasiNames[houseSign],
+                        occupants = occupants,
+                        lord = lord,
+                        lordHouse = lordHouse,
+                        lordDignity = lordDignity,
+                        aspectingPlanets = aspecting
+                    )
+                )
+            }
+        }
+        return VargaBhavaSynthesisEngine.buildReport(records)
+    }
+
     private fun buildVargaAspectAnalysisReport(
         d1LagnaLongitude: Double,
         d1Positions: Map<String, Double>
@@ -880,7 +933,8 @@ class MainActivity : Activity() {
         }
         return MasterVargaPredictionEngine.buildReport(snapshots, rasiNames) +
             buildVargaStrengthRankingReport(d1LagnaLongitude, d1Positions) +
-            buildVargaAspectAnalysisReport(d1LagnaLongitude, d1Positions)
+            buildVargaAspectAnalysisReport(d1LagnaLongitude, d1Positions) +
+            buildVargaBhavaSynthesisReport(d1LagnaLongitude, d1Positions)
     }
 
     private fun buildMasterPredictionEngineText(
