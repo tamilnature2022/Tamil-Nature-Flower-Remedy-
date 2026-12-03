@@ -1012,6 +1012,46 @@ class MainActivity : Activity() {
         return VargaStrengthRankingEngine.buildReport(inputs)
     }
 
+    private fun buildVargaConflictReviewReport(
+        d1LagnaLongitude: Double,
+        d1Positions: Map<String, Double>
+    ): String {
+        val chartDomains = listOf(
+            "D1 RASI" to "பொது ஜாதக அடிப்படை",
+            "D2 HORA" to "செல்வம் மற்றும் வளங்கள்",
+            "D3 DREKKANA" to "முயற்சி மற்றும் உடன்பிறப்புகள்",
+            "D4 CHATURTHAMSA" to "சொத்து மற்றும் வீடு",
+            "D7 SAPTAMSA" to "சந்ததி",
+            "D9 NAVAMSA" to "தர்மம் மற்றும் திருமணம்",
+            "D10 DASAMSA" to "தொழில்",
+            "D12 DWADASAMSA" to "பெற்றோர் மற்றும் மரபு",
+            "D16 SHODASHAMSA" to "வாகனம் மற்றும் வசதிகள்",
+            "D20 VIMSHAMSA" to "ஆன்மிகம்",
+            "D24 CHATURVIMSHAMSA" to "கல்வி",
+            "D27 BHAMSHA" to "உட்பலம்",
+            "D30 TRIMSHAMSA" to "சவால்கள்",
+            "D40 KHAVEDAMSA" to "மரபு குறியீடுகள்",
+            "D45 AKSHAVEDAMSA" to "குணநிலை மற்றும் மரபு",
+            "D60 SHASHTIAMSA" to "நுண்ணிய கர்மச் சூழல்"
+        )
+        val chartStates = chartDomains.map { (chart, domain) ->
+            val transformed = if (chart == "D1 RASI") d1Positions
+                else d1Positions.mapValues { (_, longitude) ->
+                    calculateVargaPosition(longitude, chart).longitude
+                }
+            val planetStates = transformed.map { (planet, longitude) ->
+                val sign = signIndex(longitude)
+                VargaConflictReviewEngine.PlanetState(
+                    planet = planet,
+                    signIndex = sign,
+                    dignity = getVargaDignity(planet, sign)
+                )
+            }
+            VargaConflictReviewEngine.ChartState(chart, domain, planetStates)
+        }
+        return VargaConflictReviewEngine.buildReport(chartStates, rasiNames)
+    }
+
     private fun buildVargaYogaCombinationReport(
         d1LagnaLongitude: Double,
         d1Positions: Map<String, Double>
@@ -1212,7 +1252,8 @@ class MainActivity : Activity() {
             buildVargaCrossValidationReport(d1LagnaLongitude, d1Positions) +
             buildPlanetaryVargaInterpretationReport(d1LagnaLongitude, d1Positions) +
             buildVargaHouseLordAspectReport(d1LagnaLongitude, d1Positions) +
-            buildVargaYogaCombinationReport(d1LagnaLongitude, d1Positions)
+            buildVargaYogaCombinationReport(d1LagnaLongitude, d1Positions) +
+            buildVargaConflictReviewReport(d1LagnaLongitude, d1Positions)
     }
 
     private fun buildMasterPredictionEngineText(
