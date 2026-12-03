@@ -767,6 +767,52 @@ class MainActivity : Activity() {
 
     // MASTER PREDICTION ENGINE: D1 foundation + selected divisional chart synthesis (D1 self-comparison skipped).
 
+
+    private fun buildVargaStrengthRankingReport(
+        d1LagnaLongitude: Double,
+        d1Positions: Map<String, Double>
+    ): String {
+        val chartNames = listOf(
+            "D1 RASI", "D2 HORA", "D3 DREKKANA", "D4 CHATURTHAMSA",
+            "D7 SAPTAMSA", "D9 NAVAMSA", "D10 DASAMSA", "D12 DWADASAMSA",
+            "D16 SHODASHAMSA", "D20 VIMSHAMSA", "D24 CHATURVIMSHAMSA",
+            "D27 BHAMSHA", "D30 TRIMSHAMSA", "D40 KHAVEDAMSA",
+            "D45 AKSHAVEDAMSA", "D60 SHASHTIAMSA"
+        )
+        val inputs = mutableListOf<VargaStrengthRankingEngine.PlanetStrengthInput>()
+        for (chart in chartNames) {
+            val lagnaLongitude = if (chart == "D1 RASI") d1LagnaLongitude
+                else calculateVargaPosition(d1LagnaLongitude, chart).longitude
+            val lagnaSign = signIndex(lagnaLongitude)
+            val transformed = if (chart == "D1 RASI") d1Positions
+                else d1Positions.mapValues { (_, longitude) ->
+                    calculateVargaPosition(longitude, chart).longitude
+                }
+            val signs = transformed.mapValues { (_, longitude) -> signIndex(longitude) }
+            val keyLords = setOf(1, 5, 9, 10).map { getHouseLord(it, lagnaSign) }.toSet()
+            for ((planet, sign) in signs) {
+                val planetHouse = ((sign - lagnaSign + 12) % 12) + 1
+                val aspectCount = transformed.count { (sourcePlanet, sourceLongitude) ->
+                    if (sourcePlanet == planet) false else {
+                        val sourceHouse = ((signIndex(sourceLongitude) - lagnaSign + 12) % 12) + 1
+                        planetHouse in getGrahaAspectsFromHouse(sourceHouse, sourcePlanet)
+                    }
+                }
+                inputs.add(
+                    VargaStrengthRankingEngine.PlanetStrengthInput(
+                        chartName = chart,
+                        planet = planet,
+                        sign = sign,
+                        dignity = getVargaDignity(planet, sign),
+                        aspectCount = aspectCount,
+                        isKeyHouseLord = planet in keyLords
+                    )
+                )
+            }
+        }
+        return VargaStrengthRankingEngine.buildReport(inputs)
+    }
+
     private fun buildD1ToD60MasterVargaReport(
         d1LagnaLongitude: Double,
         d1Positions: Map<String, Double>
@@ -794,7 +840,8 @@ class MainActivity : Activity() {
                 planetDignities = dignities
             )
         }
-        return MasterVargaPredictionEngine.buildReport(snapshots, rasiNames)
+        return MasterVargaPredictionEngine.buildReport(snapshots, rasiNames) +
+            buildVargaStrengthRankingReport(d1LagnaLongitude, d1Positions)
     }
 
     private fun buildMasterPredictionEngineText(
