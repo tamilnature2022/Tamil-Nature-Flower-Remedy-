@@ -1320,7 +1320,7 @@ class MainActivity : Activity() {
         return VargaLifeDomainPredictionEngine.buildReport(
             domains,
             rasiNames.toList()
-        )
+        ) + VargaLifeDomainRankingEngine.buildReport(domains)
     }
 
     private fun buildMasterPredictionEngineText(
