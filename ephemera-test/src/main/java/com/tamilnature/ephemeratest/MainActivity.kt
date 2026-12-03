@@ -1012,6 +1012,33 @@ class MainActivity : Activity() {
         return VargaStrengthRankingEngine.buildReport(inputs)
     }
 
+    private fun buildPlanetaryVargaInterpretationReport(
+        d1LagnaLongitude: Double,
+        d1Positions: Map<String, Double>
+    ): String {
+        val chartNames = listOf(
+            "D1 RASI", "D2 HORA", "D3 DREKKANA", "D4 CHATURTHAMSA",
+            "D7 SAPTAMSA", "D9 NAVAMSA", "D10 DASAMSA", "D12 DWADASAMSA",
+            "D16 SHODASHAMSA", "D20 VIMSHAMSA", "D24 CHATURVIMSHAMSA",
+            "D27 BHAMSHA", "D30 TRIMSHAMSA", "D40 KHAVEDAMSA",
+            "D45 AKSHAVEDAMSA", "D60 SHASHTIAMSA"
+        )
+        val planets = d1Positions.keys.map { planet ->
+            val placements = chartNames.map { chart ->
+                val longitude = if (chart == "D1 RASI") d1Positions[planet]!!
+                    else calculateVargaPosition(d1Positions[planet]!!, chart).longitude
+                val sign = signIndex(longitude)
+                PlanetaryVargaInterpretationEngine.VargaPlanetData(
+                    chartName = chart,
+                    signIndex = sign,
+                    dignity = getVargaDignity(planet, sign)
+                )
+            }
+            PlanetaryVargaInterpretationEngine.PlanetData(planet, placements)
+        }
+        return PlanetaryVargaInterpretationEngine.buildReport(planets, rasiNames)
+    }
+
     private fun buildFinalVargaIntegratedReport(
         chart: String,
         focusHouses: List<Int>,
@@ -1058,7 +1085,8 @@ class MainActivity : Activity() {
             buildVargaAspectAnalysisReport(d1LagnaLongitude, d1Positions) +
             buildVargaBhavaSynthesisReport(d1LagnaLongitude, d1Positions) +
             buildVargaDomainSynthesisReport(d1LagnaLongitude, d1Positions) +
-            buildVargaCrossValidationReport(d1LagnaLongitude, d1Positions)
+            buildVargaCrossValidationReport(d1LagnaLongitude, d1Positions) +
+            buildPlanetaryVargaInterpretationReport(d1LagnaLongitude, d1Positions)
     }
 
     private fun buildMasterPredictionEngineText(
