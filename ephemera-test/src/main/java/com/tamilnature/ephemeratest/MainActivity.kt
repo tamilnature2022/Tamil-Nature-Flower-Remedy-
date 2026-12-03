@@ -1012,6 +1012,76 @@ class MainActivity : Activity() {
         return VargaStrengthRankingEngine.buildReport(inputs)
     }
 
+    private fun buildVargaYogaCombinationReport(
+        d1LagnaLongitude: Double,
+        d1Positions: Map<String, Double>
+    ): String {
+        val chartNames = listOf(
+            "D1 RASI", "D2 HORA", "D3 DREKKANA", "D4 CHATURTHAMSA",
+            "D7 SAPTAMSA", "D9 NAVAMSA", "D10 DASAMSA", "D12 DWADASAMSA",
+            "D16 SHODASHAMSA", "D20 VIMSHAMSA", "D24 CHATURVIMSHAMSA",
+            "D27 BHAMSHA", "D30 TRIMSHAMSA", "D40 KHAVEDAMSA",
+            "D45 AKSHAVEDAMSA", "D60 SHASHTIAMSA"
+        )
+        val signLords = arrayOf(
+            "செவ்வாய்", "சுக்கிரன்", "புதன்", "சந்திரன்",
+            "சூரியன்", "புதன்", "சுக்கிரன்", "செவ்வாய்",
+            "குரு", "சனி", "சனி", "குரு"
+        )
+        val chartData = chartNames.map { chart ->
+            val lagnaLongitude = if (chart == "D1 RASI") d1LagnaLongitude
+                else calculateVargaPosition(d1LagnaLongitude, chart).longitude
+            val lagnaSign = signIndex(lagnaLongitude)
+            val transformed = if (chart == "D1 RASI") d1Positions
+                else d1Positions.mapValues { (_, longitude) ->
+                    calculateVargaPosition(longitude, chart).longitude
+                }
+            val placements = transformed.map { (planet, longitude) ->
+                val sign = signIndex(longitude)
+                val house = ((sign - lagnaSign + 12) % 12) + 1
+                VargaYogaCombinationEngine.PlanetPlacement(planet, sign, house)
+            }
+            val houseOfPlanet = placements.associate { it.planet to it.house }
+            fun lordOf(house: Int): String =
+                signLords[(lagnaSign + house - 1) % 12]
+            fun linked(a: String, b: String): Boolean {
+                val aHouse = houseOfPlanet[a] ?: return false
+                val bHouse = houseOfPlanet[b] ?: return false
+                val sameSign = placements.firstOrNull { it.planet == a }?.sign ==
+                    placements.firstOrNull { it.planet == b }?.sign
+                val aspect = getGrahaAspectsFromHouse(aHouse, a).contains(bHouse) ||
+                    getGrahaAspectsFromHouse(bHouse, b).contains(aHouse)
+                return sameSign || aspect
+            }
+
+            val kendraLords = listOf(1, 4, 7, 10).map { lordOf(it) }.distinct()
+            val trikonaLords = listOf(5, 9).map { lordOf(it) }.distinct()
+            val signals = mutableListOf<VargaYogaCombinationEngine.YogaSignal>()
+            kendraLords.forEach { kendraLord ->
+                trikonaLords.forEach { trikonaLord ->
+                    if (kendraLord != trikonaLord && linked(kendraLord, trikonaLord)) {
+                        val kHouse = houseOfPlanet[kendraLord]
+                        val tHouse = houseOfPlanet[trikonaLord]
+                        signals.add(
+                            VargaYogaCombinationEngine.YogaSignal(
+                                chartName = chart,
+                                yogaName = "கேந்திர–திரிகோண அதிபதி தொடர்பு (ராஜயோக குறியீடு)",
+                                planets = listOf(kendraLord, trikonaLord),
+                                evidence = "ஒரே ராசி அல்லது பரஸ்பர பார்வை; நிலைகள் ${kendraLord}: ${kHouse ?: "?"}ஆம் பாவம், ${trikonaLord}: ${tHouse ?: "?"}ஆம் பாவம்"
+                            )
+                        )
+                    }
+                }
+            }
+            VargaYogaCombinationEngine.ChartData(
+                chartName = chart,
+                placements = placements,
+                signals = signals.distinctBy { it.planets.sorted().joinToString("|") }
+            )
+        }
+        return VargaYogaCombinationEngine.buildReport(chartData, rasiNames)
+    }
+
     private fun buildVargaHouseLordAspectReport(
         d1LagnaLongitude: Double,
         d1Positions: Map<String, Double>
@@ -1141,7 +1211,8 @@ class MainActivity : Activity() {
             buildVargaDomainSynthesisReport(d1LagnaLongitude, d1Positions) +
             buildVargaCrossValidationReport(d1LagnaLongitude, d1Positions) +
             buildPlanetaryVargaInterpretationReport(d1LagnaLongitude, d1Positions) +
-            buildVargaHouseLordAspectReport(d1LagnaLongitude, d1Positions)
+            buildVargaHouseLordAspectReport(d1LagnaLongitude, d1Positions) +
+            buildVargaYogaCombinationReport(d1LagnaLongitude, d1Positions)
     }
 
     private fun buildMasterPredictionEngineText(
