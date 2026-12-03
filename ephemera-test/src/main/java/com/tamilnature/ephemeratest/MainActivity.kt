@@ -1012,6 +1012,20 @@ class MainActivity : Activity() {
         return VargaStrengthRankingEngine.buildReport(inputs)
     }
 
+    private fun buildFinalVargaIntegratedReport(
+        chart: String,
+        focusHouses: List<Int>,
+        existingReport: String
+    ): String {
+        return FinalVargaReportEngine.build(
+            FinalVargaReportEngine.ReportInput(
+                rawReport = existingReport,
+                chartName = chart,
+                focusHouses = focusHouses
+            )
+        )
+    }
+
     private fun buildD1ToD60MasterVargaReport(
         d1LagnaLongitude: Double,
         d1Positions: Map<String, Double>
@@ -1106,7 +1120,8 @@ class MainActivity : Activity() {
         sb.append(buildPhase17ScoreBandDashboard(chart, phase8Scores))
         sb.append(buildPhase18MultiVargaComparison(d1LagnaLongitude, d1Positions))
         sb.append(buildPhase19MultiVargaInterpretationMatrix(d1LagnaLongitude, d1Positions))
-        sb.append(buildD1ToD60MasterVargaReport(d1LagnaLongitude, d1Positions))
+        val d1ToD60Report = buildD1ToD60MasterVargaReport(d1LagnaLongitude, d1Positions)
+        sb.append(buildFinalVargaIntegratedReport(chart, focusHouses, d1ToD60Report))
         val masterReport = sb.toString()
         sb.append(buildPhase9ReportValidation(chart, focusHouses, phase8Scores, masterReport))
         return sb.toString()
