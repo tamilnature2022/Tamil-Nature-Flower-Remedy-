@@ -532,6 +532,18 @@ class MainActivity : Activity() {
         )
     }
 
+    private fun buildD30TrimshamsaInterpretation(lagnaSign: Int, positions: Map<String, Double>): String {
+        return D30AnalysisEngine.buildD30TrimshamsaInterpretation(
+            lagnaSign = lagnaSign,
+            positions = positions,
+            rasiNames = rasiNames,
+            signIndex = ::signIndex,
+            getHouseLord = ::getHouseLord,
+            getVargaDignity = ::getVargaDignity,
+            getGrahaAspectsFromHouse = ::getGrahaAspectsFromHouse
+        )
+    }
+
     private fun buildD24ChaturvimshamsaInterpretation(lagnaSign: Int, positions: Map<String, Double>): String {
         return D24AnalysisEngine.buildD24ChaturvimshamsaInterpretation(
             lagnaSign = lagnaSign,
@@ -552,6 +564,7 @@ class MainActivity : Activity() {
         if (chart == "D20 VIMSHAMSA") return buildD20VimshamsaInterpretation(lagnaSign, positions)
         if (chart == "D24 CHATURVIMSHAMSA") return buildD24ChaturvimshamsaInterpretation(lagnaSign, positions)
         if (chart == "D27 BHAMSHA") return buildD27BhamsaInterpretation(lagnaSign, positions)
+        if (chart == "D30 TRIMSHAMSA") return buildD30TrimshamsaInterpretation(lagnaSign, positions)
         if (chart == "D7 SAPTAMSA") return buildD7SaptamsaInterpretation(lagnaSign, positions)
         val profile = when (chart) {
             "D4 CHATURTHAMSA" -> Triple(listOf(4, 9, 1), "D4 CHaturthamsa — வீடு, நிலம், சொத்து, குடியிருப்பு, உள்ளார்ந்த நிலைத்தன்மை", "4-ம் பாவம்/அதிபதி முதன்மை; 1-ம் மற்றும் 9-ம் பாவங்கள் துணைச் சூழலாகப் பார்க்கப்படுகின்றன.")
