@@ -1289,7 +1289,7 @@ class MainActivity : Activity() {
             val planetSigns = transformed.mapValues { (_, longitude) -> signIndex(longitude) }
             val houseStates = houses.map { house ->
                 val houseSign = (lagnaSign + house - 1) % 12
-                val occupants = planetSigns.filterValues { it == houseSign }.keys.toList()
+                val occupants = planetSigns.filterValues { it == houseSign }.keys.toList().toList()
                 val lord = getHouseLord(house, lagnaSign)
                 val lordSign = planetSigns[lord] ?: houseSign
                 val lordHouse = ((lordSign - lagnaSign + 12) % 12) + 1
