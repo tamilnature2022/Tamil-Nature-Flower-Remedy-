@@ -448,7 +448,20 @@ class MainActivity : Activity() {
         )
     }
 
+    private fun buildD7SaptamsaInterpretation(lagnaSign: Int, positions: Map<String, Double>): String {
+        return D7AnalysisEngine.buildD7SaptamsaInterpretation(
+            lagnaSign = lagnaSign,
+            positions = positions,
+            rasiNames = rasiNames,
+            signIndex = ::signIndex,
+            getHouseLord = ::getHouseLord,
+            getVargaDignity = ::getVargaDignity,
+            getGrahaAspectsFromHouse = ::getGrahaAspectsFromHouse
+        )
+    }
+
     private fun buildAllRemainingVargaInterpretation(chart: String, lagnaSign: Int, positions: Map<String, Double>): String {
+        if (chart == "D7 SAPTAMSA") return buildD7SaptamsaInterpretation(lagnaSign, positions)
         val profile = when (chart) {
             "D4 CHATURTHAMSA" -> Triple(listOf(4, 9, 1), "D4 CHaturthamsa — வீடு, நிலம், சொத்து, குடியிருப்பு, உள்ளார்ந்த நிலைத்தன்மை", "4-ம் பாவம்/அதிபதி முதன்மை; 1-ம் மற்றும் 9-ம் பாவங்கள் துணைச் சூழலாகப் பார்க்கப்படுகின்றன.")
             "D7 SAPTAMSA" -> Triple(listOf(5, 7, 9), "D7 Saptamsa — சந்ததி மற்றும் குடும்பத் தொடர்ச்சி தொடர்பான பாரம்பரிய குறியீடுகள்", "5-ம் பாவம்/அதிபதி முதன்மை; 7-ம் மற்றும் 9-ம் பாவங்கள் கூடுதல் சூழலாகப் பார்க்கப்படுகின்றன.")
