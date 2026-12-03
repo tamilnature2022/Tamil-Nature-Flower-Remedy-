@@ -1,10 +1,13 @@
 package com.tamilnature.ephemeratest
 
 /**
- * Phase 48: Life-domain synthesis across D1 and the domain-specific Vargas.
- * This is a structured interpretive aid, not a deterministic prediction engine.
+ * Phase 48: Life-domain synthesis across D1 and domain-specific Vargas.
+ *
+ * Compares the same relevant house numbers in D1 and the selected Varga.
+ * These are interpretive comparison signals, not deterministic predictions.
  */
 object VargaLifeDomainPredictionEngine {
+
     data class HouseState(
         val chartName: String,
         val house: Int,
@@ -21,35 +24,135 @@ object VargaLifeDomainPredictionEngine {
         val tamilTitle: String,
         val focus: String,
         val chartName: String,
-        val houses: List<HouseState>
+        val houses: List<HouseState>,
+        val d1Houses: List<HouseState> = emptyList()
     )
 
-    fun buildReport(domains: List<DomainState>, rasiNames: List<String>): String {
-        val sb = StringBuilder()
-        sb.append("\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n")
-        sb.append("PHASE 48 – LIFE DOMAIN PREDICTION SYNTHESIS\n")
-        sb.append("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n")
-        sb.append("குறிப்பு: இது D1 மற்றும் தொடர்புடைய வர்க்கச் சக்கர வீட்டு அமைப்புகளை ஒருங்கிணைக்கும் ஆய்வு அறிக்கை. தனியாக நிகழ்வு உறுதி அல்லது கால நிர்ணயம் செய்யாது.\n")
+    fun buildReport(
+        domains: List<DomainState>,
+        rasiNames: List<String>
+    ): String {
+        val out = StringBuilder()
+
+        out.appendLine("வாழ்க்கைத் துறை வாரியான D1 – Varga ஆய்வு")
+        out.appendLine("====================================")
+        out.appendLine(
+            "குறிப்பு: இது ஜோதிடக் குறியீடுகளின் ஒப்பீட்டு விளக்கம்; " +
+                "உறுதியான நிகழ்வு கணிப்பு அல்ல."
+        )
 
         domains.forEach { domain ->
-            sb.append("\n▶ ${domain.tamilTitle} (${domain.title})\n")
-            sb.append("ஆதார வர்க்கம்: ${domain.chartName} | கவனம்: ${domain.focus}\n")
-            domain.houses.forEach { h ->
-                val sign = rasiNames.getOrNull(h.signIndex) ?: "ராசி ${h.signIndex + 1}"
-                sb.append("  வீடு ${h.house}: $sign")
-                sb.append(" | அதிபதி: ${h.lord} (${h.lordHouse}ம் வீட்டில்)")
-                sb.append(" | அதிபதி நிலை: ${h.lordDignity}\n")
-                sb.append("    கிரகங்கள்: ${h.occupants.ifEmpty { listOf("இல்லை") }.joinToString(", ")}\n")
-                sb.append("    பார்வை தரும் கிரகங்கள்: ${h.aspectingPlanets.ifEmpty { listOf("குறிப்பிடத்தக்க பார்வை இல்லை") }.joinToString(", ")}\n")
+            out.appendLine()
+            out.appendLine("------------------------------------")
+            out.appendLine("${domain.tamilTitle} (${domain.title})")
+            out.appendLine("Varga: ${domain.chartName}")
+            out.appendLine("தொடர்புடைய வீடுகள்: ${domain.focus}")
+            out.appendLine("------------------------------------")
+
+            if (domain.d1Houses.isEmpty()) {
+                out.appendLine("D1 ஒப்பீட்டுத் தகவல் கிடைக்கவில்லை.")
             }
-            val occupied = domain.houses.count { it.occupants.isNotEmpty() }
-            val supported = domain.houses.count {
-                it.lordDignity.contains("உச்ச") || it.lordDignity.contains("சுய") ||
-                    it.lordDignity.contains("Own") || it.lordDignity.contains("Exalt")
+
+            domain.houses.forEach { vargaHouse ->
+                val d1House = domain.d1Houses.firstOrNull {
+                    it.house == vargaHouse.house
+                }
+
+                out.appendLine()
+                out.appendLine("${vargaHouse.house}ம் வீடு – ${rasiName(vargaHouse.signIndex, rasiNames)}")
+                out.appendLine("Varga (${vargaHouse.chartName}):")
+                appendHouseDetails(out, vargaHouse, rasiNames)
+
+                if (d1House != null) {
+                    out.appendLine("D1 RASI:")
+                    appendHouseDetails(out, d1House, rasiNames)
+                    appendComparison(out, d1House, vargaHouse)
+                }
             }
-            sb.append("  ஒருங்கிணைந்த குறிப்பு: ${domain.houses.size} தொடர்புடைய வீடுகளில் ${occupied} வீடுகளில் கிரக இருப்பும், ${supported} அதிபதி நிலைகளில் வலுவான dignity குறியீடும் பதிவாகியுள்ளது. இதை D1 நிலை, கிரக பலம், தசா–புத்தி மற்றும் பிற காரணிகளுடன் சேர்த்தே பொருள் கொள்ள வேண்டும்.\n")
+
+            out.appendLine()
+            out.appendLine("துறைச் சுருக்கம்:")
+            out.appendLine(buildDomainSummary(domain))
         }
-        sb.append("\nமுடிவு: ஒரே வர்க்கத்தில் உள்ள ஒரு குறியீட்டை வைத்து பலன் தீர்மானிக்க வேண்டாம். D1 அடிப்படை, தொடர்புடைய வர்க்கம், அதிபதி, கிரக நிலை, பார்வை மற்றும் காலக் காரகங்களை இணைத்து மதிப்பிடவும்.\n")
-        return sb.toString()
+
+        return out.toString()
+    }
+
+    private fun appendHouseDetails(
+        out: StringBuilder,
+        state: HouseState,
+        rasiNames: List<String>
+    ) {
+        val occupants = state.occupants.ifEmpty { listOf("கிரகங்கள் இல்லை") }
+        val aspects = state.aspectingPlanets.ifEmpty { listOf("குறிப்பிடப்பட்ட பார்வை இல்லை") }
+
+        out.appendLine("  ராசி: ${rasiName(state.signIndex, rasiNames)}")
+        out.appendLine("  கிரக இருப்பு: ${occupants.joinToString(", ")}")
+        out.appendLine("  வீட்டு அதிபதி: ${state.lord}")
+        out.appendLine("  அதிபதி இருக்கும் வீடு: ${state.lordHouse}ம் வீடு")
+        out.appendLine("  அதிபதி Dignity: ${state.lordDignity.ifBlank { "தகவல் இல்லை" }}")
+        out.appendLine("  பார்வை தரும் கிரகங்கள்: ${aspects.joinToString(", ")}")
+    }
+
+    private fun appendComparison(
+        out: StringBuilder,
+        d1: HouseState,
+        varga: HouseState
+    ) {
+        out.appendLine("D1 – Varga ஒப்பீடு:")
+        out.appendLine(
+            "  ஒரே வீட்டில் உள்ள பொதுக் கிரகங்கள்: " +
+                commonItems(d1.occupants, varga.occupants)
+        )
+        out.appendLine(
+            "  வீட்டு அதிபதி ஒப்பீடு: " +
+                if (d1.lord == varga.lord) "ஒரே அதிபதி (${d1.lord})"
+                else "D1: ${d1.lord} / Varga: ${varga.lord}"
+        )
+        out.appendLine(
+            "  பொதுவான பார்வைக் கிரகங்கள்: " +
+                commonItems(d1.aspectingPlanets, varga.aspectingPlanets)
+        )
+        out.appendLine(
+            "  அதிபதி இருப்பிடம்: D1 ${d1.lordHouse}ம் வீடு / " +
+                "Varga ${varga.lordHouse}ம் வீடு"
+        )
+        out.appendLine(
+            "  Dignity: D1 ${d1.lordDignity} / Varga ${varga.lordDignity}"
+        )
+    }
+
+    private fun buildDomainSummary(domain: DomainState): String {
+        val total = domain.houses.size
+        val withOccupants = domain.houses.count { it.occupants.isNotEmpty() }
+        val withAspects = domain.houses.count { it.aspectingPlanets.isNotEmpty() }
+        val strongDignity = domain.houses.count {
+            val dignity = it.lordDignity
+            dignity.contains("உச்ச") ||
+                dignity.contains("சுய") ||
+                dignity.contains("Exalt", ignoreCase = true) ||
+                dignity.contains("Own", ignoreCase = true)
+        }
+
+        return buildString {
+            append("ஆய்வு செய்யப்பட்ட வீடுகள்: $total; ")
+            append("கிரகங்கள் உள்ள வீடுகள்: $withOccupants; ")
+            append("பார்வை உள்ள வீடுகள்: $withAspects; ")
+            append("உச்சம்/சுயராசி dignity கொண்ட அதிபதிகள்: $strongDignity.")
+            if (domain.d1Houses.isEmpty()) {
+                append(" D1 ஒப்பீடு இணைக்கப்படவில்லை.")
+            } else {
+                append(" D1 ஒப்பீடு இணைக்கப்பட்டுள்ளது.")
+            }
+        }
+    }
+
+    private fun commonItems(first: List<String>, second: List<String>): String {
+        val common = first.toSet().intersect(second.toSet())
+        return common.takeIf { it.isNotEmpty() }?.joinToString(", ") ?: "பொதுவானவை இல்லை"
+    }
+
+    private fun rasiName(index: Int, rasiNames: List<String>): String {
+        return rasiNames.getOrNull(index.mod(12)) ?: "ராசி ${index.mod(12) + 1}"
     }
 }

@@ -1257,7 +1257,7 @@ class MainActivity : Activity() {
             buildVargaLifeDomainPredictionReport(d1LagnaLongitude, d1Positions)
     }
 
-    private fun buildVargaLifeDomainPredictionReport(
+        private fun buildVargaLifeDomainPredictionReport(
         d1LagnaLongitude: Double,
         d1Positions: Map<String, Double>
     ): String {
@@ -1279,25 +1279,40 @@ class MainActivity : Activity() {
             Triple("SUBTLE KARMIC CONTEXT", "நுண்ணிய கர்மச் சூழல்", "D60 SHASHTIAMSA" to listOf(1, 5, 9, 12))
         )
 
+        // D1 reference data – calculated once and reused for every domain.
+        val d1LagnaSign = signIndex(d1LagnaLongitude)
+        val d1PlanetSigns = d1Positions.mapValues { (_, longitude) ->
+            signIndex(longitude)
+        }
+
         val domains = definitions.map { (code, tamilTitle, chartAndHouses) ->
             val (chart, houses) = chartAndHouses
+
+            // Selected Varga positions.
             val lagnaLongitude = calculateVargaPosition(d1LagnaLongitude, chart).longitude
             val lagnaSign = signIndex(lagnaLongitude)
             val transformed = d1Positions.mapValues { (_, longitude) ->
                 calculateVargaPosition(longitude, chart).longitude
             }
-            val planetSigns = transformed.mapValues { (_, longitude) -> signIndex(longitude) }
+            val planetSigns = transformed.mapValues { (_, longitude) ->
+                signIndex(longitude)
+            }
+
+            // Relevant-house analysis in the selected Varga.
             val houseStates = houses.map { house ->
                 val houseSign = (lagnaSign + house - 1) % 12
-                val occupants = planetSigns.filterValues { it == houseSign }.keys.toList().toList()
+                val occupants = planetSigns.filterValues { it == houseSign }.keys.toList()
+
                 val lord = getHouseLord(house, lagnaSign)
                 val lordSign = planetSigns[lord] ?: houseSign
                 val lordHouse = ((lordSign - lagnaSign + 12) % 12) + 1
                 val dignity = getVargaDignity(lord, lordSign)
+
                 val aspecting = planetSigns.filter { (planet, sign) ->
                     val sourceHouse = ((sign - lagnaSign + 12) % 12) + 1
                     house in getGrahaAspectsFromHouse(sourceHouse, planet)
                 }.keys.toList()
+
                 VargaLifeDomainPredictionEngine.HouseState(
                     chartName = chart,
                     house = house,
@@ -1309,20 +1324,51 @@ class MainActivity : Activity() {
                     aspectingPlanets = aspecting
                 )
             }
+
+            // Same relevant-house analysis in D1 for direct comparison.
+            val d1HouseStates = houses.map { house ->
+                val houseSign = (d1LagnaSign + house - 1) % 12
+                val occupants = d1PlanetSigns.filterValues {
+                    it == houseSign
+                }.keys.toList()
+
+                val lord = getHouseLord(house, d1LagnaSign)
+                val lordSign = d1PlanetSigns[lord] ?: houseSign
+                val lordHouse = ((lordSign - d1LagnaSign + 12) % 12) + 1
+                val dignity = getVargaDignity(lord, lordSign)
+
+                val aspecting = d1PlanetSigns.filter { (planet, sign) ->
+                    val sourceHouse = ((sign - d1LagnaSign + 12) % 12) + 1
+                    house in getGrahaAspectsFromHouse(sourceHouse, planet)
+                }.keys.toList()
+
+                VargaLifeDomainPredictionEngine.HouseState(
+                    chartName = "D1 RASI",
+                    house = house,
+                    signIndex = houseSign,
+                    occupants = occupants,
+                    lord = lord,
+                    lordHouse = lordHouse,
+                    lordDignity = dignity,
+                    aspectingPlanets = aspecting
+                )
+            }
+
             VargaLifeDomainPredictionEngine.DomainState(
                 title = code,
                 tamilTitle = tamilTitle,
                 focus = houses.joinToString(", ") { "${it}ம் வீடு" },
                 chartName = chart,
-                houses = houseStates
+                houses = houseStates,
+                d1Houses = d1HouseStates
             )
         }
+
         return VargaLifeDomainPredictionEngine.buildReport(
             domains,
             rasiNames.toList()
         ) + VargaLifeDomainRankingEngine.buildReport(domains)
     }
-
     private fun buildMasterPredictionEngineText(
         chart: String, selectedLagnaLongitude: Double, selectedPositions: Map<String, Double>,
         d1LagnaLongitude: Double, d1Positions: Map<String, Double>
