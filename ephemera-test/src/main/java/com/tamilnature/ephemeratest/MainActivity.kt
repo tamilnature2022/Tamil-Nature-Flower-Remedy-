@@ -8357,18 +8357,8 @@ private fun appendStep114RankAgreementRobustness(
             actionRow.addView(shareButton, LinearLayout.LayoutParams(0, -2, 1f))
             reportCard.addView(actionRow)
 
-            val reportScroll = ScrollView(this).apply {
-                setBackgroundColor(Color.rgb(246, 248, 250))
-                isFillViewport = false
-            }
-            val report = TextView(this).apply {
-                text = reportText
-                textSize = 14f
-                typeface = Typeface.MONOSPACE
-                setTextColor(Color.rgb(35, 45, 50))
-                setPadding(16, 18, 16, 18)
-                setTextIsSelectable(true)
-            }
+            // Report accordion content is attached directly to reportCard.
+            // The Activity's outer ScrollView handles scrolling for the full report.
             val sectionContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
             // Report sections are assigned by explicit STEP ownership, not by
             // matching every line independently. This keeps a STEP's complete
@@ -8445,8 +8435,10 @@ private fun appendStep114RankAgreementRobustness(
                 section.addView(sectionContent)
                 sectionContainer.addView(section, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 12 })
             }
-            reportScroll.addView(sectionContainer)
-            reportCard.addView(reportScroll, LinearLayout.LayoutParams(-1, 700).apply { topMargin = 16 })
+            reportCard.addView(
+                sectionContainer,
+                LinearLayout.LayoutParams(-1, -2).apply { topMargin = 16 }
+            )
 
             copyButton.setOnClickListener {
                 val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
