@@ -8408,7 +8408,7 @@ private fun appendStep114RankAgreementRobustness(
                     lower.contains("house strength") || lower.contains("house analysis")) {
                     activeReportSection = "Bhava Analysis"
                 }
-                buckets[activeReportSection]?.append(line)?.append('\\n')
+                buckets[activeReportSection]?.append(line)?.append('\n')
             }
             buckets.forEach { (heading, content) ->
                 val section = LinearLayout(this).apply {
