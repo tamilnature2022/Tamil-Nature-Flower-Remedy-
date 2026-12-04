@@ -2019,7 +2019,7 @@ class MainActivity : Activity() {
             if (bold) typeface = Typeface.DEFAULT_BOLD
             background = android.graphics.drawable.GradientDrawable().apply {
                 setColor(Color.rgb(255, 255, 250))
-                setStroke(chartBorderWidth, Color.rgb(68, 68, 68))
+                setStroke(chartBorderWidth, Color.rgb(25, 118, 210))
                 cornerRadius = 0f
             }
         }
@@ -2128,7 +2128,7 @@ class MainActivity : Activity() {
                     isSunya -> Color.rgb(255, 230, 153)
                     else -> Color.rgb(255, 253, 242)
                 }
-                val borderColor = Color.rgb(68, 68, 68)
+                val borderColor = Color.rgb(25, 118, 210)
                 cell.background = android.graphics.drawable.GradientDrawable().apply {
                     setColor(fillColor)
                     setStroke(chartBorderWidth, borderColor)
@@ -2163,7 +2163,7 @@ class MainActivity : Activity() {
             } else if (centerCell) {
                 cell.background = android.graphics.drawable.GradientDrawable().apply {
                     setColor(Color.rgb(255, 255, 248))
-                    setStroke(chartBorderWidth, Color.rgb(68, 68, 68))
+                    setStroke(chartBorderWidth, Color.rgb(25, 118, 210))
                     cornerRadius = 0f
                 }
             }
@@ -2191,7 +2191,7 @@ class MainActivity : Activity() {
             setPadding(8, 8, 8, 8)
             background = android.graphics.drawable.GradientDrawable().apply {
                 setColor(Color.rgb(255, 255, 250))
-                setStroke(chartBorderWidth, Color.rgb(68, 68, 68))
+                setStroke(chartBorderWidth, Color.rgb(25, 118, 210))
                 cornerRadius = 0f
             }
         }
