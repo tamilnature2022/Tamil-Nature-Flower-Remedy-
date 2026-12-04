@@ -2565,6 +2565,22 @@ class MainActivity : Activity() {
                     longitudeInput.error = "Longitude must be -180 to 180"
                 }
                 else -> {
+                    val duplicate = PatientRecordStore.findByPhone(
+                        this,
+                        enteredPhone,
+                        editingPatientRecordId
+                    )
+                    if (duplicate != null) {
+                        android.app.AlertDialog.Builder(this)
+                            .setTitle("PHONE NUMBER ALREADY EXISTS")
+                            .setMessage(
+                                "This phone number is already saved for ${duplicate.name}.\n\n" +
+                                    "Open PATIENT RECORDS to view or edit the existing profile."
+                            )
+                            .setPositiveButton("OK", null)
+                            .show()
+                        return@setOnClickListener
+                    }
                     syncTimeValue()
                     val record = PatientBirthRecord(
                         id = editingPatientRecordId ?: PatientRecordStore.newId(),

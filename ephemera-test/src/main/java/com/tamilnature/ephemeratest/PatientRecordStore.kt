@@ -4,7 +4,11 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.content.Context
 import android.widget.ArrayAdapter
+import android.widget.EditText
+import android.widget.LinearLayout
 import android.widget.ListView
+import android.text.Editable
+import android.text.TextWatcher
 import android.widget.Toast
 import org.json.JSONArray
 import org.json.JSONObject
@@ -68,6 +72,19 @@ object PatientRecordStore {
         persist(context, records)
     }
 
+    /** Find a saved record by normalized phone number, ignoring spaces and punctuation. */
+    fun findByPhone(
+        context: Context,
+        phone: String,
+        excludeId: String? = null
+    ): PatientBirthRecord? {
+        val normalized = phone.filter { it.isDigit() }
+        if (normalized.isBlank()) return null
+        return all(context).firstOrNull {
+            it.id != excludeId && it.phone.filter { ch -> ch.isDigit() } == normalized
+        }
+    }
+
     fun delete(context: Context, id: String) {
         persist(context, all(context).filterNot { it.id == id })
     }
@@ -95,8 +112,8 @@ object PatientRecordStore {
 
     fun showRecords(activity: Activity, onEdit: (PatientBirthRecord) -> Unit) {
         fun displayList() {
-            val records = all(activity)
-            if (records.isEmpty()) {
+            val allRecords = all(activity)
+            if (allRecords.isEmpty()) {
                 AlertDialog.Builder(activity)
                     .setTitle("PATIENT RECORDS")
                     .setMessage("No patient records saved yet.")
@@ -105,21 +122,53 @@ object PatientRecordStore {
                 return
             }
 
-            val listView = ListView(activity).apply {
-                adapter = ArrayAdapter(
-                    activity,
-                    android.R.layout.simple_list_item_1,
-                    records.map { "${it.name}\n${it.phone}  •  ${it.dob}  •  ${it.place}" }
-                )
+            val searchInput = EditText(activity).apply {
+                hint = "Search by name or phone number"
+                singleLine = true
+                textSize = 16f
+                setPadding(24, 18, 24, 18)
             }
+            val listView = ListView(activity)
+            val container = LinearLayout(activity).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(20, 8, 20, 0)
+                addView(searchInput, LinearLayout.LayoutParams(-1, -2))
+                addView(listView, LinearLayout.LayoutParams(-1, 0, 1f))
+            }
+            var filteredRecords = allRecords
+            val adapter = ArrayAdapter(
+                activity,
+                android.R.layout.simple_list_item_1,
+                filteredRecords.map { "${it.name}\n${it.phone}  •  ${it.dob}  •  ${it.place}" }.toMutableList()
+            )
+            listView.adapter = adapter
+
+            searchInput.addTextChangedListener(object : TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                    val query = s?.toString()?.trim().orEmpty()
+                    filteredRecords = allRecords.filter {
+                        it.name.contains(query, ignoreCase = true) ||
+                            it.phone.contains(query, ignoreCase = true) ||
+                            it.phone.filter { ch -> ch.isDigit() }.contains(query.filter { ch -> ch.isDigit() })
+                    }
+                    adapter.clear()
+                    adapter.addAll(filteredRecords.map {
+                        "${it.name}\n${it.phone}  •  ${it.dob}  •  ${it.place}"
+                    })
+                    adapter.notifyDataSetChanged()
+                }
+                override fun afterTextChanged(s: Editable?) = Unit
+            })
+
             val listDialog = AlertDialog.Builder(activity)
-                .setTitle("PATIENT RECORDS (${records.size})")
-                .setView(listView)
+                .setTitle("PATIENT RECORDS (${allRecords.size})")
+                .setView(container)
                 .setNegativeButton("CLOSE", null)
                 .create()
 
             listView.setOnItemClickListener { _, _, position, _ ->
-                val selected = records[position]
+                val selected = filteredRecords.getOrNull(position) ?: return@setOnItemClickListener
                 AlertDialog.Builder(activity)
                     .setTitle(selected.name)
                     .setItems(arrayOf("VIEW DETAILS", "EDIT", "DELETE")) { _, action ->
@@ -149,6 +198,7 @@ object PatientRecordStore {
                                 .setPositiveButton("DELETE") { _, _ ->
                                     delete(activity, selected.id)
                                     Toast.makeText(activity, "Record deleted", Toast.LENGTH_SHORT).show()
+                                    listDialog.dismiss()
                                     displayList()
                                 }
                                 .show()
@@ -157,7 +207,12 @@ object PatientRecordStore {
                     .show()
             }
             listDialog.show()
+            listDialog.window?.setLayout(
+                (activity.resources.displayMetrics.widthPixels * 0.92).toInt(),
+                (activity.resources.displayMetrics.heightPixels * 0.72).toInt()
+            )
         }
         displayList()
     }
+
 }
