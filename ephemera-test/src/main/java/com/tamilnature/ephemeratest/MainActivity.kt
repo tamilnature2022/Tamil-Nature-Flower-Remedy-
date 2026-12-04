@@ -2392,12 +2392,12 @@ class MainActivity : Activity() {
             adapter = periodAdapter
             // AM is the initial visible value; PM remains available in the dropdown.
             setSelection(0)
-            val periodWidth = (76 * resources.displayMetrics.density).toInt()
+            val periodWidth = (60 * resources.displayMetrics.density).toInt()
             minimumWidth = periodWidth
             layoutParams = LinearLayout.LayoutParams(periodWidth, -2).apply {
                 leftMargin = (4 * resources.displayMetrics.density).toInt()
             }
-            dropDownWidth = (88 * resources.displayMetrics.density).toInt()
+            dropDownWidth = (72 * resources.displayMetrics.density).toInt()
             // No gold outline around the AM/PM selector; keep a clean neutral field.
             background = android.graphics.drawable.GradientDrawable().apply {
                 setColor(Color.rgb(250, 251, 252))
@@ -2471,7 +2471,7 @@ class MainActivity : Activity() {
         timeControls.addView(minuteInput, LinearLayout.LayoutParams(0, -2, 1f))
         // Keep AM/PM on one line with a dedicated fixed-width selector.
         timeControls.addView(periodSpinner, LinearLayout.LayoutParams(
-            (76 * resources.displayMetrics.density).toInt(), -2
+            (60 * resources.displayMetrics.density).toInt(), -2
         ).apply {
             leftMargin = (4 * resources.displayMetrics.density).toInt()
         })
@@ -2481,10 +2481,10 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
         }
         // Two balanced columns: DD/MM/YYYY on the left and HH:MM AM/PM on the right.
-        timeEntryRow.addView(dateControls, LinearLayout.LayoutParams(0, -2, 0.95f).apply {
+        timeEntryRow.addView(dateControls, LinearLayout.LayoutParams(0, -2, 0.85f).apply {
             rightMargin = 6
         })
-        timeEntryRow.addView(timeControls, LinearLayout.LayoutParams(0, -2, 1.05f))
+        timeEntryRow.addView(timeControls, LinearLayout.LayoutParams(0, -2, 1.15f))
         inputCard.addView(timeEntryRow, 2, LinearLayout.LayoutParams(-1, -2).apply {
             bottomMargin = 12
         })
@@ -8346,15 +8346,18 @@ private fun appendStep114RankAgreementRobustness(
                         val row = (convertView as? TextView) ?: TextView(this@MainActivity)
                         row.text = getItem(position).orEmpty()
                         row.setTextColor(Color.rgb(35, 45, 50))
-                        row.textSize = if (dropdown) 14f else 16f
+                        row.textSize = if (dropdown) 12f else 16f
                         row.typeface = Typeface.create("sans-serif", Typeface.NORMAL)
                         row.gravity = Gravity.CENTER_VERTICAL
+                        // Keep every Varga option on one row; compact dropdown text
+                        // so longer Tamil names fit better on narrow screens.
                         row.setSingleLine(true)
+                        row.maxLines = 1
                         row.ellipsize = android.text.TextUtils.TruncateAt.END
                         row.setPadding(
-                            (13 * selectorDensity).toInt(),
+                            (10 * selectorDensity).toInt(),
                             ((if (dropdown) 8 else 7) * selectorDensity).toInt(),
-                            (12 * selectorDensity).toInt(),
+                            (9 * selectorDensity).toInt(),
                             ((if (dropdown) 8 else 7) * selectorDensity).toInt()
                         )
                         row.minimumHeight = ((if (dropdown) 42 else 50) * selectorDensity).toInt()
@@ -8384,7 +8387,12 @@ private fun appendStep114RankAgreementRobustness(
                 val vargaSelector = Spinner(this).apply {
                     adapter = vargaAdapter
                     setSelection(0, false)
-                    dropDownWidth = FrameLayout.LayoutParams.MATCH_PARENT
+                    // Give the popup a little more width than the selector's inner content
+                    // so long Varga names remain readable on one line.
+                    dropDownWidth = (resources.displayMetrics.widthPixels -
+                        (24 * selectorDensity).toInt()).coerceAtLeast(
+                        (280 * selectorDensity).toInt()
+                    )
                     if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.JELLY_BEAN) {
                         setPopupBackgroundDrawable(android.graphics.drawable.ColorDrawable(Color.WHITE))
                     }
@@ -8459,15 +8467,14 @@ private fun appendStep114RankAgreementRobustness(
                 reportCard.addView(vargaAnalysisHeading)
                 reportCard.addView(vargaAnalysisText, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 10 })
                 var selectedChartView: GridLayout = chartView
-                // Track the last rendered item instead of skipping the first callback.
-                // This ensures the first user selection (for example D12) refreshes
-                // the chart even if Android delays the Spinner's initial callback.
-                var lastRenderedVargaPosition = 0
+                var selectorInitialized = false
                 vargaSelector.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
                     override fun onNothingSelected(parent: AdapterView<*>?) {}
                     override fun onItemSelected(parent: AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
-                        if (position == lastRenderedVargaPosition) return
-                        lastRenderedVargaPosition = position
+                        if (!selectorInitialized) {
+                            selectorInitialized = true
+                            return
+                        }
                         chartHeading.text = vargaDisplayNames[position] + " KATTAM — கட்டம்"
                         // Actual divisional chart conversion for Lagna and all planetary longitudes.
                         val selectedVarga = vargaNames[position]
