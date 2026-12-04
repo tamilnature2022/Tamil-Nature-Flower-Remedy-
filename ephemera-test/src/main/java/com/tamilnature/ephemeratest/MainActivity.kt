@@ -2348,6 +2348,27 @@ class MainActivity : Activity() {
             isFocusable = true
         }
 
+        // Keep legacy validation inputs hidden but synchronized with the new picker UI.
+        val hourInput = EditText(this).apply {
+            setText("07")
+            visibility = View.GONE
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER
+        }
+        val minuteInput = EditText(this).apply {
+            setText("58")
+            visibility = View.GONE
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER
+        }
+        val periodSpinner = Spinner(this).apply {
+            adapter = ArrayAdapter(
+                this@MainActivity,
+                android.R.layout.simple_spinner_item,
+                listOf("AM", "PM")
+            ).also { it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
+            setSelection(0)
+            visibility = View.GONE
+        }
+
         fun updateBirthDate(year: Int, monthZeroBased: Int, day: Int) {
             val formatted = "%02d-%02d-%04d".format(
                 Locale.US, day, monthZeroBased + 1, year
@@ -2374,6 +2395,9 @@ class MainActivity : Activity() {
             val period = if (isPm) "PM" else "AM"
             val formatted = "%02d:%02d %s".format(Locale.US, hour12, minute, period)
             birthTimeField.text = formatted
+            hourInput.setText("%02d".format(Locale.US, hour12))
+            minuteInput.setText("%02d".format(Locale.US, minute))
+            periodSpinner.setSelection(if (isPm) 1 else 0)
             timeInput.setText(formatted)
         }
 
@@ -2400,21 +2424,18 @@ class MainActivity : Activity() {
         // Initialize hidden values for the existing calculation/report pipeline.
         dateInput.setText(birthDateField.text.toString())
         timeInput.setText(birthTimeField.text.toString())
-            }
-            override fun afterTextChanged(s: android.text.Editable?) = Unit
+
+        fun syncTimeValue() {
+            val h = hourInput.text.toString().toIntOrNull() ?: 7
+            val m = minuteInput.text.toString().toIntOrNull() ?: 58
+            val period = periodSpinner.selectedItem?.toString() ?: "AM"
+            timeInput.setText("%02d:%02d %s".format(Locale.US, h, m, period))
         }
-        hourInput.addTextChangedListener(timeWatcher)
-        minuteInput.addTextChangedListener(timeWatcher)
-        periodSpinner.onItemSelectedListener =
-            object : android.widget.AdapterView.OnItemSelectedListener {
-                override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
-                override fun onItemSelected(
-                    parent: android.widget.AdapterView<*>?,
-                    view: View?,
-                    position: Int,
-                    id: Long
-                ) = syncTimeValue()
-            }
+
+        // Initialize hidden legacy fields from the visible picker default.
+        hourInput.setText("07")
+        minuteInput.setText("58")
+        periodSpinner.setSelection(0)
         syncTimeValue()
 
         // Country/place fields open the picker directly; no extra selection button.
