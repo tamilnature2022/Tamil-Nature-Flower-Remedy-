@@ -2014,7 +2014,7 @@ class MainActivity : Activity() {
             if (bold) typeface = Typeface.DEFAULT_BOLD
             background = android.graphics.drawable.GradientDrawable().apply {
                 setColor(Color.rgb(255, 255, 250))
-                setStroke(3, Color.rgb(166, 112, 42))
+                setStroke(chartBorderWidth, Color.rgb(166, 112, 42))
                 cornerRadius = 0f
             }
         }
@@ -2028,6 +2028,7 @@ class MainActivity : Activity() {
         mudakkuSign: String? = null,
         chartName: String = "", birthDate: String = "", birthTime: String = "", birthPlace: String = "", chartTitle: String = "D1 RASI"
     ): GridLayout {
+        val chartBorderWidth = (3f * resources.displayMetrics.density).toInt().coerceAtLeast(1)
         val chart = GridLayout(this).apply {
             rowCount = 4
             columnCount = 4
@@ -2158,7 +2159,7 @@ class MainActivity : Activity() {
             } else if (centerCell) {
                 cell.background = android.graphics.drawable.GradientDrawable().apply {
                     setColor(Color.rgb(255, 255, 248))
-                    setStroke(3, Color.rgb(166, 112, 42))
+                    setStroke(chartBorderWidth, Color.rgb(166, 112, 42))
                     cornerRadius = 0f
                 }
             }
@@ -2186,7 +2187,7 @@ class MainActivity : Activity() {
             setPadding(8, 8, 8, 8)
             background = android.graphics.drawable.GradientDrawable().apply {
                 setColor(Color.rgb(255, 255, 250))
-                setStroke(3, Color.rgb(166, 112, 42))
+                setStroke(chartBorderWidth, Color.rgb(166, 112, 42))
                 cornerRadius = 0f
             }
         }
@@ -8320,23 +8321,67 @@ private fun appendStep114RankAgreementRobustness(
                     "D40 KHAVEDAMSA — கவேதாம்சம்", "D45 AKSHAVEDAMSA — அக்ஷவேதாம்சம்",
                     "D60 SHASHTIAMSA — ஷஷ்டியாம்சம்"
                 )
-                // Premium chart selector: one clean gold-bordered field with a clear dropdown arrow.
+                // Premium Varga selector: compact text and individually bordered dropdown rows.
+                val selectorDensity = resources.displayMetrics.density
+                val vargaAdapter = object : ArrayAdapter<String>(
+                    this@MainActivity,
+                    android.R.layout.simple_spinner_item,
+                    vargaDisplayNames
+                ) {
+                    private fun styledRow(position: Int, convertView: View?, parent: ViewGroup?, dropdown: Boolean): View {
+                        val row = (convertView as? TextView) ?: TextView(this@MainActivity)
+                        row.text = getItem(position).orEmpty()
+                        row.setTextColor(Color.rgb(35, 45, 50))
+                        row.textSize = if (dropdown) 16f else 17f
+                        row.typeface = Typeface.create("sans-serif", Typeface.NORMAL)
+                        row.gravity = Gravity.CENTER_VERTICAL
+                        row.setSingleLine(true)
+                        row.ellipsize = android.text.TextUtils.TruncateAt.END
+                        row.setPadding(
+                            (16 * selectorDensity).toInt(),
+                            ((if (dropdown) 11 else 8) * selectorDensity).toInt(),
+                            (14 * selectorDensity).toInt(),
+                            ((if (dropdown) 11 else 8) * selectorDensity).toInt()
+                        )
+                        row.minimumHeight = ((if (dropdown) 50 else 54) * selectorDensity).toInt()
+                        row.background = android.graphics.drawable.GradientDrawable().apply {
+                            setColor(Color.WHITE)
+                            cornerRadius = (if (dropdown) 10f else 14f) * selectorDensity
+                            setStroke(
+                                (1.2f * selectorDensity).toInt().coerceAtLeast(1),
+                                Color.rgb(168, 139, 77)
+                            )
+                        }
+                        return row
+                    }
+
+                    override fun getView(position: Int, convertView: View?, parent: ViewGroup): View =
+                        styledRow(position, convertView, parent, false)
+
+                    override fun getDropDownView(position: Int, convertView: View?, parent: ViewGroup): View =
+                        styledRow(position, convertView, parent, true)
+                }.apply {
+                    setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+                }
                 val vargaSelector = Spinner(this).apply {
-                    adapter = ArrayAdapter(this@MainActivity,
-                        android.R.layout.simple_spinner_dropdown_item, vargaDisplayNames)
-                    setSelection(0)
+                    adapter = vargaAdapter
+                    setSelection(0, false)
+                    dropDownWidth = FrameLayout.LayoutParams.MATCH_PARENT
+                    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.JELLY_BEAN) {
+                        setPopupBackgroundDrawable(android.graphics.drawable.ColorDrawable(Color.WHITE))
+                    }
                     background = android.graphics.drawable.GradientDrawable().apply {
                         setColor(Color.WHITE)
-                        setCornerRadius(16f * resources.displayMetrics.density)
-                        setStroke((1.6f * resources.displayMetrics.density).toInt(), Color.rgb(168, 139, 77))
+                        setCornerRadius(16f * selectorDensity)
+                        setStroke((1.6f * selectorDensity).toInt().coerceAtLeast(1), Color.rgb(168, 139, 77))
                     }
                     setPadding(
-                        (16 * resources.displayMetrics.density).toInt(),
-                        (10 * resources.displayMetrics.density).toInt(),
-                        (48 * resources.displayMetrics.density).toInt(),
-                        (10 * resources.displayMetrics.density).toInt()
+                        (16 * selectorDensity).toInt(),
+                        (8 * selectorDensity).toInt(),
+                        (48 * selectorDensity).toInt(),
+                        (8 * selectorDensity).toInt()
                     )
-                    minimumHeight = (58 * resources.displayMetrics.density).toInt()
+                    minimumHeight = (58 * selectorDensity).toInt()
                 }
                 val selectorContainer = FrameLayout(this).apply {
                     addView(vargaSelector, FrameLayout.LayoutParams(
