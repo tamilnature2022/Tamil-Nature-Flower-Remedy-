@@ -2325,190 +2325,81 @@ class MainActivity : Activity() {
         styleField(countryInput)
         styleField(placeInput)
 
-        // DOB and birth time are arranged in one compact professional row.
-        fun timeColumn(hintText: String, initialValue: String): EditText =
-            EditText(this).apply {
-                hint = hintText
-                setText(initialValue)
-                textSize = 20f
-                gravity = Gravity.CENTER
-                setSingleLine(true)
-                inputType = android.text.InputType.TYPE_CLASS_NUMBER
-                filters = arrayOf(android.text.InputFilter.LengthFilter(2))
-                setTextColor(Color.rgb(35, 45, 50))
-                setHintTextColor(Color.rgb(120, 130, 140))
-                background = outlinedFieldBackground()
-                setPadding(8, 14, 8, 14)
-            }
-
-        val hourInput = timeColumn("HH", "07")
-        val minuteInput = timeColumn("MM", "58")
-        val colon = TextView(this).apply {
-            text = ":"
-            textSize = 24f
-            typeface = Typeface.DEFAULT_BOLD
-            gravity = Gravity.CENTER
-            setTextColor(Color.rgb(36, 75, 56))
+        // Fresh DOB and birth-time UI: tap-to-select fields using native pickers.
+        // Keep dateInput/timeInput hidden and synchronized for existing calculation code.
+        val birthDateField = TextView(this).apply {
+            text = "19-11-1984"
+            textSize = 17f
+            gravity = Gravity.CENTER_VERTICAL
+            setTextColor(Color.rgb(35, 45, 50))
+            setPadding(16, 14, 16, 14)
+            background = outlinedFieldBackground()
+            isClickable = true
+            isFocusable = true
         }
-        val periodAdapter = object : ArrayAdapter<String>(
-            this,
-            android.R.layout.simple_spinner_item,
-            listOf("AM", "PM")
-        ) {
-            override fun getView(
-                position: Int,
-                convertView: View?,
-                parent: android.view.ViewGroup
-            ): View {
-                val label = (convertView as? TextView) ?: TextView(this@MainActivity)
-                label.text = getItem(position) ?: "PM"
-                label.textSize = 16f
-                label.gravity = Gravity.CENTER
-                label.isSingleLine = true
-                label.maxLines = 1
-                label.setTextColor(Color.rgb(35, 45, 50))
-                label.setPadding(2, 12, 2, 12)
-                label.setBackgroundColor(Color.rgb(245, 247, 249))
-                label.typeface = Typeface.DEFAULT_BOLD
-                return label
-            }
-
-            override fun getDropDownView(
-                position: Int,
-                convertView: View?,
-                parent: android.view.ViewGroup
-            ): View {
-                val label = (convertView as? TextView) ?: TextView(this@MainActivity)
-                label.text = getItem(position) ?: ""
-                label.textSize = 16f
-                label.gravity = Gravity.CENTER_VERTICAL
-                label.setTextColor(Color.rgb(35, 45, 50))
-                label.setPadding(20, 14, 20, 14)
-                label.setBackgroundColor(Color.WHITE)
-                return label
-            }
-        }
-        val periodSpinner = Spinner(this).apply {
-            adapter = periodAdapter
-            // AM is the initial visible value; PM remains available in the dropdown.
-            setSelection(0)
-            val periodWidth = (60 * resources.displayMetrics.density).toInt()
-            minimumWidth = periodWidth
-            layoutParams = LinearLayout.LayoutParams(periodWidth, -2).apply {
-                leftMargin = (4 * resources.displayMetrics.density).toInt()
-            }
-            dropDownWidth = (72 * resources.displayMetrics.density).toInt()
-            // No gold outline around the AM/PM selector; keep a clean neutral field.
-            background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(Color.rgb(250, 251, 252))
-                setStroke(0, Color.TRANSPARENT)
-                cornerRadius = 6 * resources.displayMetrics.density
-            }
+        val birthTimeField = TextView(this).apply {
+            text = "07:58 AM"
+            textSize = 17f
+            gravity = Gravity.CENTER_VERTICAL
+            setTextColor(Color.rgb(35, 45, 50))
+            setPadding(16, 14, 16, 14)
+            background = outlinedFieldBackground()
+            isClickable = true
+            isFocusable = true
         }
 
-        // Separate DOB inputs: DD / MM / YYYY. The hidden dateInput is kept
-        // synchronized as DD-MM-YYYY for all existing chart calculations.
-        fun datePartInput(hintText: String, initialValue: String, maxLength: Int): EditText =
-            EditText(this).apply {
-                hint = hintText
-                setText(initialValue)
-                textSize = 15f
-                gravity = Gravity.CENTER
-                setSingleLine(true)
-                inputType = android.text.InputType.TYPE_CLASS_NUMBER
-                filters = arrayOf(android.text.InputFilter.LengthFilter(maxLength))
-                setTextColor(Color.rgb(35, 45, 50))
-                setHintTextColor(Color.rgb(120, 130, 140))
-                background = outlinedFieldBackground()
-                setPadding(4, 14, 4, 14)
-            }
-
-        val dayInput = datePartInput("DD", "19", 2)
-        val monthInput = datePartInput("MM", "11", 2)
-        val yearInput = datePartInput("YYYY", "1984", 4)
-
-        fun syncDateValue() {
-            val day = dayInput.text.toString().trim()
-            val month = monthInput.text.toString().trim()
-            val year = yearInput.text.toString().trim()
-            dateInput.setText(
-                if (day.isNotEmpty() && month.isNotEmpty() && year.length == 4) {
-                    "$day-$month-$year"
-                } else ""
+        fun updateBirthDate(year: Int, monthZeroBased: Int, day: Int) {
+            val formatted = "%02d-%02d-%04d".format(
+                Locale.US, day, monthZeroBased + 1, year
             )
+            birthDateField.text = formatted
+            dateInput.setText(formatted)
         }
 
-        val dateWatcher = object : android.text.TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                syncDateValue()
-            }
-            override fun afterTextChanged(s: android.text.Editable?) = Unit
-        }
-        dayInput.addTextChangedListener(dateWatcher)
-        monthInput.addTextChangedListener(dateWatcher)
-        yearInput.addTextChangedListener(dateWatcher)
-        syncDateValue()
-
-        val dateControls = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
-        dateControls.addView(dayInput, LinearLayout.LayoutParams(0, -2, 0.85f).apply {
-            rightMargin = 3
-        })
-        dateControls.addView(monthInput, LinearLayout.LayoutParams(0, -2, 0.85f).apply {
-            rightMargin = 3
-        })
-        dateControls.addView(yearInput, LinearLayout.LayoutParams(0, -2, 1.3f))
-
-        val timeControls = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
-        timeControls.addView(hourInput, LinearLayout.LayoutParams(0, -2, 1f))
-        timeControls.addView(colon, LinearLayout.LayoutParams(12, -2))
-        timeControls.addView(minuteInput, LinearLayout.LayoutParams(0, -2, 1f))
-        // Keep AM/PM on one line with a dedicated fixed-width selector.
-        timeControls.addView(periodSpinner, LinearLayout.LayoutParams(
-            (60 * resources.displayMetrics.density).toInt(), -2
-        ).apply {
-            leftMargin = (4 * resources.displayMetrics.density).toInt()
-        })
-
-        val timeEntryRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
-        // Two balanced columns: DD/MM/YYYY on the left and HH:MM AM/PM on the right.
-        timeEntryRow.addView(dateControls, LinearLayout.LayoutParams(0, -2, 0.85f).apply {
-            rightMargin = 6
-        })
-        timeEntryRow.addView(timeControls, LinearLayout.LayoutParams(0, -2, 1.15f))
-        inputCard.addView(timeEntryRow, 2, LinearLayout.LayoutParams(-1, -2).apply {
-            bottomMargin = 12
-        })
-
-        fun syncTimeValue() {
-            val hourText = hourInput.text.toString().trim()
-            val minuteText = minuteInput.text.toString().trim()
-            val period = periodSpinner.selectedItem?.toString()?.uppercase(Locale.US) ?: "AM"
-            timeInput.setText(
-                if (hourText.isNotEmpty() && minuteText.isNotEmpty()) {
-                    "%02d:%02d %s".format(
-                        Locale.US,
-                        hourText.toIntOrNull() ?: 0,
-                        minuteText.toIntOrNull() ?: 0,
-                        period
-                    )
-                } else ""
+        birthDateField.setOnClickListener {
+            val picker = android.app.DatePickerDialog(
+                this,
+                { _, year, month, day -> updateBirthDate(year, month, day) },
+                1984, 10, 19
             )
+            picker.show()
         }
 
-        val timeWatcher = object : android.text.TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                syncTimeValue()
+        fun updateBirthTime(hourOfDay: Int, minute: Int) {
+            val isPm = hourOfDay >= 12
+            val hour12 = when {
+                hourOfDay % 12 == 0 -> 12
+                else -> hourOfDay % 12
+            }
+            val period = if (isPm) "PM" else "AM"
+            val formatted = "%02d:%02d %s".format(Locale.US, hour12, minute, period)
+            birthTimeField.text = formatted
+            timeInput.setText(formatted)
+        }
+
+        birthTimeField.setOnClickListener {
+            android.app.TimePickerDialog(
+                this,
+                { _, hourOfDay, minute -> updateBirthTime(hourOfDay, minute) },
+                7, 58, false
+            ).show()
+        }
+
+        val dateTimeRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        dateTimeRow.addView(birthDateField, LinearLayout.LayoutParams(0, -2, 1f).apply {
+            rightMargin = (6 * resources.displayMetrics.density).toInt()
+        })
+        dateTimeRow.addView(birthTimeField, LinearLayout.LayoutParams(0, -2, 1f))
+        inputCard.addView(dateTimeRow, 2, LinearLayout.LayoutParams(-1, -2).apply {
+            bottomMargin = (12 * resources.displayMetrics.density).toInt()
+        })
+
+        // Initialize hidden values for the existing calculation/report pipeline.
+        dateInput.setText(birthDateField.text.toString())
+        timeInput.setText(birthTimeField.text.toString())
             }
             override fun afterTextChanged(s: android.text.Editable?) = Unit
         }
