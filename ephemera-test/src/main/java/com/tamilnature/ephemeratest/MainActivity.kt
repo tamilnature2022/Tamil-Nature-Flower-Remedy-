@@ -2282,9 +2282,6 @@ class MainActivity : Activity() {
         }
         inputCard.addView(inputHeading)
 
-        fun dp(value: Int): Int =
-            (value * resources.displayMetrics.density).toInt()
-
         fun styleField(field: EditText, bottom: Int = 10) {
             field.setTextColor(Color.rgb(35, 45, 50))
             field.setHintTextColor(Color.rgb(120, 130, 140))
@@ -2297,10 +2294,12 @@ class MainActivity : Activity() {
         val phoneInput = createInput("Phone Number *", "")
         phoneInput.inputType = android.text.InputType.TYPE_CLASS_PHONE
         dateInput = createInput("Date DD-MM-YYYY", "19-11-1984")
-        // Canonical formatted value retained for existing calculation/report code.
+
+        // Existing calculation code reads this normalized value internally.
         timeInput = createInput("Birth Time", "07:58 PM").apply {
             visibility = View.GONE
         }
+
         val countryInput = createInput("Country", "India")
         placeInput = createInput("Birth Place / City", "Oddanchatram, Tamil Nadu")
         val latitudeInput = createInput("Latitude", "10.48013")
@@ -2312,7 +2311,7 @@ class MainActivity : Activity() {
         styleField(countryInput)
         styleField(placeInput)
 
-        // Professional numeric time entry: HH : MM with a separate AM/PM selector.
+        // Professional 12-hour numeric time entry: HH : MM + AM/PM.
         val timeHeading = TextView(this).apply {
             text = "BIRTH TIME (12-HOUR FORMAT)"
             textSize = 14f
@@ -2322,10 +2321,10 @@ class MainActivity : Activity() {
         }
         inputCard.addView(timeHeading)
 
-        fun timeColumn(hint: String, initial: String): EditText =
+        fun timeColumn(hintText: String, initialValue: String): EditText =
             EditText(this).apply {
-                this.hint = hint
-                setText(initial)
+                hint = hintText
+                setText(initialValue)
                 textSize = 20f
                 gravity = Gravity.CENTER
                 setSingleLine(true)
@@ -2359,14 +2358,14 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        timeEntryRow.addView(hourInput, LinearLayout.LayoutParams(0, -2, 1.0f))
-        timeEntryRow.addView(colon, LinearLayout.LayoutParams(dp(34), -2))
-        timeEntryRow.addView(minuteInput, LinearLayout.LayoutParams(0, -2, 1.0f))
-        timeEntryRow.addView(periodSpinner, LinearLayout.LayoutParams(dp(86), -2).apply {
-            leftMargin = dp(8)
+        timeEntryRow.addView(hourInput, LinearLayout.LayoutParams(0, -2, 1f))
+        timeEntryRow.addView(colon, LinearLayout.LayoutParams(36, -2))
+        timeEntryRow.addView(minuteInput, LinearLayout.LayoutParams(0, -2, 1f))
+        timeEntryRow.addView(periodSpinner, LinearLayout.LayoutParams(88, -2).apply {
+            leftMargin = 8
         })
         inputCard.addView(timeEntryRow, LinearLayout.LayoutParams(-1, -2).apply {
-            bottomMargin = dp(12)
+            bottomMargin = 12
         })
 
         fun syncTimeValue() {
@@ -2384,6 +2383,7 @@ class MainActivity : Activity() {
                 } else ""
             )
         }
+
         val timeWatcher = object : android.text.TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
@@ -2393,18 +2393,19 @@ class MainActivity : Activity() {
         }
         hourInput.addTextChangedListener(timeWatcher)
         minuteInput.addTextChangedListener(timeWatcher)
-        periodSpinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
-            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
-            override fun onItemSelected(
-                parent: android.widget.AdapterView<*>?,
-                view: View?,
-                position: Int,
-                id: Long
-            ) = syncTimeValue()
-        }
+        periodSpinner.onItemSelectedListener =
+            object : android.widget.AdapterView.OnItemSelectedListener {
+                override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
+                override fun onItemSelected(
+                    parent: android.widget.AdapterView<*>?,
+                    view: View?,
+                    position: Int,
+                    id: Long
+                ) = syncTimeValue()
+            }
         syncTimeValue()
 
-        // Country and place fields themselves open the picker; no extra button.
+        // Country/place fields open the picker directly; no extra selection button.
         countryInput.apply {
             isFocusable = false
             isClickable = true
@@ -2431,7 +2432,7 @@ class MainActivity : Activity() {
         countryInput.setOnClickListener { openBirthPlacePicker() }
         placeInput.setOnClickListener { openBirthPlacePicker() }
 
-        // Latitude and longitude share one horizontal row.
+        // Latitude and longitude are displayed side by side.
         fun styleCoordinate(field: EditText) {
             field.setTextColor(Color.rgb(35, 45, 50))
             field.setHintTextColor(Color.rgb(120, 130, 140))
@@ -2489,7 +2490,7 @@ class MainActivity : Activity() {
 
                 val enteredPhone = phoneInput.text.toString().trim()
                 val phoneDigits = enteredPhone.filter { it.isDigit() }
-                if (phoneDigits.length < 7 || phoneDigits.length > 15) {
+                if (phoneDigits.length !in 7..15) {
                     phoneInput.error = "Enter a valid phone number"
                     phoneInput.requestFocus()
                     throw Exception("Valid phone number is required")
@@ -2543,7 +2544,6 @@ class MainActivity : Activity() {
                     hourInput.error = "Hour must be 1 to 12"
                     throw Exception("Hour must be between 1 and 12")
                 }
-                // Clock minutes run from 00 through 59; 60 is not a valid minute.
                 if (birthMinute !in 0..59) {
                     minuteInput.error = "Minutes must be 00 to 59"
                     throw Exception("Minutes must be between 00 and 59")
@@ -2554,6 +2554,8 @@ class MainActivity : Activity() {
                     ?: throw Exception("Select AM or PM")
 
                 syncTimeValue()
+                // Keep the normalized AM/PM time string for the existing chart/report API.
+                val timeText = timeInput.text.toString().trim()
 
                 val birthHour = when {
                     period == "AM" && hour12 == 12 -> 0
