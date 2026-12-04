@@ -1317,7 +1317,7 @@ class MainActivity : Activity() {
                 houses = houseStates
             )
         }
-        return VargaLifeDomainPredictionEngine.buildReport(domains, rasiNames)
+        return VargaLifeDomainPredictionEngine.buildReport(domains, rasiNames.toList())
     }
 
     private fun buildMasterPredictionEngineText(
