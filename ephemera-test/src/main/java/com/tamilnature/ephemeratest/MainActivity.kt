@@ -19,10 +19,6 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 class MainActivity : Activity() {
-    // Shared 3dp border width for all Rasi chart cells and center panel.
-    private val chartBorderWidth: Int by lazy {
-        (1f * resources.displayMetrics.density).toInt().coerceAtLeast(1)
-    }
     private var calculationRunning: Boolean = false
     @Volatile private var calculationCancelled: Boolean = false
     private var calculationThread: Thread? = null
@@ -2019,7 +2015,6 @@ class MainActivity : Activity() {
             if (bold) typeface = Typeface.DEFAULT_BOLD
             background = android.graphics.drawable.GradientDrawable().apply {
                 setColor(Color.rgb(255, 255, 250))
-                setStroke(chartBorderWidth, Color.rgb(68, 68, 68))
                 cornerRadius = 0f
             }
         }
@@ -2128,10 +2123,8 @@ class MainActivity : Activity() {
                     isSunya -> Color.rgb(255, 230, 153)
                     else -> Color.rgb(255, 253, 242)
                 }
-                val borderColor = Color.rgb(68, 68, 68)
                 cell.background = android.graphics.drawable.GradientDrawable().apply {
                     setColor(fillColor)
-                    setStroke(chartBorderWidth, borderColor)
                     cornerRadius = 0f
                 }
                 cell.setOnClickListener {
@@ -2163,8 +2156,7 @@ class MainActivity : Activity() {
             } else if (centerCell) {
                 cell.background = android.graphics.drawable.GradientDrawable().apply {
                     setColor(Color.rgb(255, 255, 248))
-                    setStroke(chartBorderWidth, Color.rgb(68, 68, 68))
-                    cornerRadius = 0f
+                        cornerRadius = 0f
                 }
             }
             val params = GridLayout.LayoutParams().apply {
@@ -2191,7 +2183,6 @@ class MainActivity : Activity() {
             setPadding(8, 8, 8, 8)
             background = android.graphics.drawable.GradientDrawable().apply {
                 setColor(Color.rgb(255, 255, 250))
-                setStroke(chartBorderWidth, Color.rgb(68, 68, 68))
                 cornerRadius = 0f
             }
         }
@@ -2200,6 +2191,51 @@ class MainActivity : Activity() {
             columnSpec = GridLayout.spec(1, 2, 1f)
             width = 0
             height = 520
+            setMargins(0, 0, 0, 0)
+        })
+
+        // Draw each shared chart grid edge exactly once for uniform blue borders.
+        val gridOverlay = object : View(this) {
+            private val gridPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.rgb(25, 118, 210) // Blue
+                style = android.graphics.Paint.Style.STROKE
+                strokeWidth = resources.displayMetrics.density.coerceAtLeast(1f)
+                strokeJoin = android.graphics.Paint.Join.MITER
+            }
+
+            override fun onDraw(canvas: android.graphics.Canvas) {
+                super.onDraw(canvas)
+                val w = width.toFloat()
+                val h = height.toFloat()
+                val x1 = w / 4f
+                val x2 = w / 2f
+                val x3 = w * 3f / 4f
+                val y1 = h / 4f
+                val y2 = h / 2f
+                val y3 = h * 3f / 4f
+
+                // Outer border
+                canvas.drawRect(0f, 0f, w, h, gridPaint)
+                // Full-height outer columns and full-width top/bottom rows
+                canvas.drawLine(x1, 0f, x1, h, gridPaint)
+                canvas.drawLine(x3, 0f, x3, h, gridPaint)
+                canvas.drawLine(0f, y1, w, y1, gridPaint)
+                canvas.drawLine(0f, y3, w, y3, gridPaint)
+                // Middle separators stop around the merged central panel
+                canvas.drawLine(x2, 0f, x2, y1, gridPaint)
+                canvas.drawLine(x2, y3, x2, h, gridPaint)
+                canvas.drawLine(0f, y2, x1, y2, gridPaint)
+                canvas.drawLine(x3, y2, w, y2, gridPaint)
+            }
+        }.apply {
+            isClickable = false
+            isFocusable = false
+        }
+        chart.addView(gridOverlay, GridLayout.LayoutParams().apply {
+            rowSpec = GridLayout.spec(0, 4, 1f)
+            columnSpec = GridLayout.spec(0, 4, 1f)
+            width = GridLayout.LayoutParams.MATCH_PARENT
+            height = GridLayout.LayoutParams.MATCH_PARENT
             setMargins(0, 0, 0, 0)
         })
         return chart
@@ -8361,10 +8397,14 @@ private fun appendStep114RankAgreementRobustness(
                         row.background = android.graphics.drawable.GradientDrawable().apply {
                             setColor(Color.WHITE)
                             cornerRadius = (if (dropdown) 8f else 12f) * selectorDensity
-                            setStroke(
-                                (1f * selectorDensity).toInt().coerceAtLeast(1),
-                                Color.rgb(168, 139, 77)
-                            )
+                            // Keep dropdown rows neatly outlined, but remove the inner
+                            // border around the currently selected Varga text.
+                            if (dropdown) {
+                                setStroke(
+                                    (1f * selectorDensity).toInt().coerceAtLeast(1),
+                                    Color.rgb(168, 139, 77)
+                                )
+                            }
                         }
                         return row
                     }
