@@ -2398,10 +2398,11 @@ class MainActivity : Activity() {
                 leftMargin = (4 * resources.displayMetrics.density).toInt()
             }
             dropDownWidth = (88 * resources.displayMetrics.density).toInt()
+            // No gold outline around the AM/PM selector; keep a clean neutral field.
             background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(Color.WHITE)
-                setStroke((2 * resources.displayMetrics.density).toInt().coerceAtLeast(2), Color.rgb(170, 145, 82))
-                cornerRadius = 10 * resources.displayMetrics.density
+                setColor(Color.rgb(250, 251, 252))
+                setStroke(0, Color.TRANSPARENT)
+                cornerRadius = 6 * resources.displayMetrics.density
             }
         }
 
