@@ -2292,16 +2292,58 @@ class MainActivity : Activity() {
         nameInput = createInput("Name", "")
         dateInput = createInput("Date DD-MM-YYYY", "19-11-1984")
         timeInput = createInput("Time HH:MM AM/PM", "07:58 PM")
-        placeInput = createInput("Birth Place", "Oddanchatram, Tamil Nadu")
+        val countryInput = createInput("Country", "India")
+        placeInput = createInput("Birth Place / City", "Oddanchatram, Tamil Nadu")
         val latitudeInput = createInput("Latitude", "10.48013")
         val longitudeInput = createInput("Longitude", "77.74977")
 
         styleField(nameInput)
         styleField(dateInput)
         styleField(timeInput)
+        styleField(countryInput)
         styleField(placeInput)
         styleField(latitudeInput)
         styleField(longitudeInput, 4)
+
+        // Country and place are selected together through the dedicated picker.
+        countryInput.apply {
+            isFocusable = false
+            isClickable = true
+            isCursorVisible = false
+        }
+        placeInput.apply {
+            isFocusable = false
+            isClickable = true
+            isCursorVisible = false
+        }
+
+        val selectBirthPlaceButton = Button(this).apply {
+            text = "SELECT COUNTRY & PLACE / நாடு மற்றும் இடம் தேர்வு"
+            textSize = 14f
+            setTextColor(Color.WHITE)
+            setBackgroundColor(Color.rgb(36, 75, 56))
+            setPadding(12, 10, 12, 10)
+        }
+        inputCard.addView(
+            selectBirthPlaceButton,
+            LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 12 }
+        )
+
+        val openBirthPlacePicker = {
+            BirthPlacePicker.show(
+                activity = this,
+                initialCountry = countryInput.text.toString().trim().ifBlank { "India" },
+                initialPlace = placeInput.text.toString().trim()
+            ) { selection ->
+                countryInput.setText(selection.country)
+                placeInput.setText(selection.place)
+                latitudeInput.setText("%.5f".format(Locale.US, selection.latitude))
+                longitudeInput.setText("%.5f".format(Locale.US, selection.longitude))
+            }
+        }
+        selectBirthPlaceButton.setOnClickListener { openBirthPlacePicker() }
+        countryInput.setOnClickListener { openBirthPlacePicker() }
+        placeInput.setOnClickListener { openBirthPlacePicker() }
 
         root.addView(inputCard, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 18 })
 
