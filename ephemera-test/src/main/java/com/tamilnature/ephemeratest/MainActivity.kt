@@ -2220,7 +2220,6 @@ class MainActivity : Activity() {
     private lateinit var placeInput: EditText
     private lateinit var outputLayout: LinearLayout
     private var d1ChartView: GridLayout? = null
-    private var editingPatientRecordId: String? = null
 
     private fun addLabel(
         text: String,
@@ -2498,131 +2497,7 @@ class MainActivity : Activity() {
             bottomMargin = 10
         })
 
-        root.addView(inputCard, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 12 })
-
-        val recordActions = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-        }
-        val saveDetailsButton = Button(this).apply {
-            text = "SAVE DETAILS"
-            textSize = 14f
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(Color.WHITE)
-            setBackgroundColor(Color.rgb(36, 75, 56))
-        }
-        val patientRecordsButton = Button(this).apply {
-            text = "PATIENT RECORDS"
-            textSize = 14f
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(Color.WHITE)
-            setBackgroundColor(Color.rgb(25, 70, 55))
-        }
-        recordActions.addView(saveDetailsButton, LinearLayout.LayoutParams(0, -2, 1f).apply {
-            rightMargin = 5
-        })
-        recordActions.addView(patientRecordsButton, LinearLayout.LayoutParams(0, -2, 1f).apply {
-            leftMargin = 5
-        })
-        root.addView(recordActions, LinearLayout.LayoutParams(-1, -2).apply {
-            bottomMargin = 12
-        })
-
-        saveDetailsButton.setOnClickListener {
-            val enteredName = nameInput.text.toString().trim()
-            val enteredPhone = phoneInput.text.toString().trim()
-            val phoneDigits = enteredPhone.filter { it.isDigit() }
-            val hourValue = hourInput.text.toString().trim().toIntOrNull()
-            val minuteValue = minuteInput.text.toString().trim().toIntOrNull()
-            val latitudeValue = latitudeInput.text.toString().trim().toDoubleOrNull()
-            val longitudeValue = longitudeInput.text.toString().trim().toDoubleOrNull()
-
-            when {
-                enteredName.isBlank() -> {
-                    nameInput.error = "Name is required"
-                    nameInput.requestFocus()
-                }
-                phoneDigits.length !in 7..15 -> {
-                    phoneInput.error = "Enter a valid phone number"
-                    phoneInput.requestFocus()
-                }
-                !dateInput.text.toString().trim().matches(Regex("^\\d{2}-\\d{2}-\\d{4}$")) -> {
-                    dateInput.error = "Use DD-MM-YYYY"
-                }
-                hourValue == null || hourValue !in 1..12 -> {
-                    hourInput.error = "Hour 1–12"
-                }
-                minuteValue == null || minuteValue !in 0..59 -> {
-                    minuteInput.error = "Minutes 00–59"
-                }
-                placeInput.text.toString().trim().isBlank() -> {
-                    placeInput.error = "Birth place is required"
-                }
-                latitudeValue == null || !latitudeValue.isFinite() || latitudeValue !in -90.0..90.0 -> {
-                    latitudeInput.error = "Latitude must be -90 to 90"
-                }
-                longitudeValue == null || !longitudeValue.isFinite() || longitudeValue !in -180.0..180.0 -> {
-                    longitudeInput.error = "Longitude must be -180 to 180"
-                }
-                else -> {
-                    val duplicate = PatientRecordStore.findByPhone(
-                        this,
-                        enteredPhone,
-                        editingPatientRecordId
-                    )
-                    if (duplicate != null) {
-                        android.app.AlertDialog.Builder(this)
-                            .setTitle("PHONE NUMBER ALREADY EXISTS")
-                            .setMessage(
-                                "This phone number is already saved for ${duplicate.name}.\n\n" +
-                                    "Open PATIENT RECORDS to view or edit the existing profile."
-                            )
-                            .setPositiveButton("OK", null)
-                            .show()
-                        return@setOnClickListener
-                    }
-                    syncTimeValue()
-                    val record = PatientBirthRecord(
-                        id = editingPatientRecordId ?: PatientRecordStore.newId(),
-                        name = enteredName,
-                        phone = enteredPhone,
-                        dob = dateInput.text.toString().trim(),
-                        time = timeInput.text.toString().trim(),
-                        country = countryInput.text.toString().trim(),
-                        place = placeInput.text.toString().trim(),
-                        latitude = latitudeInput.text.toString().trim(),
-                        longitude = longitudeInput.text.toString().trim()
-                    )
-                    PatientRecordStore.save(this, record)
-                    editingPatientRecordId = null
-                    saveDetailsButton.text = "SAVE DETAILS"
-                    Toast.makeText(this, "Patient details saved", Toast.LENGTH_SHORT).show()
-                }
-            }
-        }
-
-        patientRecordsButton.setOnClickListener {
-            PatientRecordStore.showRecords(this) { record ->
-                editingPatientRecordId = record.id
-                nameInput.setText(record.name)
-                phoneInput.setText(record.phone)
-                dateInput.setText(record.dob)
-                countryInput.setText(record.country)
-                placeInput.setText(record.place)
-                latitudeInput.setText(record.latitude)
-                longitudeInput.setText(record.longitude)
-
-                val match = Regex("^(\\d{1,2}):(\\d{2})\\s*(AM|PM)$", RegexOption.IGNORE_CASE)
-                    .find(record.time)
-                hourInput.setText(match?.groupValues?.get(1)?.padStart(2, '0') ?: "07")
-                minuteInput.setText(match?.groupValues?.get(2) ?: "00")
-                val period = match?.groupValues?.get(3)?.uppercase(Locale.US) ?: "AM"
-                periodSpinner.setSelection(if (period == "PM") 1 else 0)
-                syncTimeValue()
-                saveDetailsButton.text = "UPDATE RECORD"
-                Toast.makeText(this, "Edit details and tap UPDATE RECORD", Toast.LENGTH_LONG).show()
-            }
-        }
+        root.addView(inputCard, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 18 })
 
         val calculateButton = Button(this).apply {
             text = "✦  CALCULATE CHART  ✦"
@@ -8466,7 +8341,7 @@ private fun appendStep114RankAgreementRobustness(
                 }
             }
             reportCard.addView(TextView(this).apply {
-                text = "Detailed calculation output"
+                text = "FULL DETAILED REPORT — தலைப்பைத் தொட்டு விரிவாகப் பார்க்கவும்"
                 textSize = 13f
                 setTextColor(Color.rgb(100, 116, 125))
                 setPadding(0, 0, 0, 16)
@@ -8495,52 +8370,80 @@ private fun appendStep114RankAgreementRobustness(
                 setTextIsSelectable(true)
             }
             val sectionContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-            val buckets = linkedMapOf("Planet Analysis" to StringBuilder(), "Bhava Analysis" to StringBuilder(), "Nakshatra Analysis" to StringBuilder(), "Other Analysis" to StringBuilder())
-            reportText.lines().forEach { line ->
+            // Report sections are assigned by explicit STEP ownership, not by
+            // matching every line independently. This keeps a STEP's complete
+            // explanation together under one relevant accordion heading.
+            val buckets = linkedMapOf(
+                "Planet Analysis" to StringBuilder(),
+                "Bhava Analysis" to StringBuilder(),
+                "Nakshatra Analysis" to StringBuilder(),
+                "Other Analysis" to StringBuilder()
+            )
+            var activeReportSection = "Other Analysis"
+            reportText.lineSequence().forEach { line ->
                 val lower = line.lowercase(Locale.ROOT)
-                val bucket = when {
-                    lower.contains("nakshatra") || lower.contains("nakṣatra") -> buckets["Nakshatra Analysis"]!!
-                    lower.contains("bhava") || lower.contains("house") -> buckets["Bhava Analysis"]!!
-                    lower.contains("planet") || lower.contains("graha") || lower.contains("rasi") || lower.contains("raasi") -> buckets["Planet Analysis"]!!
-                    else -> buckets["Other Analysis"]!!
+                val stepMatch = Regex("""\\bSTEP\\s+(\\d+)\\b""", RegexOption.IGNORE_CASE).find(line)
+                if (stepMatch != null) {
+                    val stepNumber = stepMatch.groupValues[1].toIntOrNull()
+                    activeReportSection = when (stepNumber) {
+                        6, 7, 8, 11, 14, in 22..69 -> "Bhava Analysis"
+                        12 -> "Planet Analysis"
+                        else -> "Other Analysis"
+                    }
+                } else if (lower.contains("nakshatra") || lower.contains("nakṣatra")) {
+                    activeReportSection = "Nakshatra Analysis"
+                } else if (lower.contains("birth details") ||
+                    lower.contains("date:") || lower.contains("time:") ||
+                    lower.contains("place:") || lower.contains("latitude:") ||
+                    lower.contains("longitude:")) {
+                    activeReportSection = "Other Analysis"
+                } else if (lower.contains("planet position") ||
+                    lower.contains("graha position") ||
+                    lower.contains("planetary position") ||
+                    lower.contains("exaltation") ||
+                    lower.contains("debilitation") ||
+                    lower.contains("planet strength")) {
+                    activeReportSection = "Planet Analysis"
+                } else if (lower.contains("bhava") || lower.contains("house lord") ||
+                    lower.contains("house strength") || lower.contains("house analysis")) {
+                    activeReportSection = "Bhava Analysis"
                 }
-                bucket.append(line).append('\n')
+                buckets[activeReportSection]?.append(line)?.append('\\n')
             }
             buckets.forEach { (heading, content) ->
-                if (content.isNotBlank()) {
-                    val section = LinearLayout(this).apply {
-                        orientation = LinearLayout.VERTICAL
-                        setPadding(16, 14, 16, 14)
-                        setBackgroundColor(Color.WHITE)
-                    }
-                    val sectionContent = TextView(this).apply {
-                        text = content.toString().trim()
-                        textSize = 14f
-                        typeface = Typeface.MONOSPACE
-                        setTextColor(Color.rgb(35, 45, 50))
-                        setTextIsSelectable(true)
-                        setPadding(0, 10, 0, 2)
-                    }
-                    val initiallyExpanded = heading == "Planet Analysis"
-                    val sectionHeading = TextView(this).apply {
-                        text = (if (initiallyExpanded) "▼  " else "▶  ") + heading
-                        textSize = 17f
-                        typeface = Typeface.DEFAULT_BOLD
-                        setTextColor(Color.rgb(36, 75, 56))
-                        setPadding(0, 4, 0, 8)
-                        isClickable = true
-                        isFocusable = true
-                    }
-                    sectionContent.visibility = if (initiallyExpanded) android.view.View.VISIBLE else android.view.View.GONE
-                    sectionHeading.setOnClickListener {
-                        val expanded = sectionContent.visibility != android.view.View.VISIBLE
-                        sectionContent.visibility = if (expanded) android.view.View.VISIBLE else android.view.View.GONE
-                        sectionHeading.text = (if (expanded) "▼  " else "▶  ") + heading
-                    }
-                    section.addView(sectionHeading)
-                    section.addView(sectionContent)
-                    sectionContainer.addView(section, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 12 })
+                val section = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(16, 14, 16, 14)
+                    setBackgroundColor(Color.WHITE)
                 }
+                val sectionContent = TextView(this).apply {
+                    text = content.toString().trim().ifBlank {
+                        "இந்தப் பகுதியில் தனிப்பட்ட report content இன்னும் உருவாக்கப்படவில்லை."
+                    }
+                    textSize = 14f
+                    typeface = Typeface.MONOSPACE
+                    setTextColor(Color.rgb(35, 45, 50))
+                    setTextIsSelectable(true)
+                    setPadding(0, 10, 0, 2)
+                }
+                val sectionHeading = TextView(this).apply {
+                    text = "▶  " + heading
+                    textSize = 17f
+                    typeface = Typeface.DEFAULT_BOLD
+                    setTextColor(Color.rgb(36, 75, 56))
+                    setPadding(0, 4, 0, 8)
+                    isClickable = true
+                    isFocusable = true
+                }
+                sectionContent.visibility = android.view.View.GONE
+                sectionHeading.setOnClickListener {
+                    val expanded = sectionContent.visibility != android.view.View.VISIBLE
+                    sectionContent.visibility = if (expanded) android.view.View.VISIBLE else android.view.View.GONE
+                    sectionHeading.text = (if (expanded) "▼  " else "▶  ") + heading
+                }
+                section.addView(sectionHeading)
+                section.addView(sectionContent)
+                sectionContainer.addView(section, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 12 })
             }
             reportScroll.addView(sectionContainer)
             reportCard.addView(reportScroll, LinearLayout.LayoutParams(-1, 700).apply { topMargin = 16 })
