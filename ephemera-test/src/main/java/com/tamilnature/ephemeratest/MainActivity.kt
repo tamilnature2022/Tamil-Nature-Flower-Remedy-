@@ -2336,13 +2336,50 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER
             setTextColor(Color.rgb(36, 75, 56))
         }
+        val periodAdapter = object : ArrayAdapter<String>(
+            this,
+            android.R.layout.simple_spinner_item,
+            listOf("AM", "PM")
+        ) {
+            override fun getView(
+                position: Int,
+                convertView: View?,
+                parent: android.view.ViewGroup
+            ): View {
+                val label = (convertView as? TextView) ?: TextView(this@MainActivity)
+                label.text = getItem(position) ?: "PM"
+                label.textSize = 16f
+                label.gravity = Gravity.CENTER
+                label.setTextColor(Color.rgb(35, 45, 50))
+                label.setPadding(4, 12, 4, 12)
+                label.setBackgroundColor(Color.rgb(245, 247, 249))
+                label.typeface = Typeface.DEFAULT_BOLD
+                return label
+            }
+
+            override fun getDropDownView(
+                position: Int,
+                convertView: View?,
+                parent: android.view.ViewGroup
+            ): View {
+                val label = (convertView as? TextView) ?: TextView(this@MainActivity)
+                label.text = getItem(position) ?: ""
+                label.textSize = 16f
+                label.gravity = Gravity.CENTER_VERTICAL
+                label.setTextColor(Color.rgb(35, 45, 50))
+                label.setPadding(20, 14, 20, 14)
+                label.setBackgroundColor(Color.WHITE)
+                return label
+            }
+        }
         val periodSpinner = Spinner(this).apply {
-            adapter = ArrayAdapter(
-                this@MainActivity,
-                android.R.layout.simple_spinner_dropdown_item,
-                listOf("AM", "PM")
-            )
+            adapter = periodAdapter
             setSelection(1)
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(Color.rgb(245, 247, 249))
+                setStroke(1, Color.rgb(220, 226, 230))
+                cornerRadius = 8f
+            }
         }
 
         // Remove the date field from its original full-width position and place it
@@ -2358,14 +2395,15 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        timeEntryRow.addView(dateInput, LinearLayout.LayoutParams(0, -2, 2.7f).apply {
-            rightMargin = 4
+        // DOB gets a modestly wider column; all controls share the same row height.
+        timeEntryRow.addView(dateInput, LinearLayout.LayoutParams(0, -2, 2.0f).apply {
+            rightMargin = 5
         })
         timeEntryRow.addView(hourInput, LinearLayout.LayoutParams(0, -2, 1.0f))
-        timeEntryRow.addView(colon, LinearLayout.LayoutParams(14, -2))
+        timeEntryRow.addView(colon, LinearLayout.LayoutParams(18, -2))
         timeEntryRow.addView(minuteInput, LinearLayout.LayoutParams(0, -2, 1.0f))
-        timeEntryRow.addView(periodSpinner, LinearLayout.LayoutParams(0, -2, 1.45f).apply {
-            leftMargin = 3
+        timeEntryRow.addView(periodSpinner, LinearLayout.LayoutParams(0, -2, 1.15f).apply {
+            leftMargin = 5
         })
         inputCard.addView(timeEntryRow, 2, LinearLayout.LayoutParams(-1, -2).apply {
             bottomMargin = 12
