@@ -18,6 +18,10 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 class MainActivity : Activity() {
+    // Shared 3dp border width for all Rasi chart cells and center panel.
+    private val chartBorderWidth: Int by lazy {
+        (3f * resources.displayMetrics.density).toInt().coerceAtLeast(1)
+    }
     private var calculationRunning: Boolean = false
     @Volatile private var calculationCancelled: Boolean = false
     private var calculationThread: Thread? = null
@@ -2028,7 +2032,6 @@ class MainActivity : Activity() {
         mudakkuSign: String? = null,
         chartName: String = "", birthDate: String = "", birthTime: String = "", birthPlace: String = "", chartTitle: String = "D1 RASI"
     ): GridLayout {
-        val chartBorderWidth = (3f * resources.displayMetrics.density).toInt().coerceAtLeast(1)
         val chart = GridLayout(this).apply {
             rowCount = 4
             columnCount = 4
@@ -2127,7 +2130,7 @@ class MainActivity : Activity() {
                 val borderColor = Color.rgb(166, 112, 42)
                 cell.background = android.graphics.drawable.GradientDrawable().apply {
                     setColor(fillColor)
-                    setStroke(3, borderColor)
+                    setStroke(chartBorderWidth, borderColor)
                     cornerRadius = 0f
                 }
                 cell.setOnClickListener {
