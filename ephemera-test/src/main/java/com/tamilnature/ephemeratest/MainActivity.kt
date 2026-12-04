@@ -2220,6 +2220,7 @@ class MainActivity : Activity() {
     private lateinit var placeInput: EditText
     private lateinit var outputLayout: LinearLayout
     private var d1ChartView: GridLayout? = null
+    private var editingPatientRecordId: String? = null
 
     private fun addLabel(
         text: String,
@@ -2497,7 +2498,115 @@ class MainActivity : Activity() {
             bottomMargin = 10
         })
 
-        root.addView(inputCard, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 18 })
+        root.addView(inputCard, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 12 })
+
+        val recordActions = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+        }
+        val saveDetailsButton = Button(this).apply {
+            text = "SAVE DETAILS"
+            textSize = 14f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(Color.WHITE)
+            setBackgroundColor(Color.rgb(36, 75, 56))
+        }
+        val patientRecordsButton = Button(this).apply {
+            text = "PATIENT RECORDS"
+            textSize = 14f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(Color.WHITE)
+            setBackgroundColor(Color.rgb(25, 70, 55))
+        }
+        recordActions.addView(saveDetailsButton, LinearLayout.LayoutParams(0, -2, 1f).apply {
+            rightMargin = 5
+        })
+        recordActions.addView(patientRecordsButton, LinearLayout.LayoutParams(0, -2, 1f).apply {
+            leftMargin = 5
+        })
+        root.addView(recordActions, LinearLayout.LayoutParams(-1, -2).apply {
+            bottomMargin = 12
+        })
+
+        saveDetailsButton.setOnClickListener {
+            val enteredName = nameInput.text.toString().trim()
+            val enteredPhone = phoneInput.text.toString().trim()
+            val phoneDigits = enteredPhone.filter { it.isDigit() }
+            val hourValue = hourInput.text.toString().trim().toIntOrNull()
+            val minuteValue = minuteInput.text.toString().trim().toIntOrNull()
+            val latitudeValue = latitudeInput.text.toString().trim().toDoubleOrNull()
+            val longitudeValue = longitudeInput.text.toString().trim().toDoubleOrNull()
+
+            when {
+                enteredName.isBlank() -> {
+                    nameInput.error = "Name is required"
+                    nameInput.requestFocus()
+                }
+                phoneDigits.length !in 7..15 -> {
+                    phoneInput.error = "Enter a valid phone number"
+                    phoneInput.requestFocus()
+                }
+                !dateInput.text.toString().trim().matches(Regex("^\\d{2}-\\d{2}-\\d{4}$")) -> {
+                    dateInput.error = "Use DD-MM-YYYY"
+                }
+                hourValue == null || hourValue !in 1..12 -> {
+                    hourInput.error = "Hour 1–12"
+                }
+                minuteValue == null || minuteValue !in 0..59 -> {
+                    minuteInput.error = "Minutes 00–59"
+                }
+                placeInput.text.toString().trim().isBlank() -> {
+                    placeInput.error = "Birth place is required"
+                }
+                latitudeValue == null || !latitudeValue.isFinite() || latitudeValue !in -90.0..90.0 -> {
+                    latitudeInput.error = "Latitude must be -90 to 90"
+                }
+                longitudeValue == null || !longitudeValue.isFinite() || longitudeValue !in -180.0..180.0 -> {
+                    longitudeInput.error = "Longitude must be -180 to 180"
+                }
+                else -> {
+                    syncTimeValue()
+                    val record = PatientBirthRecord(
+                        id = editingPatientRecordId ?: PatientRecordStore.newId(),
+                        name = enteredName,
+                        phone = enteredPhone,
+                        dob = dateInput.text.toString().trim(),
+                        time = timeInput.text.toString().trim(),
+                        country = countryInput.text.toString().trim(),
+                        place = placeInput.text.toString().trim(),
+                        latitude = latitudeInput.text.toString().trim(),
+                        longitude = longitudeInput.text.toString().trim()
+                    )
+                    PatientRecordStore.save(this, record)
+                    editingPatientRecordId = null
+                    saveDetailsButton.text = "SAVE DETAILS"
+                    Toast.makeText(this, "Patient details saved", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+
+        patientRecordsButton.setOnClickListener {
+            PatientRecordStore.showRecords(this) { record ->
+                editingPatientRecordId = record.id
+                nameInput.setText(record.name)
+                phoneInput.setText(record.phone)
+                dateInput.setText(record.dob)
+                countryInput.setText(record.country)
+                placeInput.setText(record.place)
+                latitudeInput.setText(record.latitude)
+                longitudeInput.setText(record.longitude)
+
+                val match = Regex("^(\\d{1,2}):(\\d{2})\\s*(AM|PM)$", RegexOption.IGNORE_CASE)
+                    .find(record.time)
+                hourInput.setText(match?.groupValues?.get(1)?.padStart(2, '0') ?: "07")
+                minuteInput.setText(match?.groupValues?.get(2) ?: "00")
+                val period = match?.groupValues?.get(3)?.uppercase(Locale.US) ?: "AM"
+                periodSpinner.setSelection(if (period == "PM") 1 else 0)
+                syncTimeValue()
+                saveDetailsButton.text = "UPDATE RECORD"
+                Toast.makeText(this, "Edit details and tap UPDATE RECORD", Toast.LENGTH_LONG).show()
+            }
+        }
 
         val calculateButton = Button(this).apply {
             text = "✦  CALCULATE CHART  ✦"
