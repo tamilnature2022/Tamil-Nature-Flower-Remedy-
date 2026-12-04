@@ -2311,16 +2311,7 @@ class MainActivity : Activity() {
         styleField(countryInput)
         styleField(placeInput)
 
-        // Professional 12-hour numeric time entry: HH : MM + AM/PM.
-        val timeHeading = TextView(this).apply {
-            text = "BIRTH TIME (12-HOUR FORMAT)"
-            textSize = 14f
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(Color.rgb(36, 75, 56))
-            setPadding(0, 4, 0, 8)
-        }
-        inputCard.addView(timeHeading)
-
+        // DOB and birth time are arranged in one compact professional row.
         fun timeColumn(hintText: String, initialValue: String): EditText =
             EditText(this).apply {
                 hint = hintText
@@ -2354,17 +2345,29 @@ class MainActivity : Activity() {
             setSelection(1)
         }
 
+        // Remove the date field from its original full-width position and place it
+        // beside HH:MM + AM/PM. The date remains editable as DD-MM-YYYY.
+        (dateInput.parent as? android.view.ViewGroup)?.removeView(dateInput)
+        dateInput.hint = "DOB"
+        dateInput.textSize = 14f
+        dateInput.gravity = Gravity.CENTER
+        dateInput.setSingleLine(true)
+        dateInput.setPadding(6, 14, 6, 14)
+
         val timeEntryRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        timeEntryRow.addView(hourInput, LinearLayout.LayoutParams(0, -2, 1f))
-        timeEntryRow.addView(colon, LinearLayout.LayoutParams(36, -2))
-        timeEntryRow.addView(minuteInput, LinearLayout.LayoutParams(0, -2, 1f))
-        timeEntryRow.addView(periodSpinner, LinearLayout.LayoutParams(88, -2).apply {
-            leftMargin = 8
+        timeEntryRow.addView(dateInput, LinearLayout.LayoutParams(0, -2, 2.7f).apply {
+            rightMargin = 4
         })
-        inputCard.addView(timeEntryRow, LinearLayout.LayoutParams(-1, -2).apply {
+        timeEntryRow.addView(hourInput, LinearLayout.LayoutParams(0, -2, 1.0f))
+        timeEntryRow.addView(colon, LinearLayout.LayoutParams(14, -2))
+        timeEntryRow.addView(minuteInput, LinearLayout.LayoutParams(0, -2, 1.0f))
+        timeEntryRow.addView(periodSpinner, LinearLayout.LayoutParams(0, -2, 1.45f).apply {
+            leftMargin = 3
+        })
+        inputCard.addView(timeEntryRow, 2, LinearLayout.LayoutParams(-1, -2).apply {
             bottomMargin = 12
         })
 
