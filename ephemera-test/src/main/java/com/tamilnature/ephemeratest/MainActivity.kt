@@ -2364,8 +2364,10 @@ class MainActivity : Activity() {
                 label.text = getItem(position) ?: "PM"
                 label.textSize = 16f
                 label.gravity = Gravity.CENTER
+                label.isSingleLine = true
+                label.maxLines = 1
                 label.setTextColor(Color.rgb(35, 45, 50))
-                label.setPadding(4, 12, 4, 12)
+                label.setPadding(2, 12, 2, 12)
                 label.setBackgroundColor(Color.rgb(245, 247, 249))
                 label.typeface = Typeface.DEFAULT_BOLD
                 return label
@@ -2390,8 +2392,12 @@ class MainActivity : Activity() {
             adapter = periodAdapter
             // AM is the initial visible value; PM remains available in the dropdown.
             setSelection(0)
-            minimumWidth = (68 * resources.displayMetrics.density).toInt()
-            dropDownWidth = (96 * resources.displayMetrics.density).toInt()
+            val periodWidth = (76 * resources.displayMetrics.density).toInt()
+            minimumWidth = periodWidth
+            layoutParams = LinearLayout.LayoutParams(periodWidth, -2).apply {
+                leftMargin = (4 * resources.displayMetrics.density).toInt()
+            }
+            dropDownWidth = (88 * resources.displayMetrics.density).toInt()
             background = android.graphics.drawable.GradientDrawable().apply {
                 setColor(Color.WHITE)
                 setStroke((2 * resources.displayMetrics.density).toInt().coerceAtLeast(2), Color.rgb(170, 145, 82))
@@ -2459,11 +2465,14 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        timeControls.addView(hourInput, LinearLayout.LayoutParams(0, -2, 0.9f))
+        timeControls.addView(hourInput, LinearLayout.LayoutParams(0, -2, 1f))
         timeControls.addView(colon, LinearLayout.LayoutParams(12, -2))
-        timeControls.addView(minuteInput, LinearLayout.LayoutParams(0, -2, 0.9f))
-        timeControls.addView(periodSpinner, LinearLayout.LayoutParams(0, -2, 1.35f).apply {
-            leftMargin = 5
+        timeControls.addView(minuteInput, LinearLayout.LayoutParams(0, -2, 1f))
+        // Keep AM/PM on one line with a dedicated fixed-width selector.
+        timeControls.addView(periodSpinner, LinearLayout.LayoutParams(
+            (76 * resources.displayMetrics.density).toInt(), -2
+        ).apply {
+            leftMargin = (4 * resources.displayMetrics.density).toInt()
         })
 
         val timeEntryRow = LinearLayout(this).apply {
