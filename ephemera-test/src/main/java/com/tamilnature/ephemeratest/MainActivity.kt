@@ -2282,10 +2282,17 @@ class MainActivity : Activity() {
         }
         inputCard.addView(inputHeading)
 
+        fun outlinedFieldBackground(): android.graphics.drawable.GradientDrawable =
+            android.graphics.drawable.GradientDrawable().apply {
+                setColor(Color.rgb(250, 251, 252))
+                setStroke((1 * resources.displayMetrics.density).toInt().coerceAtLeast(1), Color.rgb(190, 202, 198))
+                cornerRadius = 6 * resources.displayMetrics.density
+            }
+
         fun styleField(field: EditText, bottom: Int = 10) {
             field.setTextColor(Color.rgb(35, 45, 50))
             field.setHintTextColor(Color.rgb(120, 130, 140))
-            field.setBackgroundColor(Color.rgb(245, 247, 249))
+            field.background = outlinedFieldBackground()
             field.setPadding(16, 14, 16, 14)
             inputCard.addView(field, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = bottom })
         }
@@ -2293,7 +2300,10 @@ class MainActivity : Activity() {
         nameInput = createInput("Name *", "")
         val phoneInput = createInput("Phone Number *", "")
         phoneInput.inputType = android.text.InputType.TYPE_CLASS_PHONE
-        dateInput = createInput("Date DD-MM-YYYY", "19-11-1984")
+        // Hidden normalized DOB field retained for existing calculation/report code.
+        dateInput = createInput("Date DD-MM-YYYY", "19-11-1984").apply {
+            visibility = View.GONE
+        }
 
         // Existing calculation code reads this normalized value internally.
         timeInput = createInput("Birth Time", "07:58 PM").apply {
@@ -2307,7 +2317,6 @@ class MainActivity : Activity() {
 
         styleField(nameInput)
         styleField(phoneInput)
-        styleField(dateInput)
         styleField(countryInput)
         styleField(placeInput)
 
@@ -2323,7 +2332,7 @@ class MainActivity : Activity() {
                 filters = arrayOf(android.text.InputFilter.LengthFilter(2))
                 setTextColor(Color.rgb(35, 45, 50))
                 setHintTextColor(Color.rgb(120, 130, 140))
-                setBackgroundColor(Color.rgb(245, 247, 249))
+                background = outlinedFieldBackground()
                 setPadding(8, 14, 8, 14)
             }
 
@@ -2376,35 +2385,88 @@ class MainActivity : Activity() {
             adapter = periodAdapter
             setSelection(1)
             background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(Color.rgb(245, 247, 249))
-                setStroke(1, Color.rgb(220, 226, 230))
-                cornerRadius = 8f
+                setColor(Color.rgb(250, 251, 252))
+                setStroke((1 * resources.displayMetrics.density).toInt().coerceAtLeast(1), Color.rgb(190, 202, 198))
+                cornerRadius = 6 * resources.displayMetrics.density
             }
         }
 
-        // Remove the date field from its original full-width position and place it
-        // beside HH:MM + AM/PM. The date remains editable as DD-MM-YYYY.
-        (dateInput.parent as? android.view.ViewGroup)?.removeView(dateInput)
-        dateInput.hint = "DOB"
-        dateInput.textSize = 14f
-        dateInput.gravity = Gravity.CENTER
-        dateInput.setSingleLine(true)
-        dateInput.setPadding(6, 14, 6, 14)
+        // Separate DOB inputs: DD / MM / YYYY. The hidden dateInput is kept
+        // synchronized as DD-MM-YYYY for all existing chart calculations.
+        fun datePartInput(hintText: String, initialValue: String, maxLength: Int): EditText =
+            EditText(this).apply {
+                hint = hintText
+                setText(initialValue)
+                textSize = 15f
+                gravity = Gravity.CENTER
+                setSingleLine(true)
+                inputType = android.text.InputType.TYPE_CLASS_NUMBER
+                filters = arrayOf(android.text.InputFilter.LengthFilter(maxLength))
+                setTextColor(Color.rgb(35, 45, 50))
+                setHintTextColor(Color.rgb(120, 130, 140))
+                background = outlinedFieldBackground()
+                setPadding(4, 14, 4, 14)
+            }
+
+        val dayInput = datePartInput("DD", "19", 2)
+        val monthInput = datePartInput("MM", "11", 2)
+        val yearInput = datePartInput("YYYY", "1984", 4)
+
+        fun syncDateValue() {
+            val day = dayInput.text.toString().trim()
+            val month = monthInput.text.toString().trim()
+            val year = yearInput.text.toString().trim()
+            dateInput.setText(
+                if (day.isNotEmpty() && month.isNotEmpty() && year.length == 4) {
+                    "$day-$month-$year"
+                } else ""
+            )
+        }
+
+        val dateWatcher = object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                syncDateValue()
+            }
+            override fun afterTextChanged(s: android.text.Editable?) = Unit
+        }
+        dayInput.addTextChangedListener(dateWatcher)
+        monthInput.addTextChangedListener(dateWatcher)
+        yearInput.addTextChangedListener(dateWatcher)
+        syncDateValue()
+
+        val dateControls = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        dateControls.addView(dayInput, LinearLayout.LayoutParams(0, -2, 0.85f).apply {
+            rightMargin = 3
+        })
+        dateControls.addView(monthInput, LinearLayout.LayoutParams(0, -2, 0.85f).apply {
+            rightMargin = 3
+        })
+        dateControls.addView(yearInput, LinearLayout.LayoutParams(0, -2, 1.3f))
+
+        val timeControls = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        timeControls.addView(hourInput, LinearLayout.LayoutParams(0, -2, 1.0f))
+        timeControls.addView(colon, LinearLayout.LayoutParams(14, -2))
+        timeControls.addView(minuteInput, LinearLayout.LayoutParams(0, -2, 1.0f))
+        timeControls.addView(periodSpinner, LinearLayout.LayoutParams(0, -2, 1.15f).apply {
+            leftMargin = 4
+        })
 
         val timeEntryRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        // DOB gets a modestly wider column; all controls share the same row height.
-        timeEntryRow.addView(dateInput, LinearLayout.LayoutParams(0, -2, 2.0f).apply {
-            rightMargin = 5
+        // Two balanced columns: DD/MM/YYYY on the left and HH:MM AM/PM on the right.
+        timeEntryRow.addView(dateControls, LinearLayout.LayoutParams(0, -2, 1.0f).apply {
+            rightMargin = 6
         })
-        timeEntryRow.addView(hourInput, LinearLayout.LayoutParams(0, -2, 1.0f))
-        timeEntryRow.addView(colon, LinearLayout.LayoutParams(18, -2))
-        timeEntryRow.addView(minuteInput, LinearLayout.LayoutParams(0, -2, 1.0f))
-        timeEntryRow.addView(periodSpinner, LinearLayout.LayoutParams(0, -2, 1.15f).apply {
-            leftMargin = 5
-        })
+        timeEntryRow.addView(timeControls, LinearLayout.LayoutParams(0, -2, 1.0f))
         inputCard.addView(timeEntryRow, 2, LinearLayout.LayoutParams(-1, -2).apply {
             bottomMargin = 12
         })
@@ -8357,8 +8419,8 @@ private fun appendStep114RankAgreementRobustness(
             actionRow.addView(shareButton, LinearLayout.LayoutParams(0, -2, 1f))
             reportCard.addView(actionRow)
 
-            // Report accordion content is attached directly to reportCard.
-            // The Activity's outer ScrollView handles scrolling for the full report.
+            // Report accordion content is attached directly to reportCard below.
+            // This avoids a nested fixed-height ScrollView intercepting page swipes.
             val sectionContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
             // Report sections are assigned by explicit STEP ownership, not by
             // matching every line independently. This keeps a STEP's complete
@@ -8435,10 +8497,8 @@ private fun appendStep114RankAgreementRobustness(
                 section.addView(sectionContent)
                 sectionContainer.addView(section, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 12 })
             }
-            reportCard.addView(
-                sectionContainer,
-                LinearLayout.LayoutParams(-1, -2).apply { topMargin = 16 }
-            )
+            // Let the Activity's outer ScrollView handle the complete expanded report.
+            reportCard.addView(sectionContainer, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 16 })
 
             copyButton.setOnClickListener {
                 val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
