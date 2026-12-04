@@ -18,23 +18,6 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 class MainActivity : Activity() {
-
-    private fun dp(value: Int): Int =
-        (value * resources.displayMetrics.density).toInt().coerceAtLeast(1)
-
-    private fun goldDropdownBackground(selected: Boolean = false): android.graphics.drawable.GradientDrawable =
-        android.graphics.drawable.GradientDrawable().apply {
-            setColor(if (selected) Color.rgb(235, 242, 236) else Color.rgb(255, 254, 250))
-            setStroke(dp(1), Color.rgb(176, 145, 75))
-            cornerRadius = dp(7).toFloat()
-        }
-
-    private fun goldSelectorFieldBackground(): android.graphics.drawable.GradientDrawable =
-        android.graphics.drawable.GradientDrawable().apply {
-            setColor(Color.rgb(255, 255, 255))
-            setStroke(dp(2), Color.rgb(176, 145, 75))
-            cornerRadius = dp(10).toFloat()
-        }
     private var calculationRunning: Boolean = false
     @Volatile private var calculationCancelled: Boolean = false
     private var calculationThread: Thread? = null
@@ -2238,6 +2221,20 @@ class MainActivity : Activity() {
     private lateinit var outputLayout: LinearLayout
     private var d1ChartView: GridLayout? = null
 
+    private fun uiDp(value: Int): Int =
+        (value * resources.displayMetrics.density).toInt()
+
+    private fun uiSurface(
+        fill: Int = Color.WHITE,
+        stroke: Int = Color.rgb(225, 231, 227),
+        radius: Int = 18
+    ): android.graphics.drawable.GradientDrawable =
+        android.graphics.drawable.GradientDrawable().apply {
+            setColor(fill)
+            setStroke(uiDp(1), stroke)
+            cornerRadius = uiDp(radius).toFloat()
+        }
+
     private fun addLabel(
         text: String,
         size: Float = 16f
@@ -2255,21 +2252,50 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        // TAMIL NATURE — unified premium Forest Green + Gold UI system.
+        val forest = Color.rgb(36, 75, 56)
+        val forestDark = Color.rgb(24, 60, 44)
+        val gold = Color.rgb(177, 145, 76)
+        val ink = Color.rgb(38, 48, 44)
+        val muted = Color.rgb(108, 120, 114)
+        val page = Color.rgb(244, 247, 245)
+        val density = resources.displayMetrics.density
+        fun dp(value: Int): Int = (value * density).toInt()
+        fun surface(fill: Int = Color.WHITE, stroke: Int = Color.rgb(225, 231, 227), radius: Int = 18): android.graphics.drawable.GradientDrawable =
+            android.graphics.drawable.GradientDrawable().apply {
+                setColor(fill)
+                setStroke(dp(1), stroke)
+                cornerRadius = dp(radius).toFloat()
+            }
+        fun applyCard(view: View, radius: Int = 18) {
+            view.background = surface(Color.WHITE, Color.rgb(226, 232, 228), radius)
+            view.elevation = dp(2).toFloat()
+        }
+        window.statusBarColor = forest
+        window.navigationBarColor = forestDark
+        if (android.os.Build.VERSION.SDK_INT >= 23) {
+            window.decorView.systemUiVisibility = 0
+        }
+
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(18, 20, 18, 24)
-            setBackgroundColor(Color.rgb(244, 247, 250))
+            setPadding(dp(16), dp(16), dp(16), dp(24))
+            setBackgroundColor(page)
         }
 
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            setPadding(20, 24, 20, 24)
-            setBackgroundColor(Color.rgb(25, 70, 55))
+            setPadding(dp(22), dp(28), dp(22), dp(28))
+            background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+                intArrayOf(forestDark, forest, Color.rgb(52, 105, 78))
+            ).apply { cornerRadius = dp(22).toFloat() }
+            elevation = dp(4).toFloat()
         }
         val title = TextView(this).apply {
             text = "TAMIL NATURE"
-            textSize = 25f
+            textSize = 26f
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
             setTextColor(Color.WHITE)
@@ -2277,40 +2303,42 @@ class MainActivity : Activity() {
         val subtitle = TextView(this).apply {
             text = "ASTROLOGY ANALYSIS"
             textSize = 13f
+            letterSpacing = 0.12f
             gravity = Gravity.CENTER
             setTextColor(Color.rgb(210, 230, 220))
             setPadding(0, 8, 0, 0)
         }
         header.addView(title)
         header.addView(subtitle)
-        root.addView(header, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 20 })
+        root.addView(header, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(18) })
 
         val inputCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(18, 18, 18, 18)
-            setBackgroundColor(Color.WHITE)
-        }
+            setPadding(dp(18), dp(20), dp(18), dp(18))
+        }.also { applyCard(it) }
         val inputHeading = TextView(this).apply {
             text = "BIRTH DETAILS"
             textSize = 18f
             typeface = Typeface.DEFAULT_BOLD
-            setTextColor(Color.rgb(25, 70, 55))
-            setPadding(0, 0, 0, 14)
+            setTextColor(forest)
+            letterSpacing = 0.06f
+            setPadding(0, 0, 0, dp(16))
         }
         inputCard.addView(inputHeading)
 
         fun outlinedFieldBackground(): android.graphics.drawable.GradientDrawable =
             android.graphics.drawable.GradientDrawable().apply {
-                setColor(Color.rgb(250, 251, 252))
-                setStroke((1 * resources.displayMetrics.density).toInt().coerceAtLeast(1), Color.rgb(190, 202, 198))
-                cornerRadius = 6 * resources.displayMetrics.density
+                setColor(Color.rgb(250, 252, 250))
+                setStroke(dp(1), Color.rgb(205, 216, 209))
+                cornerRadius = dp(11).toFloat()
             }
 
         fun styleField(field: EditText, bottom: Int = 10) {
-            field.setTextColor(Color.rgb(35, 45, 50))
-            field.setHintTextColor(Color.rgb(120, 130, 140))
+            field.setTextColor(ink)
+            field.setHintTextColor(muted)
+            field.textSize = 16f
             field.background = outlinedFieldBackground()
-            field.setPadding(16, 14, 16, 14)
+            field.setPadding(dp(15), dp(15), dp(15), dp(15))
             inputCard.addView(field, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = bottom })
         }
 
@@ -2377,8 +2405,8 @@ class MainActivity : Activity() {
                 label.textSize = 16f
                 label.gravity = Gravity.CENTER
                 label.setTextColor(Color.rgb(35, 45, 50))
-                label.setPadding(dp(8), dp(10), dp(8), dp(10))
-                label.background = goldSelectorFieldBackground()
+                label.setPadding(4, 12, 4, 12)
+                label.setBackgroundColor(Color.rgb(245, 247, 249))
                 label.typeface = Typeface.DEFAULT_BOLD
                 return label
             }
@@ -2393,8 +2421,8 @@ class MainActivity : Activity() {
                 label.textSize = 16f
                 label.gravity = Gravity.CENTER_VERTICAL
                 label.setTextColor(Color.rgb(35, 45, 50))
-                label.setPadding(dp(18), dp(13), dp(18), dp(13))
-                label.background = goldDropdownBackground()
+                label.setPadding(dp(16), dp(13), dp(16), dp(13))
+                label.background = surface(Color.WHITE, Color.rgb(218, 226, 220), 10)
                 label.minHeight = dp(48)
                 return label
             }
@@ -2402,8 +2430,11 @@ class MainActivity : Activity() {
         val periodSpinner = Spinner(this).apply {
             adapter = periodAdapter
             setSelection(1)
-            background = goldSelectorFieldBackground()
-            dropDownVerticalOffset = dp(4)
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(Color.WHITE)
+                setStroke(dp(1), gold)
+                cornerRadius = dp(11).toFloat()
+            }
         }
 
         // Separate DOB inputs: DD / MM / YYYY. The hidden dateInput is kept
@@ -2554,8 +2585,8 @@ class MainActivity : Activity() {
         fun styleCoordinate(field: EditText) {
             field.setTextColor(Color.rgb(35, 45, 50))
             field.setHintTextColor(Color.rgb(120, 130, 140))
-            field.setBackgroundColor(Color.rgb(245, 247, 249))
-            field.setPadding(12, 14, 12, 14)
+            field.background = outlinedFieldBackground()
+            field.setPadding(dp(12), dp(15), dp(12), dp(15))
             field.textSize = 15f
         }
         styleCoordinate(latitudeInput)
@@ -2574,22 +2605,28 @@ class MainActivity : Activity() {
             bottomMargin = 10
         })
 
-        root.addView(inputCard, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 18 })
+        root.addView(inputCard, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(16) })
 
         val calculateButton = Button(this).apply {
             text = "✦  CALCULATE CHART  ✦"
-            textSize = 17f
+            textSize = 16f
             typeface = Typeface.DEFAULT_BOLD
+            letterSpacing = 0.04f
             setTextColor(Color.WHITE)
-            setBackgroundColor(Color.rgb(25, 70, 55))
-            setPadding(12, 18, 12, 18)
+            background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
+                intArrayOf(forestDark, forest)
+            ).apply { cornerRadius = dp(14).toFloat() }
+            elevation = dp(3).toFloat()
+            isAllCaps = false
+            setPadding(dp(14), dp(17), dp(14), dp(17))
         }
         calculateButtonRef = calculateButton
-        root.addView(calculateButton, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 16 })
+        root.addView(calculateButton, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(16) })
 
         outputLayout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(4, 4, 4, 4)
+            setPadding(dp(2), dp(2), dp(2), dp(2))
         }
         root.addView(outputLayout)
 
@@ -2746,7 +2783,12 @@ class MainActivity : Activity() {
             }
         }
 
-        val scroll = ScrollView(this)
+        val scroll = ScrollView(this).apply {
+            isFillViewport = true
+            clipToPadding = false
+            setPadding(0, 0, 0, 0)
+            overScrollMode = View.OVER_SCROLL_NEVER
+        }
         scroll.addView(root)
 
         setContentView(scroll)
@@ -8293,13 +8335,16 @@ private fun appendStep114RankAgreementRobustness(
 
             val reportCard = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                setPadding(20, 20, 20, 20)
-                setBackgroundColor(Color.WHITE)
+                setPadding(uiDp(18), uiDp(20), uiDp(18), uiDp(20))
+            }.also {
+                it.background = uiSurface(Color.WHITE, Color.rgb(225, 232, 227), 18)
+                it.elevation = uiDp(2).toFloat()
             }
             val reportHeading = TextView(this).apply {
                 text = "✦  ASTROLOGY ANALYSIS REPORT"
-                textSize = 20f
+                textSize = 19f
                 setTextColor(Color.rgb(36, 75, 56))
+                letterSpacing = 0.025f
                 typeface = Typeface.DEFAULT_BOLD
                 setPadding(0, 0, 0, 6)
             }
@@ -8333,55 +8378,48 @@ private fun appendStep114RankAgreementRobustness(
                     "D60 SHASHTIAMSA — ஷஷ்டியாம்சம்"
                 )
                 val vargaAdapter = object : ArrayAdapter<String>(
-                    this@MainActivity,
-                    android.R.layout.simple_spinner_item,
-                    vargaDisplayNames
+                    this@MainActivity, android.R.layout.simple_spinner_item, vargaDisplayNames
                 ) {
-                    override fun getView(
-                        position: Int,
-                        convertView: View?,
-                        parent: android.view.ViewGroup
-                    ): View {
-                        val label = (convertView as? TextView) ?: TextView(this@MainActivity)
-                        label.text = getItem(position) ?: ""
-                        label.textSize = 17f
-                        label.gravity = Gravity.CENTER_VERTICAL
-                        label.setTextColor(Color.rgb(28, 38, 34))
-                        label.setPadding(dp(16), dp(14), dp(16), dp(14))
-                        label.background = goldSelectorFieldBackground()
-                        label.minHeight = dp(54)
-                        return label
+                    override fun getView(position: Int, convertView: View?, parent: android.view.ViewGroup): View {
+                        val item = (convertView as? TextView) ?: TextView(this@MainActivity)
+                        item.text = getItem(position) ?: ""
+                        item.textSize = 16f
+                        item.setTextColor(Color.rgb(36, 75, 56))
+                        item.gravity = Gravity.CENTER_VERTICAL
+                        item.setPadding(uiDp(15), uiDp(13), uiDp(15), uiDp(13))
+                        item.background = uiSurface(Color.WHITE, Color.rgb(177, 145, 76), 12)
+                        return item
                     }
-
-                    override fun getDropDownView(
-                        position: Int,
-                        convertView: View?,
-                        parent: android.view.ViewGroup
-                    ): View {
-                        val label = (convertView as? TextView) ?: TextView(this@MainActivity)
-                        label.text = getItem(position) ?: ""
-                        label.textSize = 15f
-                        label.gravity = Gravity.CENTER_VERTICAL
-                        label.setTextColor(Color.rgb(35, 45, 40))
-                        label.setPadding(dp(16), dp(13), dp(16), dp(13))
-                        label.background = goldDropdownBackground()
-                        label.minHeight = dp(50)
-                        return label
+                    override fun getDropDownView(position: Int, convertView: View?, parent: android.view.ViewGroup): View {
+                        val item = (convertView as? TextView) ?: TextView(this@MainActivity)
+                        item.text = getItem(position) ?: ""
+                        item.textSize = 15f
+                        item.setTextColor(Color.rgb(38, 48, 44))
+                        item.gravity = Gravity.CENTER_VERTICAL
+                        item.setPadding(uiDp(16), uiDp(13), uiDp(16), uiDp(13))
+                        item.background = uiSurface(
+                            if (position == 0) Color.rgb(235, 242, 237) else Color.WHITE,
+                            Color.rgb(218, 226, 220), 10
+                        )
+                        val params = android.widget.AbsListView.LayoutParams(-1, uiDp(50))
+                        item.layoutParams = params
+                        return item
                     }
                 }
                 val vargaSelector = Spinner(this).apply {
                     adapter = vargaAdapter
                     setSelection(0)
-                    background = goldSelectorFieldBackground()
-                    dropDownVerticalOffset = dp(4)
-                    dropDownWidth = resources.displayMetrics.widthPixels - dp(64)
+                    background = uiSurface(Color.WHITE, Color.rgb(177, 145, 76), 12)
+                    dropDownVerticalOffset = uiDp(4)
+                    dropDownWidth = resources.displayMetrics.widthPixels - uiDp(48)
                 }
                 reportCard.addView(TextView(this).apply {
                     text = "SHODASHAVARGA CHART SELECTOR — ஷோடச வர்க்க சக்கரத் தேர்வு"
                     textSize = 16f
                     typeface = Typeface.DEFAULT_BOLD
                     setTextColor(Color.rgb(36, 75, 56))
-                    setPadding(0, 12, 0, 6)
+                    letterSpacing = 0.025f
+                    setPadding(0, uiDp(14), 0, uiDp(8))
                 })
                 reportCard.addView(vargaSelector, LinearLayout.LayoutParams(-1, -2).apply {
                     bottomMargin = 8
@@ -8391,7 +8429,7 @@ private fun appendStep114RankAgreementRobustness(
                     textSize = 18f
                     typeface = Typeface.DEFAULT_BOLD
                     setTextColor(Color.rgb(36, 75, 56))
-                    setPadding(0, 12, 0, 8)
+                    setPadding(0, uiDp(14), 0, uiDp(8))
                 }
                 reportCard.addView(chartHeading)
                 reportCard.addView(chartView, LinearLayout.LayoutParams(-1, -2).apply {
@@ -8402,15 +8440,16 @@ private fun appendStep114RankAgreementRobustness(
                     textSize = 18f
                     typeface = Typeface.DEFAULT_BOLD
                     setTextColor(Color.rgb(36, 75, 56))
-                    setPadding(0, 12, 0, 8)
+                    setPadding(0, uiDp(14), 0, uiDp(8))
                 }
                 val vargaAnalysisText = TextView(this).apply {
                     text = buildVargaAnalysisText("D1 RASI", chartLagnaLongitude, chartPlanetPositions, chartLagnaLongitude, chartPlanetPositions)
                     textSize = 15f
-                    setTextColor(Color.rgb(35, 45, 50))
-                    setPadding(16, 14, 16, 14)
+                    setTextColor(Color.rgb(38, 48, 44))
+                    setPadding(uiDp(15), uiDp(15), uiDp(15), uiDp(15))
+                    setLineSpacing(uiDp(3).toFloat(), 1.05f)
                     setTextIsSelectable(true)
-                    setBackgroundColor(Color.WHITE)
+                    background = uiSurface(Color.rgb(250, 252, 250), Color.rgb(225, 232, 227), 12)
                 }
                 reportCard.addView(vargaAnalysisHeading)
                 reportCard.addView(vargaAnalysisText, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 10 })
