@@ -8345,23 +8345,23 @@ private fun appendStep114RankAgreementRobustness(
                         val row = (convertView as? TextView) ?: TextView(this@MainActivity)
                         row.text = getItem(position).orEmpty()
                         row.setTextColor(Color.rgb(35, 45, 50))
-                        row.textSize = if (dropdown) 16f else 17f
+                        row.textSize = if (dropdown) 14f else 16f
                         row.typeface = Typeface.create("sans-serif", Typeface.NORMAL)
                         row.gravity = Gravity.CENTER_VERTICAL
                         row.setSingleLine(true)
                         row.ellipsize = android.text.TextUtils.TruncateAt.END
                         row.setPadding(
-                            (16 * selectorDensity).toInt(),
-                            ((if (dropdown) 11 else 8) * selectorDensity).toInt(),
-                            (14 * selectorDensity).toInt(),
-                            ((if (dropdown) 11 else 8) * selectorDensity).toInt()
+                            (13 * selectorDensity).toInt(),
+                            ((if (dropdown) 8 else 7) * selectorDensity).toInt(),
+                            (12 * selectorDensity).toInt(),
+                            ((if (dropdown) 8 else 7) * selectorDensity).toInt()
                         )
-                        row.minimumHeight = ((if (dropdown) 50 else 54) * selectorDensity).toInt()
+                        row.minimumHeight = ((if (dropdown) 42 else 50) * selectorDensity).toInt()
                         row.background = android.graphics.drawable.GradientDrawable().apply {
                             setColor(Color.WHITE)
-                            cornerRadius = (if (dropdown) 10f else 14f) * selectorDensity
+                            cornerRadius = (if (dropdown) 8f else 12f) * selectorDensity
                             setStroke(
-                                (1.2f * selectorDensity).toInt().coerceAtLeast(1),
+                                (1f * selectorDensity).toInt().coerceAtLeast(1),
                                 Color.rgb(168, 139, 77)
                             )
                         }
