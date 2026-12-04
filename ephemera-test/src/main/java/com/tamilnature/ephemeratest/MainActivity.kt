@@ -47,16 +47,67 @@ class MainActivity : Activity() {
         (normalize(longitude) / 30.0).toInt()
 
 
-    // Shodashavarga calculations delegated to the standalone engine.
+    // Shodashavarga calculations (selector integration; original D1 logic remains unchanged)
     private data class VargaPosition(val longitude: Double, val rasi: String, val degree: String)
 
+    private fun makeVarga(longitude: Double, divisions: Int, startingSign: Int): VargaPosition {
+        val normalized = normalize(longitude)
+        val degreeInSign = normalized % 30.0
+        val size = 30.0 / divisions
+        val division = (degreeInSign / size).toInt().coerceIn(0, divisions - 1)
+        val remaining = degreeInSign - division * size
+        val targetDegree = remaining * divisions
+        val targetSign = (startingSign + division) % 12
+        val targetLongitude = targetSign * 30.0 + targetDegree
+        return VargaPosition(normalize(targetLongitude), rasiNames[targetSign], formatRasi(targetLongitude))
+    }
+
     private fun calculateVargaPosition(longitude: Double, chart: String): VargaPosition {
-        val result = VargaCalculationEngine.calculate(longitude, chart)
-        return VargaPosition(
-            result.longitude,
-            rasiNames[result.signIndex],
-            formatRasi(result.longitude)
-        )
+        val n = normalize(longitude)
+        val sign = (n / 30.0).toInt()
+        val degree = n % 30.0
+        return when (chart) {
+            "D1 RASI" -> VargaPosition(n, rasiNames[sign], formatRasi(n))
+            "D2 HORA" -> {
+                val target = if (sign % 2 == 0) { if (degree < 15.0) 4 else 3 } else { if (degree < 15.0) 3 else 4 }
+                val lon = target * 30.0 + (degree % 15.0) * 2.0
+                VargaPosition(normalize(lon), rasiNames[target], formatRasi(lon))
+            }
+            "D3 DREKKANA" -> {
+                val division = (degree / 10.0).toInt().coerceIn(0, 2)
+                val target = (sign + division * 4) % 12
+                val lon = target * 30.0 + (degree - division * 10.0) * 3.0
+                VargaPosition(normalize(lon), rasiNames[target], formatRasi(lon))
+            }
+            "D4 CHATURTHAMSA" -> {
+                val division = (degree / 7.5).toInt().coerceIn(0, 3)
+                val target = (sign + division * 3) % 12
+                val lon = target * 30.0 + (degree - division * 7.5) * 4.0
+                VargaPosition(normalize(lon), rasiNames[target], formatRasi(lon))
+            }
+            "D7 SAPTAMSA" -> makeVarga(n, 7, if (sign % 2 == 0) sign else (sign + 6) % 12)
+            "D9 NAVAMSA" -> makeVarga(n, 9, (sign + when (sign % 3) { 0 -> 0; 1 -> 8; else -> 4 }) % 12)
+            "D10 DASAMSA" -> makeVarga(n, 10, if (sign % 2 == 0) sign else (sign + 8) % 12)
+            "D12 DWADASAMSA" -> makeVarga(n, 12, sign)
+            "D16 SHODASHAMSA" -> makeVarga(n, 16, when (sign % 3) { 0 -> 0; 1 -> 4; else -> 8 })
+            "D20 VIMSHAMSA" -> makeVarga(n, 20, when (sign % 3) { 0 -> 0; 1 -> 8; else -> 4 })
+            "D24 CHATURVIMSHAMSA" -> makeVarga(n, 24, if (sign % 2 == 0) 4 else 3)
+            "D27 BHAMSHA" -> makeVarga(n, 27, when (sign % 3) { 0 -> 0; 1 -> 3; else -> 6 })
+            "D30 TRIMSHAMSA" -> {
+                data class Segment(val upper: Double, val target: Int, val size: Double)
+                val segs = if (sign % 2 == 0) listOf(Segment(5.0,0,5.0),Segment(10.0,10,5.0),Segment(18.0,8,8.0),Segment(25.0,2,7.0),Segment(30.0,6,5.0))
+                    else listOf(Segment(5.0,1,5.0),Segment(12.0,5,7.0),Segment(20.0,11,8.0),Segment(25.0,9,5.0),Segment(30.0,7,5.0))
+                var lower = 0.0
+                var chosen = segs.last()
+                for (s in segs) { if (degree < s.upper) { chosen = s; break }; lower = s.upper }
+                val lon = chosen.target * 30.0 + (degree-lower) * (30.0/chosen.size)
+                VargaPosition(normalize(lon), rasiNames[chosen.target], formatRasi(lon))
+            }
+            "D40 KHAVEDAMSA" -> makeVarga(n, 40, if (sign % 2 == 0) 0 else 6)
+            "D45 AKSHAVEDAMSA" -> makeVarga(n, 45, when (sign % 3) { 0 -> 0; 1 -> 4; else -> 8 })
+            "D60 SHASHTIAMSA" -> makeVarga(n, 60, if (sign % 2 == 0) 0 else 6)
+            else -> VargaPosition(n, rasiNames[sign], formatRasi(n))
+        }
     }
 
     private fun houseNumber(
@@ -1206,7 +1257,7 @@ class MainActivity : Activity() {
             buildVargaLifeDomainPredictionReport(d1LagnaLongitude, d1Positions)
     }
 
-        private fun buildVargaLifeDomainPredictionReport(
+    private fun buildVargaLifeDomainPredictionReport(
         d1LagnaLongitude: Double,
         d1Positions: Map<String, Double>
     ): String {
@@ -1228,40 +1279,25 @@ class MainActivity : Activity() {
             Triple("SUBTLE KARMIC CONTEXT", "நுண்ணிய கர்மச் சூழல்", "D60 SHASHTIAMSA" to listOf(1, 5, 9, 12))
         )
 
-        // D1 reference data – calculated once and reused for every domain.
-        val d1LagnaSign = signIndex(d1LagnaLongitude)
-        val d1PlanetSigns = d1Positions.mapValues { (_, longitude) ->
-            signIndex(longitude)
-        }
-
         val domains = definitions.map { (code, tamilTitle, chartAndHouses) ->
             val (chart, houses) = chartAndHouses
-
-            // Selected Varga positions.
             val lagnaLongitude = calculateVargaPosition(d1LagnaLongitude, chart).longitude
             val lagnaSign = signIndex(lagnaLongitude)
             val transformed = d1Positions.mapValues { (_, longitude) ->
                 calculateVargaPosition(longitude, chart).longitude
             }
-            val planetSigns = transformed.mapValues { (_, longitude) ->
-                signIndex(longitude)
-            }
-
-            // Relevant-house analysis in the selected Varga.
+            val planetSigns = transformed.mapValues { (_, longitude) -> signIndex(longitude) }
             val houseStates = houses.map { house ->
                 val houseSign = (lagnaSign + house - 1) % 12
-                val occupants = planetSigns.filterValues { it == houseSign }.keys.toList()
-
+                val occupants = planetSigns.filterValues { it == houseSign }.keys.toList().toList()
                 val lord = getHouseLord(house, lagnaSign)
                 val lordSign = planetSigns[lord] ?: houseSign
                 val lordHouse = ((lordSign - lagnaSign + 12) % 12) + 1
                 val dignity = getVargaDignity(lord, lordSign)
-
                 val aspecting = planetSigns.filter { (planet, sign) ->
                     val sourceHouse = ((sign - lagnaSign + 12) % 12) + 1
                     house in getGrahaAspectsFromHouse(sourceHouse, planet)
                 }.keys.toList()
-
                 VargaLifeDomainPredictionEngine.HouseState(
                     chartName = chart,
                     house = house,
@@ -1273,51 +1309,17 @@ class MainActivity : Activity() {
                     aspectingPlanets = aspecting
                 )
             }
-
-            // Same relevant-house analysis in D1 for direct comparison.
-            val d1HouseStates = houses.map { house ->
-                val houseSign = (d1LagnaSign + house - 1) % 12
-                val occupants = d1PlanetSigns.filterValues {
-                    it == houseSign
-                }.keys.toList()
-
-                val lord = getHouseLord(house, d1LagnaSign)
-                val lordSign = d1PlanetSigns[lord] ?: houseSign
-                val lordHouse = ((lordSign - d1LagnaSign + 12) % 12) + 1
-                val dignity = getVargaDignity(lord, lordSign)
-
-                val aspecting = d1PlanetSigns.filter { (planet, sign) ->
-                    val sourceHouse = ((sign - d1LagnaSign + 12) % 12) + 1
-                    house in getGrahaAspectsFromHouse(sourceHouse, planet)
-                }.keys.toList()
-
-                VargaLifeDomainPredictionEngine.HouseState(
-                    chartName = "D1 RASI",
-                    house = house,
-                    signIndex = houseSign,
-                    occupants = occupants,
-                    lord = lord,
-                    lordHouse = lordHouse,
-                    lordDignity = dignity,
-                    aspectingPlanets = aspecting
-                )
-            }
-
             VargaLifeDomainPredictionEngine.DomainState(
                 title = code,
                 tamilTitle = tamilTitle,
                 focus = houses.joinToString(", ") { "${it}ம் வீடு" },
                 chartName = chart,
-                houses = houseStates,
-                d1Houses = d1HouseStates
+                houses = houseStates
             )
         }
-
-        return VargaLifeDomainPredictionEngine.buildReport(
-            domains,
-            rasiNames.toList()
-        ) + VargaLifeDomainRankingEngine.buildReport(domains)
+        return VargaLifeDomainPredictionEngine.buildReport(domains, rasiNames)
     }
+
     private fun buildMasterPredictionEngineText(
         chart: String, selectedLagnaLongitude: Double, selectedPositions: Map<String, Double>,
         d1LagnaLongitude: Double, d1Positions: Map<String, Double>
@@ -8176,20 +8178,32 @@ private fun appendStep114RankAgreementRobustness(
                         setPadding(16, 14, 16, 14)
                         setBackgroundColor(Color.WHITE)
                     }
-                    section.addView(TextView(this).apply {
-                        text = heading
-                        textSize = 17f
-                        typeface = Typeface.DEFAULT_BOLD
-                        setTextColor(Color.rgb(36, 75, 56))
-                        setPadding(0, 0, 0, 8)
-                    })
-                    section.addView(TextView(this).apply {
+                    val sectionContent = TextView(this).apply {
                         text = content.toString().trim()
                         textSize = 14f
                         typeface = Typeface.MONOSPACE
                         setTextColor(Color.rgb(35, 45, 50))
                         setTextIsSelectable(true)
-                    })
+                        setPadding(0, 10, 0, 2)
+                    }
+                    val initiallyExpanded = heading == "Planet Analysis"
+                    val sectionHeading = TextView(this).apply {
+                        text = (if (initiallyExpanded) "▼  " else "▶  ") + heading
+                        textSize = 17f
+                        typeface = Typeface.DEFAULT_BOLD
+                        setTextColor(Color.rgb(36, 75, 56))
+                        setPadding(0, 4, 0, 8)
+                        isClickable = true
+                        isFocusable = true
+                    }
+                    sectionContent.visibility = if (initiallyExpanded) android.view.View.VISIBLE else android.view.View.GONE
+                    sectionHeading.setOnClickListener {
+                        val expanded = sectionContent.visibility != android.view.View.VISIBLE
+                        sectionContent.visibility = if (expanded) android.view.View.VISIBLE else android.view.View.GONE
+                        sectionHeading.text = (if (expanded) "▼  " else "▶  ") + heading
+                    }
+                    section.addView(sectionHeading)
+                    section.addView(sectionContent)
                     sectionContainer.addView(section, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 12 })
                 }
             }
