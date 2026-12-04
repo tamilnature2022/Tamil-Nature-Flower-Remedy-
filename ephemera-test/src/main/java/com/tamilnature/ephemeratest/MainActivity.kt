@@ -21,7 +21,7 @@ import kotlin.math.roundToInt
 class MainActivity : Activity() {
     // Shared 3dp border width for all Rasi chart cells and center panel.
     private val chartBorderWidth: Int by lazy {
-        (3f * resources.displayMetrics.density).toInt().coerceAtLeast(1)
+        (1f * resources.displayMetrics.density).toInt().coerceAtLeast(1)
     }
     private var calculationRunning: Boolean = false
     @Volatile private var calculationCancelled: Boolean = false
@@ -2019,7 +2019,7 @@ class MainActivity : Activity() {
             if (bold) typeface = Typeface.DEFAULT_BOLD
             background = android.graphics.drawable.GradientDrawable().apply {
                 setColor(Color.rgb(255, 255, 250))
-                setStroke(chartBorderWidth, Color.rgb(166, 112, 42))
+                setStroke(chartBorderWidth, Color.rgb(68, 68, 68))
                 cornerRadius = 0f
             }
         }
@@ -2128,7 +2128,7 @@ class MainActivity : Activity() {
                     isSunya -> Color.rgb(255, 230, 153)
                     else -> Color.rgb(255, 253, 242)
                 }
-                val borderColor = Color.rgb(166, 112, 42)
+                val borderColor = Color.rgb(68, 68, 68)
                 cell.background = android.graphics.drawable.GradientDrawable().apply {
                     setColor(fillColor)
                     setStroke(chartBorderWidth, borderColor)
@@ -2163,7 +2163,7 @@ class MainActivity : Activity() {
             } else if (centerCell) {
                 cell.background = android.graphics.drawable.GradientDrawable().apply {
                     setColor(Color.rgb(255, 255, 248))
-                    setStroke(chartBorderWidth, Color.rgb(166, 112, 42))
+                    setStroke(chartBorderWidth, Color.rgb(68, 68, 68))
                     cornerRadius = 0f
                 }
             }
@@ -2191,7 +2191,7 @@ class MainActivity : Activity() {
             setPadding(8, 8, 8, 8)
             background = android.graphics.drawable.GradientDrawable().apply {
                 setColor(Color.rgb(255, 255, 250))
-                setStroke(chartBorderWidth, Color.rgb(166, 112, 42))
+                setStroke(chartBorderWidth, Color.rgb(68, 68, 68))
                 cornerRadius = 0f
             }
         }
