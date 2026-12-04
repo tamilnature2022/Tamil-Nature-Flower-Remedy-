@@ -18,6 +18,23 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 class MainActivity : Activity() {
+
+    private fun dp(value: Int): Int =
+        (value * resources.displayMetrics.density).toInt().coerceAtLeast(1)
+
+    private fun goldDropdownBackground(selected: Boolean = false): android.graphics.drawable.GradientDrawable =
+        android.graphics.drawable.GradientDrawable().apply {
+            setColor(if (selected) Color.rgb(235, 242, 236) else Color.rgb(255, 254, 250))
+            setStroke(dp(1), Color.rgb(176, 145, 75))
+            cornerRadius = dp(7).toFloat()
+        }
+
+    private fun goldSelectorFieldBackground(): android.graphics.drawable.GradientDrawable =
+        android.graphics.drawable.GradientDrawable().apply {
+            setColor(Color.rgb(255, 255, 255))
+            setStroke(dp(2), Color.rgb(176, 145, 75))
+            cornerRadius = dp(10).toFloat()
+        }
     private var calculationRunning: Boolean = false
     @Volatile private var calculationCancelled: Boolean = false
     private var calculationThread: Thread? = null
@@ -2360,8 +2377,8 @@ class MainActivity : Activity() {
                 label.textSize = 16f
                 label.gravity = Gravity.CENTER
                 label.setTextColor(Color.rgb(35, 45, 50))
-                label.setPadding(4, 12, 4, 12)
-                label.setBackgroundColor(Color.rgb(245, 247, 249))
+                label.setPadding(dp(8), dp(10), dp(8), dp(10))
+                label.background = goldSelectorFieldBackground()
                 label.typeface = Typeface.DEFAULT_BOLD
                 return label
             }
@@ -2376,19 +2393,17 @@ class MainActivity : Activity() {
                 label.textSize = 16f
                 label.gravity = Gravity.CENTER_VERTICAL
                 label.setTextColor(Color.rgb(35, 45, 50))
-                label.setPadding(20, 14, 20, 14)
-                label.setBackgroundColor(Color.WHITE)
+                label.setPadding(dp(18), dp(13), dp(18), dp(13))
+                label.background = goldDropdownBackground()
+                label.minHeight = dp(48)
                 return label
             }
         }
         val periodSpinner = Spinner(this).apply {
             adapter = periodAdapter
             setSelection(1)
-            background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(Color.rgb(250, 251, 252))
-                setStroke((1 * resources.displayMetrics.density).toInt().coerceAtLeast(1), Color.rgb(190, 202, 198))
-                cornerRadius = 6 * resources.displayMetrics.density
-            }
+            background = goldSelectorFieldBackground()
+            dropDownVerticalOffset = dp(4)
         }
 
         // Separate DOB inputs: DD / MM / YYYY. The hidden dateInput is kept
@@ -8317,10 +8332,49 @@ private fun appendStep114RankAgreementRobustness(
                     "D40 KHAVEDAMSA — கவேதாம்சம்", "D45 AKSHAVEDAMSA — அக்ஷவேதாம்சம்",
                     "D60 SHASHTIAMSA — ஷஷ்டியாம்சம்"
                 )
+                val vargaAdapter = object : ArrayAdapter<String>(
+                    this@MainActivity,
+                    android.R.layout.simple_spinner_item,
+                    vargaDisplayNames
+                ) {
+                    override fun getView(
+                        position: Int,
+                        convertView: View?,
+                        parent: android.view.ViewGroup
+                    ): View {
+                        val label = (convertView as? TextView) ?: TextView(this@MainActivity)
+                        label.text = getItem(position) ?: ""
+                        label.textSize = 17f
+                        label.gravity = Gravity.CENTER_VERTICAL
+                        label.setTextColor(Color.rgb(28, 38, 34))
+                        label.setPadding(dp(16), dp(14), dp(16), dp(14))
+                        label.background = goldSelectorFieldBackground()
+                        label.minHeight = dp(54)
+                        return label
+                    }
+
+                    override fun getDropDownView(
+                        position: Int,
+                        convertView: View?,
+                        parent: android.view.ViewGroup
+                    ): View {
+                        val label = (convertView as? TextView) ?: TextView(this@MainActivity)
+                        label.text = getItem(position) ?: ""
+                        label.textSize = 15f
+                        label.gravity = Gravity.CENTER_VERTICAL
+                        label.setTextColor(Color.rgb(35, 45, 40))
+                        label.setPadding(dp(16), dp(13), dp(16), dp(13))
+                        label.background = goldDropdownBackground()
+                        label.minHeight = dp(50)
+                        return label
+                    }
+                }
                 val vargaSelector = Spinner(this).apply {
-                    adapter = ArrayAdapter(this@MainActivity,
-                        android.R.layout.simple_spinner_dropdown_item, vargaDisplayNames)
+                    adapter = vargaAdapter
                     setSelection(0)
+                    background = goldSelectorFieldBackground()
+                    dropDownVerticalOffset = dp(4)
+                    dropDownWidth = resources.displayMetrics.widthPixels - dp(64)
                 }
                 reportCard.addView(TextView(this).apply {
                     text = "SHODASHAVARGA CHART SELECTOR — ஷோடச வர்க்க சக்கரத் தேர்வு"
