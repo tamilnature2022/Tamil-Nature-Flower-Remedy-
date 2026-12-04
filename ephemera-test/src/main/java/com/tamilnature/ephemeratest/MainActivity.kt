@@ -2015,11 +2015,11 @@ class MainActivity : Activity() {
             textSize = 15.5f
             gravity = Gravity.CENTER
             setPadding(5, 7, 5, 7)
-            setTextColor(Color.rgb(35, 48, 40))
+            setTextColor(Color.rgb(120, 120, 105))
             if (bold) typeface = Typeface.DEFAULT_BOLD
             background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(Color.rgb(255, 255, 250))
-                setStroke(chartBorderWidth, Color.rgb(25, 118, 210))
+                setColor(Color.rgb(255, 249, 196))
+                setStroke(chartBorderWidth, Color.rgb(230, 126, 34))
                 cornerRadius = 0f
             }
         }
@@ -2104,7 +2104,7 @@ class MainActivity : Activity() {
                 gravity = Gravity.CENTER
                 setPadding(4, 5, 4, 5)
                 maxLines = 20
-                setTextColor(Color.rgb(38, 52, 44))
+                setTextColor(Color.rgb(120, 120, 105))
                 if (!centerCell && cellText.isNotBlank()) {
                     val styled = android.text.SpannableString(cellText)
                     val planetNamePattern = Regex("""([^\n]+?)(?=-\d)""")
@@ -2126,9 +2126,9 @@ class MainActivity : Activity() {
                     isLagna && isSunya -> Color.rgb(190, 222, 246)
                     isLagna -> Color.rgb(211, 234, 249)
                     isSunya -> Color.rgb(255, 230, 153)
-                    else -> Color.rgb(255, 253, 242)
+                    else -> Color.rgb(255, 249, 196)
                 }
-                val borderColor = Color.rgb(25, 118, 210)
+                val borderColor = Color.rgb(230, 126, 34)
                 cell.background = android.graphics.drawable.GradientDrawable().apply {
                     setColor(fillColor)
                     setStroke(chartBorderWidth, borderColor)
@@ -2162,8 +2162,8 @@ class MainActivity : Activity() {
                 }
             } else if (centerCell) {
                 cell.background = android.graphics.drawable.GradientDrawable().apply {
-                    setColor(Color.rgb(255, 255, 248))
-                    setStroke(chartBorderWidth, Color.rgb(25, 118, 210))
+                    setColor(Color.rgb(255, 249, 196))
+                    setStroke(chartBorderWidth, Color.rgb(230, 126, 34))
                     cornerRadius = 0f
                 }
             }
@@ -2187,11 +2187,11 @@ class MainActivity : Activity() {
             }
             gravity = Gravity.CENTER
             textSize = 13.5f
-            setTextColor(Color.rgb(38, 52, 44))
+            setTextColor(Color.rgb(120, 120, 105))
             setPadding(8, 8, 8, 8)
             background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(Color.rgb(255, 255, 250))
-                setStroke(chartBorderWidth, Color.rgb(25, 118, 210))
+                setColor(Color.rgb(255, 249, 196))
+                setStroke(chartBorderWidth, Color.rgb(230, 126, 34))
                 cornerRadius = 0f
             }
         }
