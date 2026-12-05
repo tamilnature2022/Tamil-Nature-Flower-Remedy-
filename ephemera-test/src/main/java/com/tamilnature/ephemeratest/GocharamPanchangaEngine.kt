@@ -4,8 +4,8 @@ package com.tamilnature.ephemeratest
  * Panchanga values for Gocharam / Prasannam.
  * Inputs are Lahiri sidereal longitudes in degrees.
  *
- * NKV star-lord and karana-lord mappings are taken from the user's
- * supplied reference tables. Tithi lord is intentionally not included yet.
+ * NKV nakshatra, karana, yoga, yogi and avayogi mappings are used.
+ * Tithi lord is intentionally not included yet.
  */
 class GocharamPanchangaEngine {
 
@@ -14,6 +14,10 @@ class GocharamPanchangaEngine {
         val nakshatra: String,
         val nakshatraLord: String,
         val yoga: String,
+        val yogiNakshatra: String,
+        val yogiPlanet: String,
+        val avayogiNakshatra: String,
+        val avayogiPlanet: String,
         val karana: String,
         val karanaLord: String
     )
@@ -40,15 +44,6 @@ class GocharamPanchangaEngine {
         "குரு", "சனி", "புதன்", "கேது", "சுக்கிரன்",
         "சூரியன்", "சந்திரன்", "செவ்வாய்", "ராகு", "குரு",
         "சனி", "புதன்"
-    )
-
-    private val yogas = listOf(
-        "விஷ்கம்பம்", "பிரீதி", "ஆயுஷ்மான்", "சௌபாக்கியம்", "சோபனம்",
-        "அதிகண்டம்", "சுகர்மம்", "திருதி", "சூலம்", "கண்டம்",
-        "விருத்தி", "துருவம்", "வியாகாதம்", "ஹர்ஷணம்", "வஜ்ரம்",
-        "சித்தி", "வியதீபாதம்", "வரீயான்", "பரிகம்", "சிவம்",
-        "சித்தம்", "சாத்தியம்", "சுபம்", "சுக்கிலம்", "பிரம்மம்",
-        "இந்திரம்", "வைதிருதி"
     )
 
     private val weekdays = listOf(
@@ -98,8 +93,11 @@ class GocharamPanchangaEngine {
 
         val nakshatraIndex =
             (moon / (360.0 / 27.0)).toInt().coerceIn(0, 26)
+
+        // NKV table order is the 27 Nithya Yoga order.
         val yogaIndex =
             (normalize(sun + moon) / (360.0 / 27.0)).toInt().coerceIn(0, 26)
+        val yogaInfo = GocharamNkvYogaTable.all[yogaIndex]
 
         val phase = normalize(moon - sun)
         val karanaIndex = (phase / 6.0).toInt().coerceIn(0, 59)
@@ -115,7 +113,11 @@ class GocharamPanchangaEngine {
             weekday = weekdays[weekdayIndex],
             nakshatra = nakshatras[nakshatraIndex],
             nakshatraLord = nakshatraLords[nakshatraIndex],
-            yoga = yogas[yogaIndex],
+            yoga = yogaInfo.yoga,
+            yogiNakshatra = yogaInfo.yogiNakshatra,
+            yogiPlanet = yogaInfo.yogiPlanet,
+            avayogiNakshatra = yogaInfo.avayogiNakshatra,
+            avayogiPlanet = yogaInfo.avayogiPlanet,
             karana = karanaInfo.name,
             karanaLord = karanaInfo.lord
         )
