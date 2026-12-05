@@ -28,6 +28,8 @@ class MainActivity : Activity() {
     private var calculationRunning: Boolean = false
     @Volatile private var calculationCancelled: Boolean = false
     private var calculationThread: Thread? = null
+    @Volatile private var vargaAnalysisRequestId: Long = 0L
+    @Volatile private var vargaAnalysisThread: Thread? = null
     private lateinit var calculateButtonRef: Button
 
     private val rasiNames = arrayOf(
@@ -8443,11 +8445,11 @@ private fun appendStep114RankAgreementRobustness(
                             chartLagnaLongitude, selectedVarga
                         ).longitude
                         val transformedLagnaSign = signIndex(transformedLagnaLongitude)
+                        // Render the selected chart first. Heavy analysis is calculated
+                        // on a worker thread so the selector and chart remain responsive.
                         vargaAnalysisHeading.text = "${vargaDisplayNames[position]} — ANALYSIS MODULE / ஆய்வு"
-                        vargaAnalysisText.text = buildVargaAnalysisText(
-                            selectedVarga, transformedLagnaLongitude, transformedPositions,
-                            chartLagnaLongitude, chartPlanetPositions
-                        )
+                        vargaAnalysisText.text = "ஆய்வு கணக்கிடப்படுகிறது... / Analysis loading..."
+
                         val refreshedChart = createChart(
                             transformedLagnaSign, transformedPositions, chartRetrogradeNames,
                             emptySet(), null,
@@ -8463,6 +8465,35 @@ private fun appendStep114RankAgreementRobustness(
                             })
                             selectedChartView = refreshedChart
                         }
+
+                        // Cancel the previous request and accept results only for the
+                        // most recently selected Varga (prevents stale results overwriting).
+                        val requestId = ++vargaAnalysisRequestId
+                        vargaAnalysisThread?.interrupt()
+                        val analysisThread = Thread {
+                            val analysisResult = try {
+                                buildVargaAnalysisText(
+                                    selectedVarga, transformedLagnaLongitude, transformedPositions,
+                                    chartLagnaLongitude, chartPlanetPositions
+                                )
+                            } catch (error: Exception) {
+                                "Analysis error: ${error.message ?: "தெரியாத பிழை"}"
+                            }
+                            if (!Thread.currentThread().isInterrupted) {
+                                runOnUiThread {
+                                    if (requestId == vargaAnalysisRequestId &&
+                                        !isFinishing && !isDestroyed
+                                    ) {
+                                        vargaAnalysisText.text = analysisResult
+                                    }
+                                }
+                            }
+                        }.apply {
+                            name = "VargaAnalysis-$selectedVarga"
+                            isDaemon = true
+                        }
+                        vargaAnalysisThread = analysisThread
+                        analysisThread.start()
                     }
                 }
             }
