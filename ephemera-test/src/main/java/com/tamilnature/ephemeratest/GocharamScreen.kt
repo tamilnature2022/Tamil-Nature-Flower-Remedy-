@@ -1,0 +1,241 @@
+package com.tamilnature.ephemeratest
+
+import android.Manifest
+import android.app.Activity
+import android.app.AlertDialog
+import android.graphics.Color
+import android.view.Gravity
+import android.view.View
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.TextView
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+/**
+ * Gocharam screen coordinator.
+ *
+ * Reuses the existing BirthPlacePicker for city selection and uses
+ * GocharamLocationManager for current GPS coordinates.
+ */
+class GocharamScreen(
+    private val activity: Activity
+) {
+    private val engine = GocharamEngine()
+    private val locationManager = GocharamLocationManager(activity)
+    private val chartView = GocharamChartView(activity)
+
+    private var selectedLatitude: Double? = null
+    private var selectedLongitude: Double? = null
+    private var selectedPlaceLabel: String = "இடம் தேர்வு செய்யப்படவில்லை"
+
+    private lateinit var root: LinearLayout
+    private lateinit var locationLabel: TextView
+    private lateinit var resultArea: LinearLayout
+
+    private fun dp(value: Int): Int =
+        (value * activity.resources.displayMetrics.density).toInt()
+
+    private fun makeButton(label: String, action: () -> Unit): Button =
+        Button(activity).apply {
+            text = label
+            isAllCaps = false
+            setOnClickListener { action() }
+        }
+
+    fun createView(): View {
+        root = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), dp(12), dp(12), dp(12))
+            setBackgroundColor(Color.rgb(250, 250, 246))
+        }
+
+        val heading = TextView(activity).apply {
+            text = "கோட்சாரம்"
+            textSize = 22f
+            setTextColor(Color.rgb(36, 75, 56))
+            gravity = Gravity.CENTER
+            setPadding(0, dp(8), 0, dp(12))
+        }
+        root.addView(heading, LinearLayout.LayoutParams(-1, -2))
+
+        locationLabel = TextView(activity).apply {
+            text = selectedPlaceLabel
+            textSize = 14f
+            setTextColor(Color.DKGRAY)
+            setPadding(dp(8), dp(8), dp(8), dp(8))
+        }
+        root.addView(locationLabel, LinearLayout.LayoutParams(-1, -2))
+
+        val locationButtons = LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+        }
+        locationButtons.addView(
+            makeButton("GPS Location") { requestGps() },
+            LinearLayout.LayoutParams(0, -2, 1f)
+        )
+        locationButtons.addView(
+            makeButton("City Selection") { openCityPicker() },
+            LinearLayout.LayoutParams(0, -2, 1f)
+        )
+        root.addView(locationButtons, LinearLayout.LayoutParams(-1, -2))
+
+        root.addView(
+            makeButton("கோட்சார Chart கணக்கிடு") { calculateAndRender() },
+            LinearLayout.LayoutParams(-1, -2)
+        )
+
+        resultArea = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, dp(12), 0, 0)
+        }
+        root.addView(
+            resultArea,
+            LinearLayout.LayoutParams(-1, -1)
+        )
+
+        return root
+    }
+
+    private fun requestGps() {
+        locationManager.getCurrentLocation { result ->
+            when (result) {
+                is GocharamLocationManager.LocationResult.Success -> {
+                    selectedLatitude = result.coordinates.latitude
+                    selectedLongitude = result.coordinates.longitude
+                    selectedPlaceLabel = "GPS (±${result.coordinates.accuracyMeters.toInt()} m)"
+                    updateLocationLabel()
+                    calculateAndRender()
+                }
+                is GocharamLocationManager.LocationResult.PermissionRequested -> {
+                    showMessage("Location permission கேட்கப்பட்டுள்ளது. அனுமதி வழங்கிய பின் GPS-ஐ மீண்டும் அழுத்தவும்.")
+                }
+                is GocharamLocationManager.LocationResult.Failure -> {
+                    showMessage(result.message)
+                }
+            }
+        }
+    }
+
+    private fun openCityPicker() {
+        // Reuse the exact city picker already used by MainActivity.
+        BirthPlacePicker.show(
+            activity = activity,
+            initialCountry = "India",
+            initialPlace = ""
+        ) { selection ->
+            selectedLatitude = selection.latitude
+            selectedLongitude = selection.longitude
+            selectedPlaceLabel = "${selection.place}, ${selection.country}"
+            updateLocationLabel()
+            calculateAndRender()
+        }
+    }
+
+    private fun updateLocationLabel() {
+        if (::locationLabel.isInitialized) {
+            locationLabel.text = buildString {
+                append(selectedPlaceLabel)
+                if (selectedLatitude != null && selectedLongitude != null) {
+                    append("\n")
+                    append("%.5f, %.5f".format(
+                        Locale.US,
+                        selectedLatitude,
+                        selectedLongitude
+                    ))
+                }
+            }
+        }
+    }
+
+    private fun calculateAndRender() {
+        val lat = selectedLatitude
+        val lon = selectedLongitude
+        if (lat == null || lon == null) {
+            showMessage("முதலில் GPS Location அல்லது City Selection தேர்வு செய்யவும்.")
+            return
+        }
+
+        try {
+            val result = engine.calculateCurrent(lat, lon)
+
+            // Apply the existing STEP 19 / STEP 20 rules to CURRENT
+            // Lahiri sidereal transit longitudes (not natal positions).
+            val currentTransitLongitudes = result.planets.associate {
+                it.name to it.siderealLongitude
+            }
+            val analysis = GocharamAnalysisEngine.calculate(currentTransitLongitudes)
+
+            val dateTime = SimpleDateFormat(
+                "dd-MM-yyyy hh:mm:ss a",
+                Locale.getDefault()
+            ).format(Date())
+
+            resultArea.removeAllViews()
+
+            val analysisSummary = TextView(activity).apply {
+                text = buildString {
+                    append("திதி: ").append(analysis.tithiName)
+                        .append(" (").append(analysis.paksha).append(")\\n")
+                    append("திதி சூன்யம்: ")
+                    append(
+                        if (analysis.tithiSunyaSigns.isEmpty()) "பொருந்தாது"
+                        else analysis.tithiSunyaSigns.joinToString(", ")
+                    )
+                    append("\\nமுடக்கு: ").append(analysis.mudakkuSign)
+                        .append(" (").append(analysis.mudakkuSignLord).append(")")
+                }
+                textSize = 13f
+                setTextColor(Color.rgb(70, 70, 60))
+                setPadding(dp(8), dp(8), dp(8), dp(8))
+            }
+            resultArea.addView(
+                analysisSummary,
+                LinearLayout.LayoutParams(-1, -2)
+            )
+
+            resultArea.addView(
+                chartView.create(
+                    result = result,
+                    tithiSunyaSigns = analysis.tithiSunyaSigns,
+                    mudakkuSign = analysis.mudakkuSign,
+                    dateTimeText = dateTime,
+                    placeText = selectedPlaceLabel
+                ),
+                LinearLayout.LayoutParams(-1, -2)
+            )
+        } catch (error: Exception) {
+            showMessage("கோட்சார கணக்கீட்டில் பிழை: ${error.message ?: "Unknown error"}")
+        }
+    }
+
+    private fun showMessage(message: String) {
+        AlertDialog.Builder(activity)
+            .setMessage(message)
+            .setPositiveButton("சரி", null)
+            .show()
+    }
+
+    /** Call from Activity.onRequestPermissionsResult(). */
+    fun onRequestPermissionsResult(
+        requestCode: Int,
+        grantResults: IntArray
+    ) {
+        if (requestCode != GocharamLocationManager.LOCATION_PERMISSION_REQUEST_CODE) return
+
+        val granted = grantResults.any {
+            it == android.content.pm.PackageManager.PERMISSION_GRANTED
+        }
+        if (granted) {
+            requestGps()
+        } else {
+            showMessage("GPS அனுமதி வழங்கப்படவில்லை. City Selection பயன்படுத்தலாம்.")
+        }
+    }
+
+    fun onDestroy() {
+        locationManager.stopUpdates()
+    }
+}
