@@ -40,8 +40,8 @@ class GocharamScreen(
 
     private lateinit var root: LinearLayout
     private lateinit var locationLabel: TextView
-    private lateinit var currentDateTimeLabel: TextView
-    private lateinit var selectedDateTimeLabel: TextView
+    private lateinit var datePickerButton: Button
+    private lateinit var timePickerButton: Button
     private lateinit var resultArea: LinearLayout
     private lateinit var screenScrollView: ScrollView
 
@@ -59,14 +59,16 @@ class GocharamScreen(
         SimpleDateFormat("dd-MM-yyyy HH:mm:ss", Locale.getDefault())
             .format(Date(timeMillis))
 
-    private fun updateDateTimeLabels() {
-        if (::currentDateTimeLabel.isInitialized) {
-            currentDateTimeLabel.text =
-                "Current Date & Time: ${formatDateTime(System.currentTimeMillis())}"
+    private fun updateDateTimeButtons() {
+        if (::datePickerButton.isInitialized) {
+            val dateText = SimpleDateFormat("dd-MM-yyyy", Locale.getDefault())
+                .format(Date(selectedCalculationTimeMillis))
+            datePickerButton.text = "$dateText\\nதேதி தேர்வு"
         }
-        if (::selectedDateTimeLabel.isInitialized) {
-            selectedDateTimeLabel.text =
-                "Calculation Date & Time: ${formatDateTime(selectedCalculationTimeMillis)}"
+        if (::timePickerButton.isInitialized) {
+            val timeText = SimpleDateFormat("HH:mm", Locale.getDefault())
+                .format(Date(selectedCalculationTimeMillis))
+            timePickerButton.text = "$timeText\\nநேரம் தேர்வு"
         }
     }
 
@@ -84,7 +86,7 @@ class GocharamScreen(
                     set(Calendar.DAY_OF_MONTH, dayOfMonth)
                 }
                 selectedCalculationTimeMillis = updated.timeInMillis
-                updateDateTimeLabels()
+                updateDateTimeButtons()
             },
             calendar.get(Calendar.YEAR),
             calendar.get(Calendar.MONTH),
@@ -107,7 +109,7 @@ class GocharamScreen(
                     set(Calendar.MILLISECOND, 0)
                 }
                 selectedCalculationTimeMillis = updated.timeInMillis
-                updateDateTimeLabels()
+                updateDateTimeButtons()
             },
             calendar.get(Calendar.HOUR_OF_DAY),
             calendar.get(Calendar.MINUTE),
@@ -153,34 +155,22 @@ class GocharamScreen(
         )
         root.addView(locationButtons, LinearLayout.LayoutParams(-1, -2))
 
-        currentDateTimeLabel = TextView(activity).apply {
-            textSize = 14f
-            setTextColor(Color.rgb(36, 75, 56))
-            setPadding(dp(8), dp(8), dp(8), dp(4))
-        }
-        root.addView(currentDateTimeLabel, LinearLayout.LayoutParams(-1, -2))
-
-        selectedDateTimeLabel = TextView(activity).apply {
-            textSize = 14f
-            setTextColor(Color.DKGRAY)
-            setPadding(dp(8), dp(4), dp(8), dp(4))
-        }
-        root.addView(selectedDateTimeLabel, LinearLayout.LayoutParams(-1, -2))
-
         val dateTimeButtons = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
         }
+        datePickerButton = makeButton("") { openDatePicker() }
+        timePickerButton = makeButton("") { openTimePicker() }
         dateTimeButtons.addView(
-            makeButton("தேதி தேர்வு") { openDatePicker() },
+            datePickerButton,
             LinearLayout.LayoutParams(0, -2, 1f)
         )
         dateTimeButtons.addView(
-            makeButton("நேரம் தேர்வு") { openTimePicker() },
+            timePickerButton,
             LinearLayout.LayoutParams(0, -2, 1f)
         )
         root.addView(dateTimeButtons, LinearLayout.LayoutParams(-1, -2))
-        updateDateTimeLabels()
+        updateDateTimeButtons()
 
         root.addView(
             makeButton("கோட்சார Chart கணக்கிடு") { calculateAndRender() },
@@ -297,12 +287,15 @@ class GocharamScreen(
             )
 
             val dateTime = formatDateTime(result.calculationTimeMillis)
-            updateDateTimeLabels()
+            updateDateTimeButtons()
 
             resultArea.removeAllViews()
 
             val analysisSummary = TextView(activity).apply {
                 text = buildString {
+                    append("கணக்கீட்டு தேதி & நேரம்: ")
+                        .append(formatDateTime(result.calculationTimeMillis))
+                        .append(" | ")
                     append("கிழமை: ").append(panchanga.weekday).append("\n")
                     append("நட்சத்திரம்: ").append(panchanga.nakshatra).append("\n")
                     append("திதி: ").append(analysis.tithiName)
