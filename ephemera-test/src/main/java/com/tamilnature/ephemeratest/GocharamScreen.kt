@@ -28,6 +28,7 @@ class GocharamScreen(
     private val engine = GocharamEngine()
     private val locationManager = GocharamLocationManager(activity)
     private val chartView = GocharamChartView(activity)
+    private val panchangaEngine = GocharamPanchangaEngine()
 
     private var selectedLatitude: Double? = null
     private var selectedLongitude: Double? = null
@@ -188,6 +189,12 @@ class GocharamScreen(
                 it.name to it.siderealLongitude
             }
             val analysis = GocharamAnalysisEngine.calculate(currentTransitLongitudes)
+            val panchanga = panchangaEngine.calculate(
+                sunLongitude = currentTransitLongitudes["சூரியன்"]
+                    ?: throw IllegalStateException("சூரியன் longitude கிடைக்கவில்லை"),
+                moonLongitude = currentTransitLongitudes["சந்திரன்"]
+                    ?: throw IllegalStateException("சந்திரன் longitude கிடைக்கவில்லை")
+            )
 
             val dateTime = SimpleDateFormat(
                 "dd-MM-yyyy HH:mm:ss",
@@ -198,15 +205,19 @@ class GocharamScreen(
 
             val analysisSummary = TextView(activity).apply {
                 text = buildString {
+                    append("கிழமை: ").append(panchanga.weekday).append("\\n")
+                    append("நட்சத்திரம்: ").append(panchanga.nakshatra).append("\\n")
                     append("திதி: ").append(analysis.tithiName)
-                        .append(" (").append(analysis.paksha).append(")\n")
+                        .append(" (").append(analysis.paksha).append(")\\n")
+                    append("யோகம்: ").append(panchanga.yoga).append("\\n")
+                    append("கரணம்: ").append(panchanga.karana).append("\\n")
                     if (analysis.tithiSunyaSigns.isNotEmpty()) append("⚠")
                     if (analysis.mudakkuSign.isNotBlank()) {
                         if (analysis.tithiSunyaSigns.isNotEmpty()) append("     ")
                         append("⚠")
                     }
                 }
-                textSize = 13f
+                textSize = 14f
                 setTextColor(Color.rgb(70, 70, 60))
                 setPadding(dp(8), dp(8), dp(8), dp(8))
             }
