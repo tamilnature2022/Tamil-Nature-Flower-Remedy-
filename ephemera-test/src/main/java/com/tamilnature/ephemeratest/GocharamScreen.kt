@@ -63,12 +63,12 @@ class GocharamScreen(
         if (::datePickerButton.isInitialized) {
             val dateText = SimpleDateFormat("dd-MM-yyyy", Locale.getDefault())
                 .format(Date(selectedCalculationTimeMillis))
-            datePickerButton.text = "$dateText\\nதேதி தேர்வு"
+            datePickerButton.text = "$dateText"
         }
         if (::timePickerButton.isInitialized) {
             val timeText = SimpleDateFormat("HH:mm", Locale.getDefault())
                 .format(Date(selectedCalculationTimeMillis))
-            timePickerButton.text = "$timeText\\nநேரம் தேர்வு"
+            timePickerButton.text = "$timeText"
         }
     }
 
@@ -150,7 +150,7 @@ class GocharamScreen(
             LinearLayout.LayoutParams(0, -2, 1f)
         )
         locationButtons.addView(
-            makeButton("City Selection") { openCityPicker() },
+            makeButton("Location") { openCityPicker() },
             LinearLayout.LayoutParams(0, -2, 1f)
         )
         root.addView(locationButtons, LinearLayout.LayoutParams(-1, -2))
@@ -261,7 +261,7 @@ class GocharamScreen(
         val lat = selectedLatitude
         val lon = selectedLongitude
         if (lat == null || lon == null) {
-            showMessage("முதலில் GPS Location அல்லது City Selection தேர்வு செய்யவும்.")
+            showMessage("முதலில் GPS Location அல்லது Location தேர்வு செய்யவும்.")
             return
         }
 
@@ -340,7 +340,7 @@ class GocharamScreen(
             .setMessage(
                 "GPS / Network Location அணைக்கப்பட்டுள்ளது. " +
                     "GPS பயன்படுத்த Location Settings-ல் ON செய்யவும். " +
-                    "GPS வேண்டாம் என்றால் City Selection பயன்படுத்தலாம்."
+                    "GPS வேண்டாம் என்றால் Location பயன்படுத்தலாம்."
             )
             .setPositiveButton("Location Settings") { _, _ ->
                 try {
@@ -351,7 +351,7 @@ class GocharamScreen(
                     showMessage("Settings திறக்க முடியவில்லை. மொபைல் Settings-ல் Location-ஐ ON செய்யவும்.")
                 }
             }
-            .setNegativeButton("City Selection") { _, _ ->
+            .setNegativeButton("Location") { _, _ ->
                 openCityPicker()
             }
             .setNeutralButton("பிறகு", null)
@@ -378,7 +378,7 @@ class GocharamScreen(
         if (granted) {
             requestGps()
         } else {
-            showMessage("GPS அனுமதி வழங்கப்படவில்லை. City Selection பயன்படுத்தலாம்.")
+            showMessage("GPS அனுமதி வழங்கப்படவில்லை. Location பயன்படுத்தலாம்.")
         }
     }
 
