@@ -66,7 +66,7 @@ class GocharamScreen(
             datePickerButton.text = "$dateText"
         }
         if (::timePickerButton.isInitialized) {
-            val timeText = SimpleDateFormat("HH:mm", Locale.getDefault())
+            val timeText = SimpleDateFormat("hh:mm a", Locale.getDefault())
                 .format(Date(selectedCalculationTimeMillis))
             timePickerButton.text = "$timeText"
         }
@@ -125,7 +125,7 @@ class GocharamScreen(
         }
 
         val heading = TextView(activity).apply {
-            text = "கோட்சாரம்"
+            text = "கோட்சாரம்/பிரசன்னம்"
             textSize = 22f
             setTextColor(Color.rgb(36, 75, 56))
             gravity = Gravity.CENTER
@@ -173,7 +173,7 @@ class GocharamScreen(
         updateDateTimeButtons()
 
         root.addView(
-            makeButton("கோட்சார Chart கணக்கிடு") { calculateAndRender() },
+            makeButton("கோட்சாரம்/பிரசன்னம் கணக்கிடு") { calculateAndRender() },
             LinearLayout.LayoutParams(-1, -2)
         )
 
@@ -293,7 +293,7 @@ class GocharamScreen(
 
             val analysisSummary = TextView(activity).apply {
                 text = buildString {
-                    append("கணக்கீட்டு தேதி & நேரம்: ")
+                    append("கோட்சார/பிரசன்ன நேரம்: ")
                         .append(formatDateTime(result.calculationTimeMillis))
                         .append(" | ")
                     append("கிழமை: ").append(panchanga.weekday).append("\n")
