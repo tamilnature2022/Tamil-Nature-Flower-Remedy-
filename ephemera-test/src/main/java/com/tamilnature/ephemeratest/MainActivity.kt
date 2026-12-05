@@ -8427,14 +8427,15 @@ private fun appendStep114RankAgreementRobustness(
                 reportCard.addView(vargaAnalysisHeading)
                 reportCard.addView(vargaAnalysisText, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 10 })
                 var selectedChartView: GridLayout = chartView
-                var selectorInitialized = false
+                // Spinner may deliver its first callback only after the user changes
+                // the selection. Track the actual initial D1 position instead of
+                // blindly skipping the first callback (which caused D2 to keep D1).
+                var lastSelectedVargaPosition = 0
                 vargaSelector.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
                     override fun onNothingSelected(parent: AdapterView<*>?) {}
                     override fun onItemSelected(parent: AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
-                        if (!selectorInitialized) {
-                            selectorInitialized = true
-                            return
-                        }
+                        if (position !in vargaNames.indices || position == lastSelectedVargaPosition) return
+                        lastSelectedVargaPosition = position
                         chartHeading.text = vargaDisplayNames[position] + " KATTAM — கட்டம்"
                         // Actual divisional chart conversion for Lagna and all planetary longitudes.
                         val selectedVarga = vargaNames[position]
