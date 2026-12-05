@@ -8368,6 +8368,34 @@ private fun appendStep114RankAgreementRobustness(
                     topMargin = (2 * resources.displayMetrics.density).toInt()
                     bottomMargin = (10 * resources.displayMetrics.density).toInt()
                 })
+                // Birth Panchanga: calculated from the native birth date/time
+                // and the already-computed Lahiri sidereal Sun/Moon positions.
+                val birthPanchangaCalendar = Calendar.getInstance(
+                    TimeZone.getTimeZone("Asia/Kolkata")
+                ).apply {
+                    isLenient = false
+                    set(
+                        birthYear,
+                        birthMonth - 1,
+                        birthDay,
+                        birthHour,
+                        birthMinute,
+                        0
+                    )
+                    set(Calendar.MILLISECOND, 0)
+                }
+
+                reportCard.addView(
+                    BirthPanchangaDisplay.create(
+                        this@MainActivity,
+                        chartPlanetPositions,
+                        birthPanchangaCalendar.timeInMillis
+                    ),
+                    LinearLayout.LayoutParams(-1, -2).apply {
+                        bottomMargin = (8 * resources.displayMetrics.density).toInt()
+                    }
+                )
+
                 val chartHeading = TextView(this).apply {
                     text = "D1 RASI KATTAM"
                     textSize = 18f
