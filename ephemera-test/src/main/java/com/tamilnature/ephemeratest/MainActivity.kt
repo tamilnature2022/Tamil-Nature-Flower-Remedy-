@@ -2086,8 +2086,8 @@ class MainActivity : Activity() {
                 if (marks.isNotEmpty()) cellText.append("(").append(marks.joinToString(",")).append(")")
                 cellText.append("\n")
             }
-            // Warning markers are displayed as a separate line beneath planetary text.
-            if (signName in tithiSunyaSigns) cellText.append("⚠\n")
+            // Show warning marker for either Tithi Sunya or Mudakku sign.
+            if (signName in tithiSunyaSigns || signName == mudakkuSign) cellText.append("⚠\n")
             cells[row][col] = cellText.toString().trim()
         }
 
@@ -2123,9 +2123,9 @@ class MainActivity : Activity() {
                 val isSunya = signName in tithiSunyaSigns
                 val isMudakku = signName == mudakkuSign
                 val fillColor = when {
-                    isLagna && isSunya -> Color.rgb(190, 222, 246)
+                    isLagna && (isSunya || isMudakku) -> Color.rgb(190, 222, 246)
                     isLagna -> Color.rgb(211, 234, 249)
-                    isSunya -> Color.rgb(255, 230, 153)
+                    isSunya || isMudakku -> Color.rgb(255, 230, 153)
                     else -> Color.rgb(255, 249, 196)
                 }
                 val borderColor = Color.rgb(230, 126, 34)
@@ -2139,6 +2139,7 @@ class MainActivity : Activity() {
                     details.append("ராசி: ").append(signName).append(" | பாவம்: ").append(((signIndexForCell-lagnaSign+12)%12)+1).append("\n")
                     if (isLagna) details.append("லக்னம் | ")
                     if (isSunya) details.append("திதி சூன்யம் ⚠ | ")
+                    if (isMudakku) details.append("முடக்கு ⚠ | ")
                     val occupants = positions.filter { signIndex(it.value) == signIndexForCell }.keys.sortedBy { normalize(positions[it] ?: 0.0) % 30.0 }
                     if (occupants.isEmpty()) details.append("கிரகங்கள் இல்லை.")
                     val starNamesTamil = arrayOf("அஸ்வினி","பரணி","கார்த்திகை","ரோகிணி","மிருகசீரிடம்","திருவாதிரை","புனர்பூசம்","பூசம்","ஆயில்யம்","மகம்","பூரம்","உத்திரம்","ஹஸ்தம்","சித்திரை","சுவாதி","விசாகம்","அனுஷம்","கேட்டை","மூலம்","பூராடம்","உத்திராடம்","திருவோணம்","அவிட்டம்","சதயம்","பூரட்டாதி","உத்திரட்டாதி","ரேவதி")
