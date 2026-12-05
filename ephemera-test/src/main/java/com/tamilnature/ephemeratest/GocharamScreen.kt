@@ -205,17 +205,12 @@ class GocharamScreen(
 
             val analysisSummary = TextView(activity).apply {
                 text = buildString {
-                    append("கிழமை: ").append(panchanga.weekday).append("\\n")
-                    append("நட்சத்திரம்: ").append(panchanga.nakshatra).append("\\n")
+                    append("கிழமை: ").append(panchanga.weekday).append("\n")
+                    append("நட்சத்திரம்: ").append(panchanga.nakshatra).append("\n")
                     append("திதி: ").append(analysis.tithiName)
-                        .append(" (").append(analysis.paksha).append(")\\n")
-                    append("யோகம்: ").append(panchanga.yoga).append("\\n")
-                    append("கரணம்: ").append(panchanga.karana).append("\\n")
-                    if (analysis.tithiSunyaSigns.isNotEmpty()) append("⚠")
-                    if (analysis.mudakkuSign.isNotBlank()) {
-                        if (analysis.tithiSunyaSigns.isNotEmpty()) append("     ")
-                        append("⚠")
-                    }
+                        .append(" (").append(analysis.paksha).append(")\n")
+                    append("யோகம்: ").append(panchanga.yoga).append("\n")
+                    append("கரணம்: ").append(panchanga.karana).append("\n")
                 }
                 textSize = 14f
                 setTextColor(Color.rgb(70, 70, 60))
