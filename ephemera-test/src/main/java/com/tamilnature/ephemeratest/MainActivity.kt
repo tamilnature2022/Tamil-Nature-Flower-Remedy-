@@ -19,6 +19,8 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 class MainActivity : Activity() {
+    private var gocharamScreen: GocharamScreen? = null
+    private var showingGocharamScreen: Boolean = false
     // Shared 3dp border width for all Rasi chart cells and center panel.
     private val chartBorderWidth: Int by lazy {
         (1f * resources.displayMetrics.density).toInt().coerceAtLeast(1)
@@ -2273,6 +2275,21 @@ class MainActivity : Activity() {
         header.addView(title)
         header.addView(subtitle)
         root.addView(header, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 20 })
+
+        // Separate Gocharam module entry; existing D1-D60 workflow remains unchanged.
+        val gocharamButton = Button(this).apply {
+            text = "☼  கோட்சாரம்"
+            textSize = 16f
+            isAllCaps = false
+            setTextColor(Color.WHITE)
+            setBackgroundColor(Color.rgb(36, 75, 56))
+            setPadding(12, 14, 12, 14)
+            setOnClickListener { openGocharamScreen() }
+        }
+        root.addView(
+            gocharamButton,
+            LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 16 }
+        )
 
         val inputCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -12686,4 +12703,58 @@ private fun appendStep114RankAgreementRobustness(
         result.append("\nSteps 4511–5000 generated as a grouped descriptive review extension (490 records).\n")
     }
 
+
+    private fun openGocharamScreen() {
+        gocharamScreen?.onDestroy()
+        val screen = GocharamScreen(this)
+        gocharamScreen = screen
+        showingGocharamScreen = true
+
+        val page = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(Color.rgb(250, 250, 246))
+        }
+        val backButton = Button(this).apply {
+            text = "← Main Screen"
+            isAllCaps = false
+            setOnClickListener { returnToMainScreen() }
+        }
+        page.addView(backButton, LinearLayout.LayoutParams(-1, -2))
+
+        val scroll = ScrollView(this)
+        scroll.addView(screen.createView())
+        page.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        setContentView(page)
+    }
+
+    private fun returnToMainScreen() {
+        gocharamScreen?.onDestroy()
+        gocharamScreen = null
+        showingGocharamScreen = false
+        recreate()
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        gocharamScreen?.onRequestPermissionsResult(requestCode, grantResults)
+    }
+
+    @Deprecated("Deprecated in Android")
+    override fun onBackPressed() {
+        if (showingGocharamScreen) {
+            returnToMainScreen()
+        } else {
+            super.onBackPressed()
+        }
+    }
+
+    override fun onDestroy() {
+        gocharamScreen?.onDestroy()
+        gocharamScreen = null
+        super.onDestroy()
+    }
 }
