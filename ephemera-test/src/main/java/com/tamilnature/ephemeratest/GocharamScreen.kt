@@ -36,6 +36,7 @@ class GocharamScreen(
     private lateinit var root: LinearLayout
     private lateinit var locationLabel: TextView
     private lateinit var resultArea: LinearLayout
+    private lateinit var screenScrollView: ScrollView
 
     private fun dp(value: Int): Int =
         (value * activity.resources.displayMetrics.density).toInt()
@@ -99,8 +100,11 @@ class GocharamScreen(
             LinearLayout.LayoutParams(-1, -2)
         )
 
-        return ScrollView(activity).apply {
+        screenScrollView = ScrollView(activity).apply {
             isFillViewport = true
+            clipToPadding = false
+            isVerticalScrollBarEnabled = true
+            setPadding(0, 0, 0, dp(48))
             addView(
                 root,
                 android.view.ViewGroup.LayoutParams(
@@ -109,6 +113,7 @@ class GocharamScreen(
                 )
             )
         }
+        return screenScrollView
     }
 
     private fun requestGps() {
@@ -195,13 +200,11 @@ class GocharamScreen(
                 text = buildString {
                     append("திதி: ").append(analysis.tithiName)
                         .append(" (").append(analysis.paksha).append(")\n")
-                    append("திதி சூன்யம்: ")
-                    append(
-                        if (analysis.tithiSunyaSigns.isEmpty()) "பொருந்தாது"
-                        else analysis.tithiSunyaSigns.joinToString(", ")
-                    )
-                    append("\nமுடக்கு: ").append(analysis.mudakkuSign)
-                        .append(" (").append(analysis.mudakkuSignLord).append(")")
+                    if (analysis.tithiSunyaSigns.isNotEmpty()) append("⚠")
+                    if (analysis.mudakkuSign.isNotBlank()) {
+                        if (analysis.tithiSunyaSigns.isNotEmpty()) append("     ")
+                        append("⚠")
+                    }
                 }
                 textSize = 13f
                 setTextColor(Color.rgb(70, 70, 60))
@@ -220,8 +223,15 @@ class GocharamScreen(
                     dateTimeText = dateTime,
                     placeText = selectedPlaceLabel
                 ),
-                LinearLayout.LayoutParams(-1, -2)
+                LinearLayout.LayoutParams(-1, -2).apply {
+                    bottomMargin = dp(48)
+                }
             )
+
+            // Keep the chart's lower row reachable above the Android navigation bar.
+            screenScrollView.post {
+                screenScrollView.requestLayout()
+            }
         } catch (error: Exception) {
             showMessage("கோட்சார கணக்கீட்டில் பிழை: ${error.message ?: "Unknown error"}")
         }

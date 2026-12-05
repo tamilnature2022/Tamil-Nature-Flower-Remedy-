@@ -120,10 +120,10 @@ class GocharamChartView(
 
             val signName = rasiNames[sign]
             if (signName in tithiSunyaSigns) {
-                content.append("திதி சூன்யம் ⚠\n")
+                content.append("⚠\n")
             }
             if (signName == mudakkuSign) {
-                content.append("முடக்கு ⚠\n")
+                content.append("⚠\n")
             }
             cells[row][col] = content.toString().trim()
         }
@@ -161,8 +161,8 @@ class GocharamChartView(
                 val detail = buildString {
                     append("ராசி: ").append(signName).append("\n")
                     if (isLagna) append("தற்போதைய லக்னம்\n")
-                    if (isSunya) append("திதி சூன்யம் ⚠\n")
-                    if (isMudakku) append("முடக்கு ⚠\n")
+                    if (isSunya) append("⚠\n")
+                    if (isMudakku) append("⚠\n")
                     val occupants = result.planets.filter { it.signIndex == sign }
                     if (occupants.isEmpty()) append("கிரகங்கள் இல்லை")
                     occupants.forEach {
