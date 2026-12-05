@@ -6,7 +6,6 @@ import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.text.TextUtils
 import android.view.Gravity
-import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.TextView
 import java.text.SimpleDateFormat
@@ -14,8 +13,8 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * Compact single-line Panchanga rows.
- * All values are supplied by the existing Panchanga/analysis engines.
+ * Reference-style compact Panchanga card.
+ * Every Panchanga item is displayed in exactly one horizontal row.
  */
 object GocharamPanchangaDisplay {
 
@@ -24,6 +23,7 @@ object GocharamPanchangaDisplay {
         panchanga: GocharamPanchangaEngine.Result,
         tithiName: String,
         paksha: String,
+        tithiLord: String,
         calculationTimeMillis: Long
     ): LinearLayout {
         val density = context.resources.displayMetrics.density
@@ -38,13 +38,13 @@ object GocharamPanchangaDisplay {
             }
         }
 
-        fun textView(
-            textValue: String,
+        fun makeText(
+            value: String,
             size: Float,
             color: Int,
             bold: Boolean = false
         ) = TextView(context).apply {
-            text = textValue
+            text = value
             textSize = size
             setTextColor(color)
             if (bold) typeface = Typeface.DEFAULT_BOLD
@@ -55,16 +55,11 @@ object GocharamPanchangaDisplay {
             gravity = Gravity.CENTER_VERTICAL
         }
 
-        val heading = textView(
-            "கோட்சாரம் - பிரசன்னம்",
-            17f,
-            Color.rgb(0, 75, 54),
-            true
+        val heading = makeText(
+            "கோட்சாரம் - பிரசன்னம்", 17f,
+            Color.rgb(0, 75, 54), true
         ).apply { gravity = Gravity.CENTER }
-        card.addView(
-            heading,
-            LinearLayout.LayoutParams(-1, dp(31))
-        )
+        card.addView(heading, LinearLayout.LayoutParams(-1, dp(31)))
 
         val date = SimpleDateFormat("dd-MM-yyyy", Locale.getDefault())
             .format(Date(calculationTimeMillis))
@@ -74,7 +69,7 @@ object GocharamPanchangaDisplay {
         val dateRow = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(7), dp(5), dp(7), dp(5))
+            setPadding(dp(7), dp(4), dp(7), dp(4))
             background = GradientDrawable().apply {
                 setColor(Color.rgb(255, 243, 220))
                 cornerRadius = dp(8).toFloat()
@@ -82,114 +77,108 @@ object GocharamPanchangaDisplay {
             }
         }
         dateRow.addView(
-            textView("▦ தேதி: $date", 11.5f, Color.rgb(90, 42, 20), true),
-            LinearLayout.LayoutParams(0, dp(25), 1f)
+            makeText("▦ தேதி: $date", 11f, Color.rgb(90, 42, 20), true),
+            LinearLayout.LayoutParams(0, dp(27), 1f)
         )
         dateRow.addView(
-            textView("நேரம்: $time", 11.5f, Color.rgb(90, 42, 20), true).apply {
-                gravity = Gravity.CENTER
-            },
-            LinearLayout.LayoutParams(0, dp(25), 1f)
+            makeText("நேரம்: $time", 11f, Color.rgb(90, 42, 20), true)
+                .apply { gravity = Gravity.CENTER },
+            LinearLayout.LayoutParams(0, dp(27), 1f)
         )
         card.addView(
             dateRow,
-            LinearLayout.LayoutParams(-1, dp(37)).apply {
+            LinearLayout.LayoutParams(-1, dp(35)).apply {
                 bottomMargin = dp(3)
             }
         )
 
-        fun addSingleLineRow(
+        fun addRow(
             icon: String,
             label: String,
             value: String,
             authority: String? = null,
-            bgColor: Int,
+            backgroundColor: Int,
             labelColor: Int
         ) {
             val row = LinearLayout(context).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                setPadding(dp(7), dp(3), dp(6), dp(3))
+                setPadding(dp(6), dp(2), dp(5), dp(2))
                 background = GradientDrawable().apply {
-                    setColor(bgColor)
+                    setColor(backgroundColor)
                     cornerRadius = dp(8).toFloat()
                     setStroke(dp(1), Color.WHITE)
                 }
             }
 
-            val labelText = textView(
-                "$icon $label",
-                11.5f,
-                labelColor,
-                true
+            val labelView = makeText(
+                "$icon $label", 10.5f, labelColor, true
             )
             row.addView(
-                labelText,
-                LinearLayout.LayoutParams(0, dp(31), 0.95f)
+                labelView,
+                LinearLayout.LayoutParams(0, dp(31), 1.05f)
             )
 
-            val valueText = textView(
-                value,
-                11.5f,
-                Color.rgb(20, 25, 35),
-                true
+            val valueView = makeText(
+                value, 10.5f, Color.rgb(20, 25, 35), false
             )
             row.addView(
-                valueText,
-                LinearLayout.LayoutParams(0, dp(31), 1.15f)
+                valueView,
+                LinearLayout.LayoutParams(0, dp(31), 1.0f)
             )
 
             if (!authority.isNullOrBlank()) {
-                val authorityText = textView(
-                    "அதி: $authority",
-                    10.5f,
-                    Color.rgb(35, 45, 85),
-                    true
+                val divider = makeText("|", 10f, Color.DKGRAY)
+                    .apply { gravity = Gravity.CENTER }
+                row.addView(
+                    divider,
+                    LinearLayout.LayoutParams(dp(10), dp(31))
+                )
+                val authorityView = makeText(
+                    "அதி: $authority", 10.5f,
+                    Color.rgb(35, 45, 85), true
                 ).apply { gravity = Gravity.CENTER }
                 row.addView(
-                    authorityText,
-                    LinearLayout.LayoutParams(0, dp(31), 0.95f)
+                    authorityView,
+                    LinearLayout.LayoutParams(0, dp(31), 1.0f)
                 )
             }
 
             card.addView(
                 row,
-                LinearLayout.LayoutParams(-1, dp(37)).apply {
+                LinearLayout.LayoutParams(-1, dp(36)).apply {
                     bottomMargin = dp(3)
                 }
             )
         }
 
-        addSingleLineRow(
+        addRow(
             "▦", "கிழமை:", panchanga.weekday,
-            bgColor = Color.rgb(205, 239, 250),
+            backgroundColor = Color.rgb(205, 239, 250),
             labelColor = Color.rgb(20, 55, 130)
         )
-
-        addSingleLineRow(
+        addRow(
             "☆", "நட்சத்திரம்:", panchanga.nakshatra,
             authority = panchanga.nakshatraLord,
-            bgColor = Color.rgb(226, 218, 248),
+            backgroundColor = Color.rgb(226, 218, 248),
             labelColor = Color.rgb(75, 35, 125)
         )
-
-        addSingleLineRow(
-            "☾", "திதி:", "$tithiName ($paksha)",
-            bgColor = Color.rgb(255, 240, 205),
+        addRow(
+            "☾", "திதி:", tithiName,
+            authority = tithiLord,
+            backgroundColor = Color.rgb(255, 240, 205),
             labelColor = Color.rgb(125, 75, 0)
         )
-
-        addSingleLineRow(
+        addRow(
             "♧", "யோகம்:", panchanga.yoga,
             authority = panchanga.yogiPlanet,
-            bgColor = Color.rgb(250, 220, 232),
+            backgroundColor = Color.rgb(250, 220, 232),
             labelColor = Color.rgb(135, 25, 80)
         )
-
-        addSingleLineRow(
+        addRow(
             "⚙", "கரணம்:", panchanga.karana,
             authority = panchanga.karanaLord,
-            bgColor = Color.rgb(205, 241, 226),
+            backgroundColor = Color.rgb(205, 241, 226),
             labelColor = Color.rgb(0, 75, 50)
         )
 

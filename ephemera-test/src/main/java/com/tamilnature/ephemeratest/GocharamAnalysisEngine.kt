@@ -1,11 +1,8 @@
 package com.tamilnature.ephemeratest
 
 /**
- * Gocharam analysis rules extracted from:
- * MainActivity_Phase32_D27_Integrated.kt — STEP 19 and STEP 20.
- *
- * Keeps the source table/counting rules. Tithi Sunya table is marked as
- * a research prototype; Mudakku is marked experimental in the source.
+ * Gocharam analysis rules extracted from the existing source.
+ * Tithi lord mapping follows the user's supplied 16-entry NKV reference.
  */
 object GocharamAnalysisEngine {
 
@@ -14,6 +11,7 @@ object GocharamAnalysisEngine {
         val tithiWithinPaksha: Int,
         val tithiName: String,
         val paksha: String,
+        val tithiLord: String,
         val tithiSunyaSigns: Set<String>,
         val tithiSunyaPlanets: List<String>,
         val planetsInTithiSunyaSigns: List<String>,
@@ -29,7 +27,14 @@ object GocharamAnalysisEngine {
         "தனுசு", "மகரம்", "கும்பம்", "மீனம்"
     )
 
-    // Exact STEP 19 Tithi Sunya table from the source file.
+    // Image supplied by the user: 1..14, Amavasai, Pournami.
+    private val tithiLords = listOf(
+        "சூரியன்", "சந்திரன்", "செவ்வாய்", "புதன்",
+        "குரு", "சுக்கிரன்", "சனி", "ராகு",
+        "சூரியன்", "சந்திரன்", "செவ்வாய்", "புதன்",
+        "குரு", "சுக்கிரன்", "ராகு", "சனி"
+    )
+
     private val sunyaTable = mapOf(
         1 to (listOf("மகரம்", "துலாம்") to listOf("சனி", "சுக்கிரன்")),
         2 to (listOf("தனுசு", "மீனம்") to listOf("குரு")),
@@ -64,17 +69,12 @@ object GocharamAnalysisEngine {
         else -> ""
     }
 
-    /**
-     * Pass Lahiri sidereal longitudes in degrees for current transit planets.
-     * Keys must use the Tamil planet names used by the source engine.
-     */
     fun calculate(planetPositions: Map<String, Double>): Result {
         val sun = planetPositions["சூரியன்"]
             ?: throw IllegalArgumentException("சூரியன் longitude கிடைக்கவில்லை")
         val moon = planetPositions["சந்திரன்"]
             ?: throw IllegalArgumentException("சந்திரன் longitude கிடைக்கவில்லை")
 
-        // STEP 19 — same Moon-Sun phase calculation and table lookup.
         val phaseAngle = normalize(moon - sun)
         val tithiNumber = ((phaseAngle / 12.0).toInt() + 1).coerceIn(1, 30)
         val paksha = if (tithiNumber <= 15)
@@ -85,7 +85,7 @@ object GocharamAnalysisEngine {
             if (tithiNumber <= 15) tithiNumber else tithiNumber - 15
 
         val tithiNames = listOf(
-            "", "பிரதமை", "துவிதியை", "திரிதியை", "சதுர்த்தி",
+            "", "பிரதமை", "துவிதியை", "திருதியை", "சதுர்த்தி",
             "பஞ்சமி", "ஷஷ்டி", "சப்தமி", "அஷ்டமி", "நவமி",
             "தசமி", "ஏகாதசி", "துவாதசி", "திரயோதசி", "சதுர்த்தசி",
             "பௌர்ணமி"
@@ -96,7 +96,13 @@ object GocharamAnalysisEngine {
             else -> tithiNames[tithiWithinPaksha]
         }
 
-        // Source table deliberately has no entry for Purnima/Amavasya.
+        // For the two terminal tithis use the last two entries in the
+        // supplied reference: Amavasai=Rahu, Pournami=Saturn.
+        val tithiLord = when (tithiNumber) {
+            15, 30 -> if (tithiNumber == 15) tithiLords[15] else tithiLords[14]
+            else -> tithiLords[(tithiWithinPaksha - 1).coerceIn(0, 13)]
+        }
+
         val sunyaEntry = if (tithiWithinPaksha in 1..14)
             sunyaTable[tithiWithinPaksha] else null
         val sunyaSigns = sunyaEntry?.first.orEmpty().toSet()
@@ -105,7 +111,6 @@ object GocharamAnalysisEngine {
             rasiNames[signIndex(longitude)] in sunyaSigns
         }.keys.toList()
 
-        // STEP 20 — exact source's inclusive count from Sun sign to Sagittarius.
         val sunSignIndex = signIndex(sun)
         val sagittariusIndex = 8
         val countFromSunToSagittarius =
@@ -127,6 +132,7 @@ object GocharamAnalysisEngine {
             tithiWithinPaksha = tithiWithinPaksha,
             tithiName = tithiName,
             paksha = paksha,
+            tithiLord = tithiLord,
             tithiSunyaSigns = sunyaSigns,
             tithiSunyaPlanets = sunyaPlanets,
             planetsInTithiSunyaSigns = planetsInSunya,

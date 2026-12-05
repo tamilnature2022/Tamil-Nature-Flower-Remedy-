@@ -268,14 +268,13 @@ class GocharamScreen(private val activity: Activity) {
             updateDateTimeButtons()
             resultArea.removeAllViews()
 
-            // Reference-image Panchanga: Yoga authority is the Yogi planet.
-            // Separate Yogi and Avayogi display rows are intentionally omitted.
             resultArea.addView(
                 GocharamPanchangaDisplay.create(
                     context = activity,
                     panchanga = panchanga,
                     tithiName = analysis.tithiName,
                     paksha = analysis.paksha,
+                    tithiLord = analysis.tithiLord,
                     calculationTimeMillis = result.calculationTimeMillis
                 ),
                 LinearLayout.LayoutParams(-1, -2).apply {
