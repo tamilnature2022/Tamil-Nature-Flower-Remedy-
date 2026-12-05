@@ -23,6 +23,7 @@ class GocharamEngine {
 
     data class GocharamResult(
         val julianDayUt: Double,
+        val calculationTimeMillis: Long,
         val ayanamsa: Double,
         val latitude: Double,
         val longitude: Double,
@@ -69,8 +70,7 @@ class GocharamEngine {
      */
     fun calculateCurrent(
         latitude: Double,
-        longitude: Double,
-        calculationTimeMillis: Long = System.currentTimeMillis()
+        longitude: Double
     ): GocharamResult {
         require(latitude.isFinite() && latitude in -90.0..90.0) {
             "Latitude must be between -90 and 90"
@@ -79,9 +79,8 @@ class GocharamEngine {
             "Longitude must be between -180 and 180"
         }
 
-        val localCalendar = Calendar.getInstance()
         val utcCalendar = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
-            timeInMillis = localCalendar.timeInMillis
+            timeInMillis = calculationTimeMillis
         }
 
         val year = utcCalendar.get(Calendar.YEAR)
@@ -125,6 +124,7 @@ class GocharamEngine {
 
         return GocharamResult(
             julianDayUt = jd,
+            calculationTimeMillis = calculationTimeMillis,
             ayanamsa = lahiri,
             latitude = latitude,
             longitude = longitude,
