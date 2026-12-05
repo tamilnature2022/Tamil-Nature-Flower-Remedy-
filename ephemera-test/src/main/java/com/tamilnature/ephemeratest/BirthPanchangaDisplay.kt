@@ -11,6 +11,7 @@ import android.widget.TextView
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.TimeZone
 
 /**
  * Birth-time Panchanga panel for the natal D1 chart.
@@ -42,17 +43,16 @@ object BirthPanchangaDisplay {
             "பிரதமை", "துவிதியை", "திருதியை", "சதுர்த்தி",
             "பஞ்சமி", "ஷஷ்டி", "சப்தமி", "அஷ்டமி",
             "நவமி", "தசமி", "ஏகாதசி", "துவாதசி",
-            "திரயோதசி", "சதுர்த்தசி", "பௌர்ணமி"
+            "திரயோதசி", "சதுர்த்தசி"
         )
         val tithiName = when (tithiNumber) {
             15 -> "பௌர்ணமி"
             30 -> "அமாவாசை"
             else -> tithiNames[(tithiInPaksha - 1).coerceIn(0, 13)]
         }
-        val paksha = if (tithiNumber <= 15) "வளர்பிறை" else "தேய்பிறை"
+        val pakshaShort = if (tithiNumber <= 15) "வளர்" else "தேய்"
 
-        // User-provided 16-entry tithi-lord reference:
-        // 1..14 repeat Sun..Venus; Amavasai=Rahu; Pournami=Saturn.
+        // User-provided 16-entry tithi-lord reference.
         val tithiLord = when (tithiNumber) {
             15 -> "சனி"
             30 -> "ராகு"
@@ -103,11 +103,15 @@ object BirthPanchangaDisplay {
             LinearLayout.LayoutParams(-1, dp(27))
         )
 
-        val date = SimpleDateFormat("dd-MM-yyyy", Locale.getDefault())
-            .format(Date(birthTimeMillis))
-        val time = SimpleDateFormat("hh:mm a", Locale.getDefault())
-            .format(Date(birthTimeMillis))
+        val indiaTimeZone = TimeZone.getTimeZone("Asia/Kolkata")
+        val date = SimpleDateFormat("dd-MM-yyyy", Locale.getDefault()).apply {
+            timeZone = indiaTimeZone
+        }.format(Date(birthTimeMillis))
+        val time = SimpleDateFormat("hh:mm a", Locale.getDefault()).apply {
+            timeZone = indiaTimeZone
+        }.format(Date(birthTimeMillis))
 
+        // Give the date more width so the complete DD-MM-YYYY remains visible.
         val dateRow = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -118,13 +122,13 @@ object BirthPanchangaDisplay {
             }
         }
         dateRow.addView(
-            lineText("பிறந்த தேதி: $date", 10.5f, Color.rgb(90, 42, 20), true),
-            LinearLayout.LayoutParams(0, dp(25), 1f)
+            lineText("பிறந்த தேதி: $date", 9.5f, Color.rgb(90, 42, 20), true),
+            LinearLayout.LayoutParams(0, dp(25), 1.55f)
         )
         dateRow.addView(
-            lineText("நேரம்: $time", 10.5f, Color.rgb(90, 42, 20), true)
+            lineText("நேரம்: $time", 9.5f, Color.rgb(90, 42, 20), true)
                 .apply { gravity = Gravity.CENTER },
-            LinearLayout.LayoutParams(0, dp(25), 1f)
+            LinearLayout.LayoutParams(0, dp(25), 0.85f)
         )
         card.addView(
             dateRow,
@@ -192,7 +196,7 @@ object BirthPanchangaDisplay {
             labelColor = Color.rgb(75, 35, 125)
         )
         addRow(
-            "☾", "திதி:", "$tithiName ($paksha)",
+            "☾", "திதி:", "$tithiName($pakshaShort)",
             authority = tithiLord,
             backgroundColor = Color.rgb(255, 240, 205),
             labelColor = Color.rgb(125, 75, 0)
