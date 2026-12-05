@@ -200,7 +200,7 @@ class GocharamScreen(
             val dateTime = SimpleDateFormat(
                 "dd-MM-yyyy HH:mm:ss",
                 Locale.getDefault()
-            ).format(Date())
+            ).format(Date(result.calculationTimeMillis))
 
             resultArea.removeAllViews()
 
