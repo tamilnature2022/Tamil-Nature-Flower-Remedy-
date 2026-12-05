@@ -8530,37 +8530,54 @@ private fun appendStep114RankAgreementRobustness(
                 "Planet Analysis" to StringBuilder(),
                 "Bhava Analysis" to StringBuilder(),
                 "Nakshatra Analysis" to StringBuilder(),
+                "Astro Flower Conjunction" to StringBuilder(),
                 "Other Analysis" to StringBuilder()
             )
             var activeReportSection = "Other Analysis"
+            var insideAstroFlowerSection = false
+
             reportText.lineSequence().forEach { line ->
                 val lower = line.lowercase(Locale.ROOT)
-                val stepMatch = Regex("""\\bSTEP\\s+(\\d+)\\b""", RegexOption.IGNORE_CASE).find(line)
-                if (stepMatch != null) {
-                    val stepNumber = stepMatch.groupValues[1].toIntOrNull()
-                    activeReportSection = when (stepNumber) {
-                        6, 7, 8, 11, 14, in 22..69 -> "Bhava Analysis"
-                        12 -> "Planet Analysis"
-                        else -> "Other Analysis"
-                    }
-                } else if (lower.contains("nakshatra") || lower.contains("nakṣatra")) {
-                    activeReportSection = "Nakshatra Analysis"
-                } else if (lower.contains("birth details") ||
-                    lower.contains("date:") || lower.contains("time:") ||
-                    lower.contains("place:") || lower.contains("latitude:") ||
-                    lower.contains("longitude:")) {
+
+                // Keep the complete Astro Flower conjunction report in its own accordion.
+                if (line.contains("ASTRO FLOWER REMEDY", ignoreCase = true)) {
+                    activeReportSection = "Astro Flower Conjunction"
+                    insideAstroFlowerSection = true
+                } else if (
+                    insideAstroFlowerSection &&
+                    line.contains("CALCULATION COMPLETE", ignoreCase = true)
+                ) {
+                    insideAstroFlowerSection = false
                     activeReportSection = "Other Analysis"
-                } else if (lower.contains("planet position") ||
-                    lower.contains("graha position") ||
-                    lower.contains("planetary position") ||
-                    lower.contains("exaltation") ||
-                    lower.contains("debilitation") ||
-                    lower.contains("planet strength")) {
-                    activeReportSection = "Planet Analysis"
-                } else if (lower.contains("bhava") || lower.contains("house lord") ||
-                    lower.contains("house strength") || lower.contains("house analysis")) {
-                    activeReportSection = "Bhava Analysis"
+                } else if (!insideAstroFlowerSection) {
+                    val stepMatch = Regex("""\\bSTEP\\s+(\\d+)\\b""", RegexOption.IGNORE_CASE).find(line)
+                    if (stepMatch != null) {
+                        val stepNumber = stepMatch.groupValues[1].toIntOrNull()
+                        activeReportSection = when (stepNumber) {
+                            6, 7, 8, 11, 14, in 22..69 -> "Bhava Analysis"
+                            12 -> "Planet Analysis"
+                            else -> "Other Analysis"
+                        }
+                    } else if (lower.contains("nakshatra") || lower.contains("nakṣatra")) {
+                        activeReportSection = "Nakshatra Analysis"
+                    } else if (lower.contains("birth details") ||
+                        lower.contains("date:") || lower.contains("time:") ||
+                        lower.contains("place:") || lower.contains("latitude:") ||
+                        lower.contains("longitude:")) {
+                        activeReportSection = "Other Analysis"
+                    } else if (lower.contains("planet position") ||
+                        lower.contains("graha position") ||
+                        lower.contains("planetary position") ||
+                        lower.contains("exaltation") ||
+                        lower.contains("debilitation") ||
+                        lower.contains("planet strength")) {
+                        activeReportSection = "Planet Analysis"
+                    } else if (lower.contains("bhava") || lower.contains("house lord") ||
+                        lower.contains("house strength") || lower.contains("house analysis")) {
+                        activeReportSection = "Bhava Analysis"
+                    }
                 }
+
                 buckets[activeReportSection]?.append(line)?.append('\n')
             }
             buckets.forEach { (heading, content) ->
