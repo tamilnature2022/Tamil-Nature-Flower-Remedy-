@@ -1,13 +1,11 @@
 package com.tamilnature.ephemeratest
 
-import android.Manifest
 import android.app.Activity
 import android.app.AlertDialog
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import android.content.Intent
 import android.provider.Settings
-import android.graphics.Color
 import android.view.Gravity
 import android.view.View
 import android.widget.Button
@@ -19,13 +17,7 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
-/**
- * Gocharam / Prasannam screen.
- * Existing location selection, date/time selection and chart rendering retained.
- */
-class GocharamScreen(
-    private val activity: Activity
-) {
+class GocharamScreen(private val activity: Activity) {
     private val engine = GocharamEngine()
     private val locationManager = GocharamLocationManager(activity)
     private val chartView = GocharamChartView(activity)
@@ -33,8 +25,8 @@ class GocharamScreen(
 
     private var selectedLatitude: Double? = null
     private var selectedLongitude: Double? = null
-    private var selectedPlaceLabel: String = "இடம் தேர்வு செய்யப்படவில்லை"
-    private var selectedCalculationTimeMillis: Long = System.currentTimeMillis()
+    private var selectedPlaceLabel = "இடம் தேர்வு செய்யப்படவில்லை"
+    private var selectedCalculationTimeMillis = System.currentTimeMillis()
 
     private lateinit var root: LinearLayout
     private lateinit var locationLabel: TextView
@@ -43,17 +35,17 @@ class GocharamScreen(
     private lateinit var resultArea: LinearLayout
     private lateinit var screenScrollView: ScrollView
 
-    private fun dp(value: Int): Int =
+    private fun dp(value: Int) =
         (value * activity.resources.displayMetrics.density).toInt()
 
-    private fun makeButton(label: String, action: () -> Unit): Button =
+    private fun makeButton(label: String, action: () -> Unit) =
         Button(activity).apply {
             text = label
             isAllCaps = false
             setOnClickListener { action() }
         }
 
-    private fun formatDateTime(timeMillis: Long): String =
+    private fun formatDateTime(timeMillis: Long) =
         SimpleDateFormat("dd-MM-yyyy hh:mm:ss a", Locale.getDefault())
             .format(Date(timeMillis))
 
@@ -76,12 +68,12 @@ class GocharamScreen(
         }
         DatePickerDialog(
             activity,
-            { _, year, month, dayOfMonth ->
+            { _, year, month, day ->
                 val updated = Calendar.getInstance().apply {
                     timeInMillis = selectedCalculationTimeMillis
                     set(Calendar.YEAR, year)
                     set(Calendar.MONTH, month)
-                    set(Calendar.DAY_OF_MONTH, dayOfMonth)
+                    set(Calendar.DAY_OF_MONTH, day)
                 }
                 selectedCalculationTimeMillis = updated.timeInMillis
                 updateDateTimeButtons()
@@ -98,10 +90,10 @@ class GocharamScreen(
         }
         TimePickerDialog(
             activity,
-            { _, hourOfDay, minute ->
+            { _, hour, minute ->
                 val updated = Calendar.getInstance().apply {
                     timeInMillis = selectedCalculationTimeMillis
-                    set(Calendar.HOUR_OF_DAY, hourOfDay)
+                    set(Calendar.HOUR_OF_DAY, hour)
                     set(Calendar.MINUTE, minute)
                     set(Calendar.SECOND, 0)
                     set(Calendar.MILLISECOND, 0)
@@ -119,14 +111,14 @@ class GocharamScreen(
         root = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(12), dp(12), dp(12), dp(12))
-            setBackgroundColor(Color.rgb(250, 250, 246))
+            setBackgroundColor(android.graphics.Color.rgb(250, 250, 246))
         }
 
         val heading = TextView(activity).apply {
             text = "கோட்சாரம் - பிரசன்னம்"
             textSize = 22f
             setTypeface(null, android.graphics.Typeface.BOLD)
-            setTextColor(Color.rgb(0, 83, 61))
+            setTextColor(android.graphics.Color.rgb(0, 83, 61))
             gravity = Gravity.CENTER
             setPadding(0, dp(8), 0, dp(12))
         }
@@ -135,7 +127,7 @@ class GocharamScreen(
         locationLabel = TextView(activity).apply {
             text = selectedPlaceLabel
             textSize = 14f
-            setTextColor(Color.DKGRAY)
+            setTextColor(android.graphics.Color.DKGRAY)
             setPadding(dp(8), dp(8), dp(8), dp(8))
         }
         root.addView(locationLabel, LinearLayout.LayoutParams(-1, -2))
@@ -160,14 +152,8 @@ class GocharamScreen(
         }
         datePickerButton = makeButton("") { openDatePicker() }
         timePickerButton = makeButton("") { openTimePicker() }
-        dateTimeButtons.addView(
-            datePickerButton,
-            LinearLayout.LayoutParams(0, -2, 1f)
-        )
-        dateTimeButtons.addView(
-            timePickerButton,
-            LinearLayout.LayoutParams(0, -2, 1f)
-        )
+        dateTimeButtons.addView(datePickerButton, LinearLayout.LayoutParams(0, -2, 1f))
+        dateTimeButtons.addView(timePickerButton, LinearLayout.LayoutParams(0, -2, 1f))
         root.addView(dateTimeButtons, LinearLayout.LayoutParams(-1, -2))
         updateDateTimeButtons()
 
@@ -209,11 +195,10 @@ class GocharamScreen(
                     updateLocationLabel()
                     calculateAndRender()
                 }
-                is GocharamLocationManager.LocationResult.PermissionRequested -> {
+                is GocharamLocationManager.LocationResult.PermissionRequested ->
                     showMessage(
                         "Location permission கேட்கப்பட்டுள்ளது. அனுமதி வழங்கிய பின் GPS-ஐ மீண்டும் அழுத்தவும்."
                     )
-                }
                 is GocharamLocationManager.LocationResult.Failure -> {
                     if (result.message.contains("disabled", ignoreCase = true)) {
                         showLocationDisabledDialog()
@@ -245,13 +230,9 @@ class GocharamScreen(
                 append(selectedPlaceLabel)
                 if (selectedLatitude != null && selectedLongitude != null) {
                     append("\n")
-                    append(
-                        "%.5f, %.5f".format(
-                            Locale.US,
-                            selectedLatitude,
-                            selectedLongitude
-                        )
-                    )
+                    append("%.5f, %.5f".format(
+                        Locale.US, selectedLatitude, selectedLongitude
+                    ))
                 }
             }
         }
@@ -271,7 +252,6 @@ class GocharamScreen(
                 longitude = lon,
                 calculationTimeMillis = selectedCalculationTimeMillis
             )
-
             val currentTransitLongitudes = result.planets.associate {
                 it.name to it.siderealLongitude
             }
@@ -288,55 +268,19 @@ class GocharamScreen(
             updateDateTimeButtons()
             resultArea.removeAllViews()
 
-            val dateTimeRow = TextView(activity).apply {
-                text = "தேதி: ${
-                    SimpleDateFormat("dd-MM-yyyy", Locale.getDefault())
-                        .format(Date(result.calculationTimeMillis))
-                }  |  நேரம்: ${
-                    SimpleDateFormat("hh:mm:ss a", Locale.getDefault())
-                        .format(Date(result.calculationTimeMillis))
-                }"
-                textSize = 15f
-                setTypeface(null, android.graphics.Typeface.BOLD)
-                setTextColor(Color.rgb(90, 45, 15))
-                gravity = Gravity.CENTER
-                setPadding(dp(10), dp(10), dp(10), dp(10))
-                setBackgroundColor(Color.rgb(255, 243, 220))
-            }
+            // Reference-image Panchanga: Yoga authority is the Yogi planet.
+            // Separate Yogi and Avayogi display rows are intentionally omitted.
             resultArea.addView(
-                dateTimeRow,
+                GocharamPanchangaDisplay.create(
+                    context = activity,
+                    panchanga = panchanga,
+                    tithiName = analysis.tithiName,
+                    paksha = analysis.paksha,
+                    calculationTimeMillis = result.calculationTimeMillis
+                ),
                 LinearLayout.LayoutParams(-1, -2).apply {
-                    bottomMargin = dp(4)
+                    bottomMargin = dp(8)
                 }
-            )
-
-            val basicPanchanga = TextView(activity).apply {
-                text = buildString {
-                    append("கிழமை: ").append(panchanga.weekday).append("\n")
-                    append("நட்சத்திரம்: ").append(panchanga.nakshatra)
-                        .append("  |  அதிபதி: ").append(panchanga.nakshatraLord)
-                        .append("\n")
-                    append("திதி: ").append(analysis.tithiName)
-                        .append(" (").append(analysis.paksha).append(")\n")
-                    append("கரணம்: ").append(panchanga.karana)
-                        .append("  |  அதிபதி: ").append(panchanga.karanaLord)
-                }
-                textSize = 15f
-                setTextColor(Color.rgb(45, 55, 55))
-                setPadding(dp(10), dp(8), dp(10), dp(8))
-                setBackgroundColor(Color.rgb(232, 246, 242))
-            }
-            resultArea.addView(
-                basicPanchanga,
-                LinearLayout.LayoutParams(-1, -2).apply {
-                    bottomMargin = dp(4)
-                }
-            )
-
-            // NKV yoga, yogi and avayogi colored rows.
-            resultArea.addView(
-                GocharamNkvYogaDisplay.create(activity, panchanga),
-                LinearLayout.LayoutParams(-1, -2)
             )
 
             resultArea.addView(
@@ -352,9 +296,7 @@ class GocharamScreen(
                 }
             )
 
-            screenScrollView.post {
-                screenScrollView.requestLayout()
-            }
+            screenScrollView.post { screenScrollView.requestLayout() }
         } catch (error: Exception) {
             showMessage(
                 "கோட்சார கணக்கீட்டில் பிழை: ${error.message ?: "Unknown error"}"
@@ -381,9 +323,7 @@ class GocharamScreen(
                     )
                 }
             }
-            .setNegativeButton("Location") { _, _ ->
-                openCityPicker()
-            }
+            .setNegativeButton("Location") { _, _ -> openCityPicker() }
             .setNeutralButton("பிறகு", null)
             .show()
     }
@@ -395,20 +335,13 @@ class GocharamScreen(
             .show()
     }
 
-    fun onRequestPermissionsResult(
-        requestCode: Int,
-        grantResults: IntArray
-    ) {
+    fun onRequestPermissionsResult(requestCode: Int, grantResults: IntArray) {
         if (requestCode != GocharamLocationManager.LOCATION_PERMISSION_REQUEST_CODE) return
-
         val granted = grantResults.any {
             it == android.content.pm.PackageManager.PERMISSION_GRANTED
         }
-        if (granted) {
-            requestGps()
-        } else {
-            showMessage("GPS அனுமதி வழங்கப்படவில்லை. Location பயன்படுத்தலாம்.")
-        }
+        if (granted) requestGps()
+        else showMessage("GPS அனுமதி வழங்கப்படவில்லை. Location பயன்படுத்தலாம்.")
     }
 
     fun onDestroy() {
