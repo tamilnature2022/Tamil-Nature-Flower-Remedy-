@@ -8193,6 +8193,11 @@ private fun appendStep114RankAgreementRobustness(
 
             appendStep70To148Analysis(result, step50CoreNumbers, step67CrossShellEdges)
 
+            // ASTRO FLOWER REMEDY: D1 conjunction detection (3-degree orb).
+            // Uses the existing Lahiri sidereal D1 positions; no D1-D60 calculations are changed.
+            result.append("\n")
+            result.append(AstroFlowerConjunctionEngine.buildDetectionReport(chartPlanetPositions, 3.0))
+
             // COMPLETION
 
             result.append("\n")
