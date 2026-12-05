@@ -119,8 +119,11 @@ class GocharamChartView(
             }
 
             val signName = rasiNames[sign]
-            if (signName in tithiSunyaSigns || signName == mudakkuSign) {
-                content.append("⚠\n")
+            if (signName in tithiSunyaSigns) {
+                content.append("திதி சூன்யம் ⚠\n")
+            }
+            if (signName == mudakkuSign) {
+                content.append("முடக்கு ⚠\n")
             }
             cells[row][col] = content.toString().trim()
         }

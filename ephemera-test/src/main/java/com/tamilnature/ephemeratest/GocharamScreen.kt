@@ -11,6 +11,7 @@ import android.view.View
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.ScrollView
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -95,10 +96,19 @@ class GocharamScreen(
         }
         root.addView(
             resultArea,
-            LinearLayout.LayoutParams(-1, -1)
+            LinearLayout.LayoutParams(-1, -2)
         )
 
-        return root
+        return ScrollView(activity).apply {
+            isFillViewport = true
+            addView(
+                root,
+                ScrollView.LayoutParams(
+                    ScrollView.LayoutParams.MATCH_PARENT,
+                    ScrollView.LayoutParams.WRAP_CONTENT
+                )
+            )
+        }
     }
 
     private fun requestGps() {
@@ -175,7 +185,7 @@ class GocharamScreen(
             val analysis = GocharamAnalysisEngine.calculate(currentTransitLongitudes)
 
             val dateTime = SimpleDateFormat(
-                "dd-MM-yyyy hh:mm:ss a",
+                "dd-MM-yyyy HH:mm:ss",
                 Locale.getDefault()
             ).format(Date())
 
@@ -184,13 +194,13 @@ class GocharamScreen(
             val analysisSummary = TextView(activity).apply {
                 text = buildString {
                     append("திதி: ").append(analysis.tithiName)
-                        .append(" (").append(analysis.paksha).append(")\\n")
+                        .append(" (").append(analysis.paksha).append(")\n")
                     append("திதி சூன்யம்: ")
                     append(
                         if (analysis.tithiSunyaSigns.isEmpty()) "பொருந்தாது"
                         else analysis.tithiSunyaSigns.joinToString(", ")
                     )
-                    append("\\nமுடக்கு: ").append(analysis.mudakkuSign)
+                    append("\nமுடக்கு: ").append(analysis.mudakkuSign)
                         .append(" (").append(analysis.mudakkuSignLord).append(")")
                 }
                 textSize = 13f
