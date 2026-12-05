@@ -3,6 +3,8 @@ package com.tamilnature.ephemeratest
 import android.Manifest
 import android.app.Activity
 import android.app.AlertDialog
+import android.app.DatePickerDialog
+import android.app.TimePickerDialog
 import android.content.Intent
 import android.provider.Settings
 import android.graphics.Color
@@ -13,6 +15,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.ScrollView
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
@@ -33,9 +36,12 @@ class GocharamScreen(
     private var selectedLatitude: Double? = null
     private var selectedLongitude: Double? = null
     private var selectedPlaceLabel: String = "இடம் தேர்வு செய்யப்படவில்லை"
+    private var selectedCalculationTimeMillis: Long = System.currentTimeMillis()
 
     private lateinit var root: LinearLayout
     private lateinit var locationLabel: TextView
+    private lateinit var currentDateTimeLabel: TextView
+    private lateinit var selectedDateTimeLabel: TextView
     private lateinit var resultArea: LinearLayout
     private lateinit var screenScrollView: ScrollView
 
@@ -48,6 +54,66 @@ class GocharamScreen(
             isAllCaps = false
             setOnClickListener { action() }
         }
+
+    private fun formatDateTime(timeMillis: Long): String =
+        SimpleDateFormat("dd-MM-yyyy HH:mm:ss", Locale.getDefault())
+            .format(Date(timeMillis))
+
+    private fun updateDateTimeLabels() {
+        if (::currentDateTimeLabel.isInitialized) {
+            currentDateTimeLabel.text =
+                "Current Date & Time: ${formatDateTime(System.currentTimeMillis())}"
+        }
+        if (::selectedDateTimeLabel.isInitialized) {
+            selectedDateTimeLabel.text =
+                "Calculation Date & Time: ${formatDateTime(selectedCalculationTimeMillis)}"
+        }
+    }
+
+    private fun openDatePicker() {
+        val calendar = Calendar.getInstance().apply {
+            timeInMillis = selectedCalculationTimeMillis
+        }
+        DatePickerDialog(
+            activity,
+            { _, year, month, dayOfMonth ->
+                val updated = Calendar.getInstance().apply {
+                    timeInMillis = selectedCalculationTimeMillis
+                    set(Calendar.YEAR, year)
+                    set(Calendar.MONTH, month)
+                    set(Calendar.DAY_OF_MONTH, dayOfMonth)
+                }
+                selectedCalculationTimeMillis = updated.timeInMillis
+                updateDateTimeLabels()
+            },
+            calendar.get(Calendar.YEAR),
+            calendar.get(Calendar.MONTH),
+            calendar.get(Calendar.DAY_OF_MONTH)
+        ).show()
+    }
+
+    private fun openTimePicker() {
+        val calendar = Calendar.getInstance().apply {
+            timeInMillis = selectedCalculationTimeMillis
+        }
+        TimePickerDialog(
+            activity,
+            { _, hourOfDay, minute ->
+                val updated = Calendar.getInstance().apply {
+                    timeInMillis = selectedCalculationTimeMillis
+                    set(Calendar.HOUR_OF_DAY, hourOfDay)
+                    set(Calendar.MINUTE, minute)
+                    set(Calendar.SECOND, 0)
+                    set(Calendar.MILLISECOND, 0)
+                }
+                selectedCalculationTimeMillis = updated.timeInMillis
+                updateDateTimeLabels()
+            },
+            calendar.get(Calendar.HOUR_OF_DAY),
+            calendar.get(Calendar.MINUTE),
+            true
+        ).show()
+    }
 
     fun createView(): View {
         root = LinearLayout(activity).apply {
@@ -86,6 +152,35 @@ class GocharamScreen(
             LinearLayout.LayoutParams(0, -2, 1f)
         )
         root.addView(locationButtons, LinearLayout.LayoutParams(-1, -2))
+
+        currentDateTimeLabel = TextView(activity).apply {
+            textSize = 14f
+            setTextColor(Color.rgb(36, 75, 56))
+            setPadding(dp(8), dp(8), dp(8), dp(4))
+        }
+        root.addView(currentDateTimeLabel, LinearLayout.LayoutParams(-1, -2))
+
+        selectedDateTimeLabel = TextView(activity).apply {
+            textSize = 14f
+            setTextColor(Color.DKGRAY)
+            setPadding(dp(8), dp(4), dp(8), dp(4))
+        }
+        root.addView(selectedDateTimeLabel, LinearLayout.LayoutParams(-1, -2))
+
+        val dateTimeButtons = LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+        }
+        dateTimeButtons.addView(
+            makeButton("தேதி தேர்வு") { openDatePicker() },
+            LinearLayout.LayoutParams(0, -2, 1f)
+        )
+        dateTimeButtons.addView(
+            makeButton("நேரம் தேர்வு") { openTimePicker() },
+            LinearLayout.LayoutParams(0, -2, 1f)
+        )
+        root.addView(dateTimeButtons, LinearLayout.LayoutParams(-1, -2))
+        updateDateTimeLabels()
 
         root.addView(
             makeButton("கோட்சார Chart கணக்கிடு") { calculateAndRender() },
@@ -181,7 +276,11 @@ class GocharamScreen(
         }
 
         try {
-            val result = engine.calculateCurrent(lat, lon)
+            val result = engine.calculateCurrent(
+                latitude = lat,
+                longitude = lon,
+                calculationTimeMillis = selectedCalculationTimeMillis
+            )
 
             // Apply the existing STEP 19 / STEP 20 rules to CURRENT
             // Lahiri sidereal transit longitudes (not natal positions).

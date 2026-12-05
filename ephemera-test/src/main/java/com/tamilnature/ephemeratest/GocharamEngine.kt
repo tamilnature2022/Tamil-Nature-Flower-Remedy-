@@ -65,12 +65,13 @@ class GocharamEngine {
     }
 
     /**
-     * Calculates the current sidereal transit positions for the supplied
-     * current location. Calendar uses the device's local timezone.
+     * Calculates sidereal transit positions for the supplied location
+     * and selected date/time. Defaults to the device's current time.
      */
     fun calculateCurrent(
         latitude: Double,
-        longitude: Double
+        longitude: Double,
+        calculationTimeMillis: Long = System.currentTimeMillis()
     ): GocharamResult {
         require(latitude.isFinite() && latitude in -90.0..90.0) {
             "Latitude must be between -90 and 90"
