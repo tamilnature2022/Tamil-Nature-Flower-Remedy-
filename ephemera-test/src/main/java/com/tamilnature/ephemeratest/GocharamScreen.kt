@@ -125,7 +125,7 @@ class GocharamScreen(
         }
 
         val heading = TextView(activity).apply {
-            text = "கோட்சாரம்/பிரசன்னம்"
+            text = "கோட்சாரம் - பிரசன்னம்"
             textSize = 22f
             setTextColor(Color.rgb(36, 75, 56))
             gravity = Gravity.CENTER
@@ -173,7 +173,7 @@ class GocharamScreen(
         updateDateTimeButtons()
 
         root.addView(
-            makeButton("கோட்சாரம்/பிரசன்னம் கணக்கிடு") { calculateAndRender() },
+            makeButton("கோட்சாரம் - பிரசன்னம் கணக்கிடு") { calculateAndRender() },
             LinearLayout.LayoutParams(-1, -2)
         )
 
@@ -227,7 +227,6 @@ class GocharamScreen(
     }
 
     private fun openCityPicker() {
-        // Reuse the exact city picker already used by MainActivity.
         BirthPlacePicker.show(
             activity = activity,
             initialCountry = "India",
@@ -272,8 +271,6 @@ class GocharamScreen(
                 calculationTimeMillis = selectedCalculationTimeMillis
             )
 
-            // Apply the existing STEP 19 / STEP 20 rules to CURRENT
-            // Lahiri sidereal transit longitudes (not natal positions).
             val currentTransitLongitudes = result.planets.associate {
                 it.name to it.siderealLongitude
             }
@@ -293,7 +290,7 @@ class GocharamScreen(
 
             val analysisSummary = TextView(activity).apply {
                 text = buildString {
-                    append("கோட்சார/பிரசன்ன நேரம்: ")
+                    append("கோட்சார - பிரசன்ன நேரம்: ")
                         .append(formatDateTime(result.calculationTimeMillis))
                         .append(" | ")
                     append("கிழமை: ").append(panchanga.weekday).append("\n")
@@ -325,7 +322,6 @@ class GocharamScreen(
                 }
             )
 
-            // Keep the chart's lower row reachable above the Android navigation bar.
             screenScrollView.post {
                 screenScrollView.requestLayout()
             }
@@ -365,7 +361,6 @@ class GocharamScreen(
             .show()
     }
 
-    /** Call from Activity.onRequestPermissionsResult(). */
     fun onRequestPermissionsResult(
         requestCode: Int,
         grantResults: IntArray
