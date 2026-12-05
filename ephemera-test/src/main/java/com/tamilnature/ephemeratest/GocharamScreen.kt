@@ -3,6 +3,8 @@ package com.tamilnature.ephemeratest
 import android.Manifest
 import android.app.Activity
 import android.app.AlertDialog
+import android.content.Intent
+import android.provider.Settings
 import android.graphics.Color
 import android.view.Gravity
 import android.view.View
@@ -113,7 +115,11 @@ class GocharamScreen(
                     showMessage("Location permission கேட்கப்பட்டுள்ளது. அனுமதி வழங்கிய பின் GPS-ஐ மீண்டும் அழுத்தவும்.")
                 }
                 is GocharamLocationManager.LocationResult.Failure -> {
-                    showMessage(result.message)
+                    if (result.message.contains("disabled", ignoreCase = true)) {
+                        showLocationDisabledDialog()
+                    } else {
+                        showMessage(result.message)
+                    }
                 }
             }
         }
@@ -209,6 +215,30 @@ class GocharamScreen(
         } catch (error: Exception) {
             showMessage("கோட்சார கணக்கீட்டில் பிழை: ${error.message ?: "Unknown error"}")
         }
+    }
+
+    private fun showLocationDisabledDialog() {
+        AlertDialog.Builder(activity)
+            .setTitle("Location OFF")
+            .setMessage(
+                "GPS / Network Location அணைக்கப்பட்டுள்ளது. " +
+                    "GPS பயன்படுத்த Location Settings-ல் ON செய்யவும். " +
+                    "GPS வேண்டாம் என்றால் City Selection பயன்படுத்தலாம்."
+            )
+            .setPositiveButton("Location Settings") { _, _ ->
+                try {
+                    activity.startActivity(
+                        Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)
+                    )
+                } catch (_: Exception) {
+                    showMessage("Settings திறக்க முடியவில்லை. மொபைல் Settings-ல் Location-ஐ ON செய்யவும்.")
+                }
+            }
+            .setNegativeButton("City Selection") { _, _ ->
+                openCityPicker()
+            }
+            .setNeutralButton("பிறகு", null)
+            .show()
     }
 
     private fun showMessage(message: String) {
