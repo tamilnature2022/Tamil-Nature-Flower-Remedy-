@@ -1,25 +1,45 @@
 package com.tamilnature.ephemeratest
 
 /**
- * Panchanga values for current Gocharam time.
+ * Panchanga values for Gocharam / Prasannam.
  * Inputs are Lahiri sidereal longitudes in degrees.
+ *
+ * NKV star-lord and karana-lord mappings are taken from the user's
+ * supplied reference tables. Tithi lord is intentionally not included yet.
  */
 class GocharamPanchangaEngine {
 
     data class Result(
         val weekday: String,
         val nakshatra: String,
+        val nakshatraLord: String,
         val yoga: String,
-        val karana: String
+        val karana: String,
+        val karanaLord: String
+    )
+
+    private data class KaranaInfo(
+        val name: String,
+        val lord: String
     )
 
     private val nakshatras = listOf(
-        "அசுவினி", "பரணி", "கார்த்திகை", "ரோகிணி", "மிருகசீரிடம்",
+        "அஸ்வினி", "பரணி", "கார்த்திகை", "ரோகிணி", "மிருகசீரிடம்",
         "திருவாதிரை", "புனர்பூசம்", "பூசம்", "ஆயில்யம்", "மகம்",
         "பூரம்", "உத்திரம்", "அஸ்தம்", "சித்திரை", "சுவாதி",
         "விசாகம்", "அனுஷம்", "கேட்டை", "மூலம்", "பூராடம்",
         "உத்திராடம்", "திருவோணம்", "அவிட்டம்", "சதயம்", "பூரட்டாதி",
         "உத்திரட்டாதி", "ரேவதி"
+    )
+
+    // User-provided NKV 27 Nakshatra lord sequence.
+    private val nakshatraLords = listOf(
+        "கேது", "சுக்கிரன்", "சூரியன்", "சந்திரன்", "செவ்வாய்",
+        "ராகு", "குரு", "சனி", "புதன்", "கேது",
+        "சுக்கிரன்", "சூரியன்", "சந்திரன்", "செவ்வாய்", "ராகு",
+        "குரு", "சனி", "புதன்", "கேது", "சுக்கிரன்",
+        "சூரியன்", "சந்திரன்", "செவ்வாய்", "ராகு", "குரு",
+        "சனி", "புதன்"
     )
 
     private val yogas = listOf(
@@ -36,13 +56,22 @@ class GocharamPanchangaEngine {
         "புதன்கிழமை", "வியாழக்கிழமை", "வெள்ளிக்கிழமை", "சனிக்கிழமை"
     )
 
+    // NKV Karana lord mapping supplied by the user.
     private val movingKaranas = listOf(
-        "பவம்", "பாலவம்", "கௌலவம்", "தைதுலம்",
-        "கரசை", "வணிசை", "பத்திரை"
+        KaranaInfo("பவம்", "செவ்வாய்"),
+        KaranaInfo("பாலவம்", "ராகு"),
+        KaranaInfo("கௌலவம்", "சனி"),
+        KaranaInfo("தைத்துளை", "சுக்கிரன்"),
+        KaranaInfo("கரசை", "சந்திரன்"),
+        KaranaInfo("வணிசை", "சூரியன்"),
+        KaranaInfo("பத்திரை", "கேது")
     )
 
     private val fixedKaranas = listOf(
-        "கிம்ஸ்துக்னம்", "சகுனி", "சதுஷ்பாதம்", "நாகவம்"
+        KaranaInfo("கிம்ஸ்துக்னம்", "புதன்"),
+        KaranaInfo("சகுனி", "சனி"),
+        KaranaInfo("சதுஷ்பாதம்", "குரு"),
+        KaranaInfo("நாகவம்", "ராகு")
     )
 
     private fun normalize(value: Double): Double =
@@ -74,7 +103,7 @@ class GocharamPanchangaEngine {
 
         val phase = normalize(moon - sun)
         val karanaIndex = (phase / 6.0).toInt().coerceIn(0, 59)
-        val karana = when (karanaIndex) {
+        val karanaInfo = when (karanaIndex) {
             0 -> fixedKaranas[0]
             in 1..56 -> movingKaranas[(karanaIndex - 1) % 7]
             57 -> fixedKaranas[1]
@@ -85,8 +114,10 @@ class GocharamPanchangaEngine {
         return Result(
             weekday = weekdays[weekdayIndex],
             nakshatra = nakshatras[nakshatraIndex],
+            nakshatraLord = nakshatraLords[nakshatraIndex],
             yoga = yogas[yogaIndex],
-            karana = karana
+            karana = karanaInfo.name,
+            karanaLord = karanaInfo.lord
         )
     }
 }
