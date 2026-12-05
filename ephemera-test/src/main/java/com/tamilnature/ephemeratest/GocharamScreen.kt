@@ -193,7 +193,8 @@ class GocharamScreen(
                 sunLongitude = currentTransitLongitudes["சூரியன்"]
                     ?: throw IllegalStateException("சூரியன் longitude கிடைக்கவில்லை"),
                 moonLongitude = currentTransitLongitudes["சந்திரன்"]
-                    ?: throw IllegalStateException("சந்திரன் longitude கிடைக்கவில்லை")
+                    ?: throw IllegalStateException("சந்திரன் longitude கிடைக்கவில்லை"),
+                calculationTimeMillis = result.calculationTimeMillis
             )
 
             val dateTime = SimpleDateFormat(
