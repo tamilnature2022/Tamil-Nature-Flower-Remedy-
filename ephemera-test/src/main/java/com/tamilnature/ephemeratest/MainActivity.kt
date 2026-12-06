@@ -5481,107 +5481,74 @@ private fun appendStep114RankAgreementRobustness(
                 "Final MC: ${formatRasi(mcSidereal)}\n\n"
             )
 
-            // STEP 5: GRAHA VALIDATION + DIGNITY
+            // STEP 5: D1 GRAHA POSITIONS
+            // Display-only formatting. Original planetary longitudes and calculations remain unchanged.
 
-            result.append("=============================\n")
-            result.append("GRAHA VALIDATION\n")
-            result.append("=============================\n\n")
+            result.append("=============================\\n")
+            result.append("D1 GRAHA POSITIONS\\n")
+            result.append("=============================\\n\\n")
 
-            for (graha in grahas) {
+            val displayGrahaOrder = listOf(
+                "சூரியன்", "சந்திரன்", "செவ்வாய்",
+                "புதன்", "குரு", "சுக்கிரன்",
+                "சனி", "ராகு", "கேது"
+            )
 
-                val tropical =
-                    tropicalPositions[graha.name]!!
+            val displayNakshatraNames = listOf(
+                "அசுவினி", "பரணி", "கார்த்திகை", "ரோகிணி",
+                "மிருகசீரிடம்", "திருவாதிரை", "புனர்பூசம்", "பூசம்",
+                "ஆயில்யம்", "மகம்", "பூரம்", "உத்திரம்",
+                "அஸ்தம்", "சித்திரை", "சுவாதி", "விசாகம்",
+                "அனுஷம்", "கேட்டை", "மூலம்", "பூராடம்",
+                "உத்திராடம்", "திருவோணம்", "அவிட்டம்", "சதயம்",
+                "பூரட்டாதி", "உத்திரட்டாதி", "ரேவதி"
+            )
 
-                val sidereal =
-                    planetPositions[graha.name]!!
-
-                val house = houseNumber(
-                    sidereal,
-                    lagnaSidereal
+            result.append(
+                String.format(
+                    Locale.US,
+                    "%-10s | %-12s | %7s | %s\\n",
+                    "கிரகம்", "ராசி", "Degree", "நட்சத்திரம்"
                 )
+            )
+            result.append("----------------------------------------------------------\\n")
 
-                val grahaSign = signIndex(sidereal)
+            for (planetName in displayGrahaOrder) {
+                val longitude = planetPositions[planetName] ?: continue
+                val normalizedLongitude = normalize(longitude)
+                val sign = signIndex(normalizedLongitude)
+                val degreeWithinSign = normalizedLongitude % 30.0
 
-                result.append("${graha.name}\n")
+                val nakshatraSpan = 360.0 / 27.0
+                val nakshatraIndex = (normalizedLongitude / nakshatraSpan)
+                    .toInt()
+                    .coerceIn(0, 26)
+                val positionInNakshatra =
+                    normalizedLongitude - (nakshatraIndex * nakshatraSpan)
+                val pada = ((positionInNakshatra / (nakshatraSpan / 4.0))
+                    .toInt() + 1).coerceIn(1, 4)
+
+                val degreeText = String.format(
+                    Locale.US,
+                    "%.2f°",
+                    degreeWithinSign
+                )
+                val nakshatraPada =
+                    "${displayNakshatraNames[nakshatraIndex]}($pada)"
 
                 result.append(
-                    "Tropical: ${formatDegree(tropical)}\n"
+                    String.format(
+                        Locale.US,
+                        "%-10s | %-12s | %7s | %s\\n",
+                        planetName,
+                        rasiNames[sign],
+                        degreeText,
+                        nakshatraPada
+                    )
                 )
-
-                result.append(
-                    "Lahiri: ${formatDegree(lahiri)}\n"
-                )
-
-                result.append(
-                    "Sidereal: ${formatDegree(sidereal)}\n"
-                )
-
-                result.append(
-                    "Final Position: ${formatRasi(sidereal)}\n"
-                )
-
-                result.append("House: $house\n")
-
-                result.append(
-                    "Motion: ${retrogradeStatus[graha.name]}\n"
-                )
-
-                result.append(
-                    "Graha Status: ${
-                        getLordStatus(graha.name, grahaSign)
-                    }\n"
-                )
-
-                result.append("-----------------------------\n")
             }
 
-            // RAHU
-
-            result.append("\nராகு\n")
-
-            result.append(
-                "Tropical: ${formatDegree(rahuTropical)}\n"
-            )
-
-            result.append(
-                "Lahiri: ${formatDegree(lahiri)}\n"
-            )
-
-            result.append(
-                "Sidereal: ${formatDegree(rahuSidereal)}\n"
-            )
-
-            result.append(
-                "Final: ${formatRasi(rahuSidereal)}\n"
-            )
-
-            result.append(
-                "House: ${houseNumber(rahuSidereal, lagnaSidereal)}\n\n"
-            )
-
-            // KETU
-
-            result.append("கேது\n")
-
-            result.append(
-                "Tropical: ${formatDegree(ketuTropical)}\n"
-            )
-
-            result.append(
-                "Lahiri: ${formatDegree(lahiri)}\n"
-            )
-
-            result.append(
-                "Sidereal: ${formatDegree(ketuSidereal)}\n"
-            )
-
-            result.append(
-                "Final: ${formatRasi(ketuSidereal)}\n"
-            )
-
-            result.append(
-                "House: ${houseNumber(ketuSidereal, lagnaSidereal)}\n\n"
-            )
+            result.append("\\n")
 
             // 12 BHAVA MAPPING
 
