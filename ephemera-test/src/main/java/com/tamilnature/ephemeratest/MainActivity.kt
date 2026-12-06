@@ -5484,9 +5484,9 @@ private fun appendStep114RankAgreementRobustness(
             // STEP 5: D1 GRAHA POSITIONS
             // Display-only formatting. Original planetary longitudes and calculations remain unchanged.
 
-            result.append("=============================\\n")
-            result.append("D1 GRAHA POSITIONS\\n")
-            result.append("=============================\\n\\n")
+            result.append("=============================\n")
+            result.append("D1 GRAHA POSITIONS\n")
+            result.append("=============================\n\n")
 
             val displayGrahaOrder = listOf(
                 "சூரியன்", "சந்திரன்", "செவ்வாய்",
@@ -5507,11 +5507,11 @@ private fun appendStep114RankAgreementRobustness(
             result.append(
                 String.format(
                     Locale.US,
-                    "%-10s | %-12s | %7s | %s\\n",
+                    "%-10s | %-12s | %7s | %s\n",
                     "கிரகம்", "ராசி", "Degree", "நட்சத்திரம்"
                 )
             )
-            result.append("----------------------------------------------------------\\n")
+            result.append("----------------------------------------------------------\n")
 
             for (planetName in displayGrahaOrder) {
                 val longitude = planetPositions[planetName] ?: continue
@@ -5539,7 +5539,7 @@ private fun appendStep114RankAgreementRobustness(
                 result.append(
                     String.format(
                         Locale.US,
-                        "%-10s | %-12s | %7s | %s\\n",
+                        "%-10s | %-12s | %7s | %s\n",
                         planetName,
                         rasiNames[sign],
                         degreeText,
@@ -5548,7 +5548,7 @@ private fun appendStep114RankAgreementRobustness(
                 )
             }
 
-            result.append("\\n")
+            result.append("\n")
 
             // 12 BHAVA MAPPING
 
