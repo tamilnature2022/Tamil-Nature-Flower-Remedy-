@@ -5,10 +5,8 @@ import kotlin.math.abs
 
 /**
  * D1 conjunction detection and Astro Flower Remedy report integration.
- *
  * Uses existing Lahiri sidereal longitudes from MainActivity.
- * Remedy associations are user-supplied conceptual mappings, not medical
- * diagnoses or clinically validated treatments.
+ * Remedy associations are conceptual astrology mappings, not medical diagnoses.
  */
 object AstroFlowerConjunctionEngine {
 
@@ -31,6 +29,7 @@ object AstroFlowerConjunctionEngine {
         val separationDegrees: Double
     )
 
+    /** Pair order follows increasing sidereal longitude, not fixed planet order. */
     fun detect(
         siderealPositions: Map<String, Double>,
         orbDegrees: Double = ConjunctionRemedyDatabase.DEFAULT_ORB_DEGREES
@@ -39,7 +38,10 @@ object AstroFlowerConjunctionEngine {
             "Orb must be between 0 and 30 degrees"
         }
 
-        val available = planetOrder.filter { siderealPositions.containsKey(it) }
+        val available = planetOrder
+            .filter { siderealPositions.containsKey(it) }
+            .sortedBy { normalize(siderealPositions.getValue(it)) }
+
         val matches = mutableListOf<ConjunctionMatch>()
 
         for (i in 0 until available.size) {
@@ -52,23 +54,13 @@ object AstroFlowerConjunctionEngine {
                 )
 
                 if (separation <= orbDegrees + 1e-9) {
-                    matches += ConjunctionMatch(
-                        firstPlanet = first,
-                        secondPlanet = second,
-                        separationDegrees = separation
-                    )
+                    matches += ConjunctionMatch(first, second, separation)
                 }
             }
         }
-
         return matches.sortedBy { it.separationDegrees }
     }
 
-    /**
-     * Keeps the existing MainActivity call signature.
-     * In addition to detecting conjunctions, this now retrieves the
-     * corresponding source-preserving remedy records.
-     */
     fun buildDetectionReport(
         siderealPositions: Map<String, Double>,
         orbDegrees: Double = ConjunctionRemedyDatabase.DEFAULT_ORB_DEGREES
@@ -81,46 +73,38 @@ object AstroFlowerConjunctionEngine {
             append("----------------------------------------\n")
 
             if (matches.isEmpty()) {
-                append(
-                    "இந்த D1 ஜாதகத்தில் %.1f° Orb-க்குள் கிரகச் சேர்க்கை இல்லை.\n"
-                        .format(orbDegrees)
-                )
+                append("இந்த D1 ஜாதகத்தில் %.1f° Orb-க்குள் கிரகச் சேர்க்கை இல்லை.\n".format(orbDegrees))
             } else {
                 matches.forEach { match ->
-                    append(
-                        "${match.firstPlanet} + ${match.secondPlanet} : " +
-                            "%.2f°\n".format(match.separationDegrees)
+                    append("${match.firstPlanet} + ${match.secondPlanet} : %.2f°\n".format(match.separationDegrees))
+
+                    // Directional rule: select only the first planet's source record.
+                    val record = ConjunctionRemedyDatabase.findDirectionalRecord(
+                        match.firstPlanet, match.secondPlanet
                     )
 
-                    val records = ConjunctionRemedyDatabase.findForPlanets(
-                        setOf(match.firstPlanet, match.secondPlanet)
-                    )
-
-                    if (records.isEmpty()) {
-                        append("  Remedy mapping: இந்த கிரகச் சேர்க்கைக்கு database பதிவு இல்லை.\n")
+                    if (record == null) {
+                        append("  Remedy mapping: இந்த வரிசைக்கான database பதிவு இல்லை.\n")
                     } else {
-                        records.forEach { record ->
-                            append("  Source section: ${record.sourceGraha}\n")
-                            append("  மனநிலை விளக்கம்: ${record.psychologicalDescription}\n")
-                            append("  Bach Flower Remedies: ${record.mainRemedies.joinToString(", ")}\n")
-
-                            if (record.specialExamples.isNotEmpty()) {
-                                append("  சிறப்பு காம்பினேஷன்கள்:\n")
-                                record.specialExamples.forEachIndexed { index, remedies ->
-                                    append("    ${index + 1}. ${remedies.joinToString(" + ")}\n")
-                                }
+                        append("  Source section: ${record.sourceGraha}\n")
+                        append("  மனநிலை விளக்கம்: ${record.psychologicalDescription}\n")
+                        append("  Bach Flower Remedies: ${record.mainRemedies.joinToString(", ")}\n")
+                        if (record.specialExamples.isNotEmpty()) {
+                            append("  சிறப்பு காம்பினேஷன்கள்:\n")
+                            record.specialExamples.forEachIndexed { index, remedies ->
+                                append("    ${index + 1}. ${remedies.joinToString(" + ")}\n")
                             }
                         }
                     }
                     append("\n")
                 }
 
-                val matchedRecords = matches.flatMap { match ->
-                    ConjunctionRemedyDatabase.findForPlanets(
-                        setOf(match.firstPlanet, match.secondPlanet)
+                val selectedRecords = matches.mapNotNull { match ->
+                    ConjunctionRemedyDatabase.findDirectionalRecord(
+                        match.firstPlanet, match.secondPlanet
                     )
                 }
-                val aggregated = ConjunctionRemedyDatabase.aggregateMainRemedies(matchedRecords)
+                val aggregated = ConjunctionRemedyDatabase.aggregateMainRemedies(selectedRecords)
                 if (aggregated.isNotEmpty()) {
                     append("மொத்த Main Remedy பட்டியல்:\n")
                     append(aggregated.joinToString(", "))
