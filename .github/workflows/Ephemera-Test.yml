@@ -10,6 +10,7 @@ on:
       - '.github/workflows/Ephemera-Test.yml'
     branches:
       - main
+      - feature/bhava-network-step27-69
 
 permissions:
   contents: read
