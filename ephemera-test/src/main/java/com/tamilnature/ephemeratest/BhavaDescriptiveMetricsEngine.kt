@@ -17,8 +17,16 @@ object BhavaDescriptiveMetricsEngine {
     fun metrics(raw: List<Double>, edgeCount: Int, coreCount: Int): List<String> {
         require(raw.isNotEmpty() && raw.all { it.isFinite() }) { "At least one finite observation is required; NaN and Infinity are not supported" }
         val sorted = raw.sorted()
-        val mean = raw.average()
-        val variance = if (raw.size > 1) raw.sumOf { (it - mean) * (it - mean) } / (raw.size - 1) else 0.0
+        var mean = 0.0
+        var sumSquaredDeviations = 0.0
+        raw.forEachIndexed { index, value ->
+            val count = index + 1
+            val delta = value - mean
+            mean += delta / count
+            val deltaAfterMeanUpdate = value - mean
+            sumSquaredDeviations += delta * deltaAfterMeanUpdate
+        }
+        val variance = if (raw.size > 1) sumSquaredDeviations / (raw.size - 1) else 0.0
         val sd = kotlin.math.sqrt(variance)
         val median = if (sorted.size % 2 == 1) {
             sorted[sorted.size / 2]
