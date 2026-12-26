@@ -50,6 +50,26 @@ class BhavaDescriptiveBatchesConsistencyTest {
     }
 
     @Test
+    fun eachBatchEmitsItsOwnCompleteStepRangeWithoutCrossingBoundaries() {
+        val core = mapOf("A" to 0, "B" to 2, "C" to 5, "D" to 9)
+        val edges = listOf("A" to "B", "A" to "C", "A" to "D")
+        val reports = listOf(
+            Triple(1511, 2510, StringBuilder().also { BhavaShellMegaAnalysisBatch1511To2510Engine.appendSteps1511To2510(it, core, edges) }.toString()),
+            Triple(2511, 3510, StringBuilder().also { BhavaShellExtendedDescriptiveBatch2511To3510Engine.appendSteps2511To3510(it, core, edges) }.toString()),
+            Triple(3511, 4510, StringBuilder().also { BhavaShellIntegratedDescriptiveBatch3511To4510Engine.appendSteps3511To4510(it, core, edges) }.toString()),
+            Triple(4511, 5000, StringBuilder().also { BhavaShellFinalDescriptiveBatch4511To5000Engine.appendSteps4511To5000(it, core, edges) }.toString())
+        )
+
+        reports.forEachIndexed { index, (start, end, report) ->
+            assertTrue("Batch $index missing first step $start", report.contains("Step $start:"))
+            assertTrue("Batch $index missing final step $end", report.contains("Step $end:"))
+            assertTrue("Batch $index crossed into next step range", !report.contains("Step ${end + 1}:"))
+            assertTrue("Batch $index should have exactly ${end - start + 1} step headings",
+                Regex("(?m)^--- Step \\d+:").findAll(report).count() == end - start + 1)
+        }
+    }
+
+    @Test
     fun allFourBatchesHandleEmptyInputWithoutThrowing() {
         val calls = listOf<() -> String>(
             { StringBuilder().also { BhavaShellMegaAnalysisBatch1511To2510Engine.appendSteps1511To2510(it, emptyMap(), emptyList()) }.toString() },
