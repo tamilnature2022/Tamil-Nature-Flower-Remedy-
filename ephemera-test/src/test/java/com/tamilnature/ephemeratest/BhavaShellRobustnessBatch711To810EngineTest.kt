@@ -7,7 +7,7 @@ class BhavaShellRobustnessBatch711To810EngineTest {
 
     @Test
     fun madUsesAverageOfMiddleDeviationsForEvenSizedInput() {
-        val core = mapOf("A" to 0, "B" to 1, "C" to 2, "D" to 4, "E" to 8)
+        val core = mapOf("A" to 0, "B" to 1, "C" to 1, "D" to 2, "E" to 4)
         val edges = listOf("A" to "B", "A" to "C", "A" to "D", "A" to "E")
         val report = StringBuilder()
 
