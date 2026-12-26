@@ -1,0 +1,63 @@
+package com.tamilnature.ephemeratest
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class BhavaDescriptiveMetricsEngineTest {
+
+    @Test
+    fun calculatesSharedMetricsForEvenSizedDataset() {
+        val metrics = BhavaDescriptiveMetricsEngine.metrics(
+            raw = listOf(1.0, 3.0, 5.0, 7.0),
+            edgeCount = 4,
+            coreCount = 4
+        )
+
+        assertTrue(metrics.contains("Count=4"))
+        assertTrue(metrics.contains("Mean=4.0000"))
+        assertTrue(metrics.contains("Median=4.0000"))
+        assertTrue(metrics.contains("Min=1.0000"))
+        assertTrue(metrics.contains("Max=7.0000"))
+        assertTrue(metrics.contains("Range=6.0000"))
+        assertTrue(metrics.contains("Edge count=4"))
+        assertTrue(metrics.contains("Core count=4"))
+    }
+
+    @Test
+    fun calculatesSampleVarianceAndStandardDeviation() {
+        val metrics = BhavaDescriptiveMetricsEngine.metrics(
+            raw = listOf(1.0, 3.0, 5.0),
+            edgeCount = 3,
+            coreCount = 3
+        )
+
+        assertTrue(metrics.contains("Variance=4.0000"))
+        assertTrue(metrics.contains("SD=2.0000"))
+    }
+
+    @Test
+    fun reportsUniqueDuplicateAndSignCounts() {
+        val metrics = BhavaDescriptiveMetricsEngine.metrics(
+            raw = listOf(-2.0, 0.0, 2.0, 2.0),
+            edgeCount = 4,
+            coreCount = 3
+        )
+
+        assertTrue(metrics.contains("Unique=3"))
+        assertTrue(metrics.contains("Duplicate count=1"))
+        assertTrue(metrics.contains("Zero count=1"))
+        assertTrue(metrics.contains("Positive=2"))
+        assertTrue(metrics.contains("Negative=1"))
+    }
+
+    @Test
+    fun rejectsEmptyInputInsteadOfReturningMisleadingStatistics() {
+        try {
+            BhavaDescriptiveMetricsEngine.metrics(emptyList(), edgeCount = 0, coreCount = 0)
+            throw AssertionError("Expected empty input to be rejected")
+        } catch (expected: IllegalArgumentException) {
+            assertEquals("At least one finite observation is required", expected.message)
+        }
+    }
+}
