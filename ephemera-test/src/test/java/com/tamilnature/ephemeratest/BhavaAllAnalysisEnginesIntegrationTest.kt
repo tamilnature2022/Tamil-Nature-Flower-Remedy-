@@ -40,7 +40,7 @@ class BhavaAllAnalysisEnginesIntegrationTest {
 
         val output = report.toString()
         val expectedMarkers = listOf(
-            "STEPS 201", "STEPS 211", "STEPS 311", "STEPS 411",
+            "Step 201", "STEPS 211", "STEPS 311", "STEPS 411",
             "STEPS 511", "STEPS 611", "Step 711", "Step 811",
             "Step 911", "Step 1011", "Step 1111", "Step 1211",
             "Step 1311", "Step 1411", "Step 1511", "Step 2511",
