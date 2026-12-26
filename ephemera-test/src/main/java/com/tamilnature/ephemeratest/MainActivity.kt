@@ -4311,7 +4311,7 @@ private fun appendStep114RankAgreementRobustness(
             val step50CoreNumbers = coreShellAnalysis.coreNumbers
             val step67CrossShellEdges = coreShellAnalysis.crossShellEdges
 
-            appendStep70To148Analysis(result, step50CoreNumbers, step67CrossShellEdges)
+            appendStep70To5000Analysis(result, step50CoreNumbers, step67CrossShellEdges)
 
             // ASTRO FLOWER REMEDY: D1 conjunction detection (3-degree orb).
             // Uses the existing Lahiri sidereal D1 positions; no D1-D60 calculations are changed.
@@ -5038,7 +5038,7 @@ private fun appendStep114RankAgreementRobustness(
     }
 
 
-    private fun appendStep70To148Analysis(
+    private fun appendStep70To5000Analysis(
         result: StringBuilder,
         step50CoreNumbers: Map<String, Int>,
         step67CrossShellEdges: List<Pair<String, String>>
