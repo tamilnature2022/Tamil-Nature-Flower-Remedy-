@@ -86,7 +86,7 @@ class BhavaDescriptiveMetricsEngineTest {
             BhavaDescriptiveMetricsEngine.metrics(emptyList(), edgeCount = 0, coreCount = 0)
             throw AssertionError("Expected empty input to be rejected")
         } catch (expected: IllegalArgumentException) {
-            assertEquals("At least one finite observation is required", expected.message)
+            assertEquals("At least one finite observation is required; NaN and Infinity are not supported", expected.message)
         }
     }
 }
