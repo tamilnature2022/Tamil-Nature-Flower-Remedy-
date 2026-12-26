@@ -15,7 +15,7 @@ object BhavaDescriptiveMetricsEngine {
     }
 
     fun metrics(raw: List<Double>, edgeCount: Int, coreCount: Int): List<String> {
-        require(raw.isNotEmpty()) { "At least one finite observation is required" }
+        require(raw.isNotEmpty() && raw.all { it.isFinite() }) { "At least one finite observation is required; NaN and Infinity are not supported" }
         val sorted = raw.sorted()
         val mean = raw.average()
         val variance = if (raw.size > 1) raw.sumOf { (it - mean) * (it - mean) } / (raw.size - 1) else 0.0
