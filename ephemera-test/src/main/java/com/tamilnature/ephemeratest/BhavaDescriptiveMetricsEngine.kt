@@ -5,6 +5,15 @@ package com.tamilnature.ephemeratest
  * Keeps the existing sample-variance and percentile-index conventions.
  */
 object BhavaDescriptiveMetricsEngine {
+    private fun percentile(sorted: List<Double>, probability: Double): Double {
+        val position = (sorted.size - 1) * probability
+        val lowerIndex = kotlin.math.floor(position).toInt()
+        val upperIndex = kotlin.math.ceil(position).toInt()
+        if (lowerIndex == upperIndex) return sorted[lowerIndex]
+        val fraction = position - lowerIndex
+        return sorted[lowerIndex] + (sorted[upperIndex] - sorted[lowerIndex]) * fraction
+    }
+
     fun metrics(raw: List<Double>, edgeCount: Int, coreCount: Int): List<String> {
         require(raw.isNotEmpty()) { "At least one finite observation is required" }
         val sorted = raw.sorted()
@@ -19,8 +28,8 @@ object BhavaDescriptiveMetricsEngine {
         val minV = sorted.first()
         val maxV = sorted.last()
         val range = maxV - minV
-        val q1 = sorted[((sorted.size - 1) * 0.25).toInt()]
-        val q3 = sorted[((sorted.size - 1) * 0.75).toInt()]
+        val q1 = percentile(sorted, 0.25)
+        val q3 = percentile(sorted, 0.75)
         return listOf(
             "Count=${raw.size}",
             "Mean=%.4f".format(mean),
