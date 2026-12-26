@@ -38,6 +38,32 @@ class BhavaDescriptiveMetricsEngineTest {
     }
 
     @Test
+    fun largeOppositeSignedValuesRemainFiniteWhenRepresentable() {
+        val metrics = BhavaDescriptiveMetricsEngine.metrics(
+            raw = listOf(-1.0e150, 1.0e150),
+            edgeCount = 2,
+            coreCount = 2
+        )
+
+        assertTrue(metrics.any { it.startsWith("Mean=") && !it.contains("NaN") && !it.contains("Infinity") })
+        assertTrue(metrics.contains("Finite=true"))
+        assertTrue(metrics.any { it.startsWith("SD=") && !it.contains("NaN") && !it.contains("Infinity") })
+    }
+
+    @Test
+    fun verySmallFiniteValuesAreNotTreatedAsNonFinite() {
+        val tiny = 1.0e-200
+        val metrics = BhavaDescriptiveMetricsEngine.metrics(
+            raw = listOf(tiny, tiny * 2, tiny * 3),
+            edgeCount = 3,
+            coreCount = 3
+        )
+
+        assertTrue(metrics.contains("Finite=true"))
+        assertTrue(metrics.any { it.startsWith("Mean=") && !it.contains("NaN") && !it.contains("Infinity") })
+    }
+
+    @Test
     fun largeFiniteValuesDoNotOverflowMeanOrVarianceUnnecessarily() {
         val metrics = BhavaDescriptiveMetricsEngine.metrics(
             raw = listOf(1.0e150, 1.0e150, 1.0e150),
