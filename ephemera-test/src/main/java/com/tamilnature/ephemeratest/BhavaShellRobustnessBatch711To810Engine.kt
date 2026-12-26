@@ -11,7 +11,7 @@ object BhavaShellRobustnessBatch711To810Engine {
         }
         val sorted = v.sorted()
         val mean = v.average()
-        val median = sorted[sorted.size / 2]
+        val median = if (sorted.size % 2 == 1) sorted[sorted.size / 2] else (sorted[sorted.size / 2 - 1] + sorted[sorted.size / 2]) / 2.0
         val absDev = v.map { kotlin.math.abs(it - mean) }.sorted()
         val mad = absDev[absDev.size / 2]
         val minV = sorted.first()
