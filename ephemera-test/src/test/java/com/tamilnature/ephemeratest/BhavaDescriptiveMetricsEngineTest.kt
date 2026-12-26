@@ -38,6 +38,40 @@ class BhavaDescriptiveMetricsEngineTest {
     }
 
     @Test
+    fun singleObservationHasZeroVarianceAndStandardDeviation() {
+        val metrics = BhavaDescriptiveMetricsEngine.metrics(
+            raw = listOf(4.0),
+            edgeCount = 1,
+            coreCount = 1
+        )
+
+        assertTrue(metrics.contains("Mean=4.0000"))
+        assertTrue(metrics.contains("Median=4.0000"))
+        assertTrue(metrics.contains("Variance=0.0000"))
+        assertTrue(metrics.contains("SD=0.0000"))
+        assertTrue(metrics.contains("Q1=4.0000"))
+        assertTrue(metrics.contains("Q3=4.0000"))
+        assertTrue(metrics.contains("IQR=0.0000"))
+    }
+
+    @Test
+    fun repeatedObservationsHaveZeroVarianceAndStableQuartiles() {
+        val metrics = BhavaDescriptiveMetricsEngine.metrics(
+            raw = listOf(2.0, 2.0, 2.0, 2.0),
+            edgeCount = 4,
+            coreCount = 4
+        )
+
+        assertTrue(metrics.contains("Mean=2.0000"))
+        assertTrue(metrics.contains("Median=2.0000"))
+        assertTrue(metrics.contains("Variance=0.0000"))
+        assertTrue(metrics.contains("SD=0.0000"))
+        assertTrue(metrics.contains("Q1=2.0000"))
+        assertTrue(metrics.contains("Q3=2.0000"))
+        assertTrue(metrics.contains("IQR=0.0000"))
+    }
+
+    @Test
     fun rejectsNaNAndInfiniteObservations() {
         listOf(
             listOf(1.0, Double.NaN, 3.0),
