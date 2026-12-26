@@ -25,6 +25,19 @@ class BhavaDescriptiveMetricsEngineTest {
     }
 
     @Test
+    fun calculatesInterpolatedQuartilesForEvenSizedDataset() {
+        val metrics = BhavaDescriptiveMetricsEngine.metrics(
+            raw = listOf(1.0, 3.0, 5.0, 7.0),
+            edgeCount = 4,
+            coreCount = 4
+        )
+
+        assertTrue(metrics.contains("Q1=2.5000"))
+        assertTrue(metrics.contains("Q3=5.5000"))
+        assertTrue(metrics.contains("IQR=3.0000"))
+    }
+
+    @Test
     fun calculatesSampleVarianceAndStandardDeviation() {
         val metrics = BhavaDescriptiveMetricsEngine.metrics(
             raw = listOf(1.0, 3.0, 5.0),
