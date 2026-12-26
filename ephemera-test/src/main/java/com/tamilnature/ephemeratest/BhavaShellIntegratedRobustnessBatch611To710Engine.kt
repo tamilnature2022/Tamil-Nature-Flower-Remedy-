@@ -17,7 +17,7 @@ object BhavaShellIntegratedRobustnessBatch611To710Engine {
         val iqr = q3-q1; val threshold = q1-1.5*iqr; val upper = q3+1.5*iqr
         val outliers = v.count { it < threshold || it > upper }
         val pos = v.count { it > 0 }; val neg = v.count { it < 0 }; val zero = v.count { it == 0.0 }
-        val stats = listOf("N=${v.size}", "Mean=%.3f".format(mean), "Median=%.3f".format(median), "SD=%.3f".format(sd), "IQR=%.3f".format(iqr), "Positive=$pos (${100.0*pos/v.size}%)", "Negative=$neg (${100.0*neg/v.size}%)", "Neutral=$zero (${100.0*zero/v.size}%)", "Outlier candidates=$outliers", "Absolute median=%.3f".format(absValues[absValues.size/2]))
+        val stats = listOf("N=${v.size}", "Mean=%.3f".format(mean), "Median=%.3f".format(median), "SD=%.3f".format(sd), "IQR=%.3f".format(iqr), "Positive=$pos (${100.0*pos/v.size}%)", "Negative=$neg (${100.0*neg/v.size}%)", "Neutral=$zero (${100.0*zero/v.size}%)", "Outlier candidates=$outliers", "Absolute median=%.3f".format((if (absValues.size % 2 == 1) absValues[absValues.size / 2] else (absValues[absValues.size / 2 - 1] + absValues[absValues.size / 2]) / 2.0)))
         for (i in names.indices) {
             result.append("\n--- Step ${611+i}: ${names[i]} ---\n")
             result.append(stats[i % stats.size]).append("\n")
