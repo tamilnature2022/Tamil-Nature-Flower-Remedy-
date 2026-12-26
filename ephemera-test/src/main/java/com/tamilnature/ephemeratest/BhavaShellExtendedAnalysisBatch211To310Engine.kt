@@ -10,7 +10,7 @@ object BhavaShellExtendedAnalysisBatch211To310Engine {
         if (v.isEmpty()) { result.append("No valid shift observations.\n"); return }
         val sorted = v.sorted()
         val mean = v.average()
-        val median = sorted[sorted.size / 2]
+        val median = if (sorted.size % 2 == 1) sorted[sorted.size / 2] else (sorted[sorted.size / 2 - 1] + sorted[sorted.size / 2]) / 2.0
         val abs = v.map { kotlin.math.abs(it) }
         val sd = if (v.size > 1) kotlin.math.sqrt(v.sumOf { (it-mean)*(it-mean) }/(v.size-1)) else 0.0
         val pos = v.count { it > 0 }; val neg = v.count { it < 0 }; val zero = v.count { it == 0.0 }
