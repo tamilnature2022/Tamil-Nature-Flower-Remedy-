@@ -5665,7 +5665,7 @@ private fun appendStep114RankAgreementRobustness(
     }
 
     private fun values201(core: Map<String, Int>, edges: List<Pair<String, String>>): List<Double> =
-        edges.mapNotNull = BhavaShellShiftBatch201To210Engine.values201
+        BhavaShellShiftBatch201To210Engine.values201(core, edges)
 
     private fun appendStep201StandardizedShift(result: StringBuilder, core: Map<String, Int>, edges: List<Pair<String,String>>) {
         BhavaShellShiftBatch201To210Engine.appendStep201StandardizedShift(result, core, edges)
