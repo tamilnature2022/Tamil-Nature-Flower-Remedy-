@@ -38,6 +38,22 @@ class BhavaDescriptiveMetricsEngineTest {
     }
 
     @Test
+    fun rejectsNaNAndInfiniteObservations() {
+        listOf(
+            listOf(1.0, Double.NaN, 3.0),
+            listOf(1.0, Double.POSITIVE_INFINITY),
+            listOf(Double.NEGATIVE_INFINITY, 2.0)
+        ).forEach { values ->
+            try {
+                BhavaDescriptiveMetricsEngine.metrics(values, edgeCount = values.size, coreCount = 0)
+                throw AssertionError("Expected non-finite values to be rejected")
+            } catch (expected: IllegalArgumentException) {
+                assertTrue(expected.message!!.contains("NaN and Infinity"))
+            }
+        }
+    }
+
+    @Test
     fun calculatesSampleVarianceAndStandardDeviation() {
         val metrics = BhavaDescriptiveMetricsEngine.metrics(
             raw = listOf(1.0, 3.0, 5.0),
