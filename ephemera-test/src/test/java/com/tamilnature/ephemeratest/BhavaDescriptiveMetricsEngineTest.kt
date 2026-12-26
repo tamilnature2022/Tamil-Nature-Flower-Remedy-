@@ -38,6 +38,20 @@ class BhavaDescriptiveMetricsEngineTest {
     }
 
     @Test
+    fun largeFiniteValuesDoNotOverflowMeanOrVarianceUnnecessarily() {
+        val metrics = BhavaDescriptiveMetricsEngine.metrics(
+            raw = listOf(1.0e150, 1.0e150, 1.0e150),
+            edgeCount = 3,
+            coreCount = 3
+        )
+
+        assertTrue(metrics.contains("Mean=1.0000e+150") || metrics.any { it.startsWith("Mean=") && !it.contains("Infinity") })
+        assertTrue(metrics.contains("Variance=0.0000"))
+        assertTrue(metrics.contains("SD=0.0000"))
+        assertTrue(metrics.contains("Finite=true"))
+    }
+
+    @Test
     fun calculatesQuartilesForOddSizedDataset() {
         val metrics = BhavaDescriptiveMetricsEngine.metrics(
             raw = listOf(1.0, 3.0, 5.0, 7.0, 9.0),
