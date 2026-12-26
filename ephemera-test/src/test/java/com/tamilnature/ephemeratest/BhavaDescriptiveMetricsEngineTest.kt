@@ -38,6 +38,36 @@ class BhavaDescriptiveMetricsEngineTest {
     }
 
     @Test
+    fun calculatesQuartilesForOddSizedDataset() {
+        val metrics = BhavaDescriptiveMetricsEngine.metrics(
+            raw = listOf(1.0, 3.0, 5.0, 7.0, 9.0),
+            edgeCount = 5,
+            coreCount = 5
+        )
+
+        assertTrue(metrics.contains("Median=5.0000"))
+        assertTrue(metrics.contains("Q1=3.0000"))
+        assertTrue(metrics.contains("Q3=7.0000"))
+        assertTrue(metrics.contains("IQR=4.0000"))
+    }
+
+    @Test
+    fun metricsAreIndependentOfInputOrder() {
+        val ascending = BhavaDescriptiveMetricsEngine.metrics(
+            raw = listOf(-3.0, 1.0, 4.0, 8.0, 10.0),
+            edgeCount = 5,
+            coreCount = 5
+        )
+        val shuffled = BhavaDescriptiveMetricsEngine.metrics(
+            raw = listOf(8.0, -3.0, 10.0, 1.0, 4.0),
+            edgeCount = 5,
+            coreCount = 5
+        )
+
+        assertEquals(ascending, shuffled)
+    }
+
+    @Test
     fun singleObservationHasZeroVarianceAndStandardDeviation() {
         val metrics = BhavaDescriptiveMetricsEngine.metrics(
             raw = listOf(4.0),
