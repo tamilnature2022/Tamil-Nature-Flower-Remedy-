@@ -2117,6 +2117,18 @@ class MainActivity : Activity() {
                             match.range.first, match.range.last + 1,
                             android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                     }
+                    // Make the warning symbol visually prominent inside the Rasi cell.
+                    Regex("⚠").findAll(cellText).forEach { warning ->
+                        styled.setSpan(android.text.style.ForegroundColorSpan(Color.rgb(190, 35, 35)),
+                            warning.range.first, warning.range.last + 1,
+                            android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                        styled.setSpan(android.text.style.StyleSpan(Typeface.BOLD),
+                            warning.range.first, warning.range.last + 1,
+                            android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                        styled.setSpan(android.text.style.RelativeSizeSpan(1.45f),
+                            warning.range.first, warning.range.last + 1,
+                            android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    }
                     text = styled
                 }
             }
@@ -2127,15 +2139,16 @@ class MainActivity : Activity() {
                 val isSunya = signName in tithiSunyaSigns
                 val isMudakku = signName == mudakkuSign
                 val fillColor = when {
-                    isLagna && (isSunya || isMudakku) -> Color.rgb(190, 222, 246)
+                    isMudakku -> Color.rgb(255, 205, 210)
+                    isLagna && isSunya -> Color.rgb(190, 222, 246)
                     isLagna -> Color.rgb(211, 234, 249)
-                    isSunya || isMudakku -> Color.rgb(255, 230, 153)
+                    isSunya -> Color.rgb(255, 230, 153)
                     else -> Color.rgb(255, 249, 196)
                 }
-                val borderColor = Color.rgb(230, 126, 34)
+                val borderColor = if (isMudakku) Color.rgb(190, 35, 35) else Color.rgb(230, 126, 34)
                 cell.background = android.graphics.drawable.GradientDrawable().apply {
                     setColor(fillColor)
-                    setStroke(chartBorderWidth, borderColor)
+                    setStroke(if (isMudakku) (2f * resources.displayMetrics.density).toInt().coerceAtLeast(2) else chartBorderWidth, borderColor)
                     cornerRadius = 0f
                 }
                 cell.setOnClickListener {
