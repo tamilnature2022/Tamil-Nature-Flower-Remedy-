@@ -307,6 +307,22 @@ class BhavaDescriptiveMetricsEngineTest {
         assertTrue(metrics.contains("Negative=1"))
     }
 
+
+    @Test
+    fun standardDeviationReportsOverflowInsteadOfInfinityForUnrepresentableResult() {
+        val metrics = BhavaDescriptiveMetricsEngine.metrics(
+            raw = listOf(-Double.MAX_VALUE, Double.MAX_VALUE),
+            edgeCount = 2,
+            coreCount = 2
+        )
+
+        assertTrue(metrics.contains("Mean=0.0000"))
+        assertTrue(metrics.contains("SD=Overflow"))
+        assertTrue(metrics.contains("Variance=Overflow"))
+        assertTrue(metrics.contains("Finite=true"))
+        assertTrue(metrics.none { it.contains("Infinity") || it.contains("NaN") })
+    }
+
     @Test
     fun rejectsEmptyInputInsteadOfReturningMisleadingStatistics() {
         try {

@@ -51,12 +51,13 @@ object BhavaDescriptiveMetricsEngine {
         val iqr = q3 - q1
         val rangeLabel = if (range.isFinite()) "%.4f".format(range) else "Overflow"
         val iqrLabel = if (iqr.isFinite()) "%.4f".format(iqr) else "Overflow"
+        val sdLabel = if (sd.isFinite()) "%.4f".format(sd) else "Overflow"
         val varianceLabel = if (variance.isFinite()) "%.4f".format(variance) else "Overflow"
         return listOf(
             "Count=${raw.size}",
             "Mean=%.4f".format(mean),
             "Median=%.4f".format(median),
-            "SD=%.4f".format(sd),
+            "SD=$sdLabel",
             "Variance=$varianceLabel",
             "Min=%.4f".format(minV),
             "Max=%.4f".format(maxV),
