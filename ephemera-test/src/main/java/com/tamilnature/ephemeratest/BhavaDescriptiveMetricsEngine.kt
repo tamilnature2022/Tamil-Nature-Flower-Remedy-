@@ -1,5 +1,7 @@
 package com.tamilnature.ephemeratest
 
+import java.util.Locale
+
 /**
  * Shared descriptive statistics for the extended Bhava report batches.
  * Keeps the existing sample-variance and percentile-index conventions.
@@ -49,10 +51,10 @@ object BhavaDescriptiveMetricsEngine {
         val q1 = percentile(sorted, 0.25)
         val q3 = percentile(sorted, 0.75)
         val iqr = q3 - q1
-        val rangeLabel = if (range.isFinite()) "%.4f".format(range) else "Overflow"
-        val iqrLabel = if (iqr.isFinite()) "%.4f".format(iqr) else "Overflow"
-        val sdLabel = if (sd.isFinite()) "%.4f".format(sd) else "Overflow"
-        val varianceLabel = if (variance.isFinite()) "%.4f".format(variance) else "Overflow"
+        val rangeLabel = if (range.isFinite()) "%.4f".format(Locale.US, range) else "Overflow"
+        val iqrLabel = if (iqr.isFinite()) "%.4f".format(Locale.US, iqr) else "Overflow"
+        val sdLabel = if (sd.isFinite()) "%.4f".format(Locale.US, sd) else "Overflow"
+        val varianceLabel = if (variance.isFinite()) "%.4f".format(Locale.US, variance) else "Overflow"
         return listOf(
             "Count=${raw.size}",
             "Mean=%.4f".format(mean),

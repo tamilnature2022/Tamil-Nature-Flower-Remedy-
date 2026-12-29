@@ -323,6 +323,27 @@ class BhavaDescriptiveMetricsEngineTest {
         assertTrue(metrics.none { it.contains("Infinity") || it.contains("NaN") })
     }
 
+
+    @Test
+    fun numericLabelsAlwaysUseDotDecimalRegardlessOfDefaultLocale() {
+        val previousLocale = java.util.Locale.getDefault()
+        try {
+            java.util.Locale.setDefault(java.util.Locale.GERMANY)
+            val metrics = BhavaDescriptiveMetricsEngine.metrics(
+                raw = listOf(1.25, 2.5, 3.75),
+                edgeCount = 3,
+                coreCount = 3
+            )
+
+            assertTrue(metrics.contains("Mean=2.5000"))
+            assertTrue(metrics.contains("Median=2.5000"))
+            assertTrue(metrics.contains("SD=1.2500"))
+            assertTrue(metrics.none { it.contains("2,5000") || it.contains("1,2500") })
+        } finally {
+            java.util.Locale.setDefault(previousLocale)
+        }
+    }
+
     @Test
     fun rejectsEmptyInputInsteadOfReturningMisleadingStatistics() {
         try {
