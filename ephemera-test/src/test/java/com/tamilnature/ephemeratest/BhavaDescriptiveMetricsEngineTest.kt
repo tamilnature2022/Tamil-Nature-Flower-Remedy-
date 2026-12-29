@@ -38,6 +38,31 @@ class BhavaDescriptiveMetricsEngineTest {
     }
 
     @Test
+    fun extremeOppositeValuesLabelUnrepresentableRangeWithoutInfinityText() {
+        val metrics = BhavaDescriptiveMetricsEngine.metrics(
+            raw = listOf(-1.0e308, 1.0e308),
+            edgeCount = 2,
+            coreCount = 2
+        )
+
+        assertTrue(metrics.contains("Range=Overflow"))
+        assertTrue(metrics.contains("Median=0.0000"))
+        assertTrue(metrics.contains("Finite=true"))
+    }
+
+    @Test
+    fun percentileInterpolationAvoidsIntermediateOverflowForExtremeValues() {
+        val metrics = BhavaDescriptiveMetricsEngine.metrics(
+            raw = listOf(-1.0e308, 1.0e308, 1.0e308, 1.0e308),
+            edgeCount = 4,
+            coreCount = 4
+        )
+
+        assertTrue(metrics.contains("Q1=5.0000e+307") || metrics.any { it.startsWith("Q1=") && !it.contains("Infinity") })
+        assertTrue(metrics.contains("Q3=1.0000e+308") || metrics.any { it.startsWith("Q3=") && !it.contains("Infinity") })
+    }
+
+    @Test
     fun largeOppositeSignedValuesRemainFiniteWhenRepresentable() {
         val metrics = BhavaDescriptiveMetricsEngine.metrics(
             raw = listOf(-1.0e150, 1.0e150),
