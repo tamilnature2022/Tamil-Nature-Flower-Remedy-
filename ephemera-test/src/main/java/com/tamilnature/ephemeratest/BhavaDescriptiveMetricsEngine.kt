@@ -51,10 +51,10 @@ object BhavaDescriptiveMetricsEngine {
         val q1 = percentile(sorted, 0.25)
         val q3 = percentile(sorted, 0.75)
         val iqr = q3 - q1
-        val rangeLabel = if (range.isFinite()) "%.4f".format(Locale.US, Locale.US, range) else "Overflow"
-        val iqrLabel = if (iqr.isFinite()) "%.4f".format(Locale.US, Locale.US, iqr) else "Overflow"
-        val sdLabel = if (sd.isFinite()) "%.4f".format(Locale.US, Locale.US, sd) else "Overflow"
-        val varianceLabel = if (variance.isFinite()) "%.4f".format(Locale.US, Locale.US, variance) else "Overflow"
+        val rangeLabel = if (range.isFinite()) String.format(Locale.US, "%.4f", Locale.US, range) else "Overflow"
+        val iqrLabel = if (iqr.isFinite()) String.format(Locale.US, "%.4f", Locale.US, iqr) else "Overflow"
+        val sdLabel = if (sd.isFinite()) String.format(Locale.US, "%.4f", Locale.US, sd) else "Overflow"
+        val varianceLabel = if (variance.isFinite()) String.format(Locale.US, "%.4f", Locale.US, variance) else "Overflow"
         return listOf(
             "Count=${raw.size}",
             "Mean=%.4f".format(Locale.US, mean),
