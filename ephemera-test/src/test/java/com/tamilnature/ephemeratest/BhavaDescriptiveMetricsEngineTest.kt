@@ -58,8 +58,28 @@ class BhavaDescriptiveMetricsEngineTest {
             coreCount = 4
         )
 
-        assertTrue(metrics.contains("Q1=5.0000e+307") || metrics.any { it.startsWith("Q1=") && !it.contains("Infinity") })
-        assertTrue(metrics.contains("Q3=1.0000e+308") || metrics.any { it.startsWith("Q3=") && !it.contains("Infinity") })
+        val q1 = metrics.first { it.startsWith("Q1=") }.substringAfter("=").toDouble()
+        val q3 = metrics.first { it.startsWith("Q3=") }.substringAfter("=").toDouble()
+        val iqr = metrics.first { it.startsWith("IQR=") }.substringAfter("=").toDouble()
+
+        assertEquals(5.0e307, q1, 1.0e293)
+        assertEquals(1.0e308, q3, 1.0e293)
+        assertEquals(5.0e307, iqr, 1.0e293)
+    }
+
+
+    @Test
+    fun interquartileRangeReportsOverflowWhenQuartileDifferenceIsNotRepresentable() {
+        val metrics = BhavaDescriptiveMetricsEngine.metrics(
+            raw = listOf(-1.0e308, -1.0e308, 1.0e308, 1.0e308),
+            edgeCount = 4,
+            coreCount = 4
+        )
+
+        assertTrue(metrics.contains("Range=Overflow"))
+        assertTrue(metrics.contains("Q1=-1.0000e+308"))
+        assertTrue(metrics.contains("Q3=1.0000e+308"))
+        assertTrue(metrics.contains("IQR=Overflow"))
     }
 
     @Test
