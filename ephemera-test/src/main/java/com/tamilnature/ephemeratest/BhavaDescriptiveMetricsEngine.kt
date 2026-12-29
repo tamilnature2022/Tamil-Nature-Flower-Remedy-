@@ -11,7 +11,7 @@ object BhavaDescriptiveMetricsEngine {
         val upperIndex = kotlin.math.ceil(position).toInt()
         if (lowerIndex == upperIndex) return sorted[lowerIndex]
         val fraction = position - lowerIndex
-        return sorted[lowerIndex] + (sorted[upperIndex] - sorted[lowerIndex]) * fraction
+        return sorted[lowerIndex] * (1.0 - fraction) + sorted[upperIndex] * fraction
     }
 
     fun metrics(raw: List<Double>, edgeCount: Int, coreCount: Int): List<String> {
@@ -31,13 +31,16 @@ object BhavaDescriptiveMetricsEngine {
         val median = if (sorted.size % 2 == 1) {
             sorted[sorted.size / 2]
         } else {
-            (sorted[sorted.size / 2 - 1] + sorted[sorted.size / 2]) / 2.0
+            sorted[sorted.size / 2 - 1] / 2.0 + sorted[sorted.size / 2] / 2.0
         }
         val minV = sorted.first()
         val maxV = sorted.last()
         val range = maxV - minV
         val q1 = percentile(sorted, 0.25)
         val q3 = percentile(sorted, 0.75)
+        val iqr = q3 - q1
+        val rangeLabel = if (range.isFinite()) "%.4f".format(range) else "Overflow"
+        val iqrLabel = if (iqr.isFinite()) "%.4f".format(iqr) else "Overflow"
         return listOf(
             "Count=${raw.size}",
             "Mean=%.4f".format(mean),
@@ -46,10 +49,10 @@ object BhavaDescriptiveMetricsEngine {
             "Variance=%.4f".format(variance),
             "Min=%.4f".format(minV),
             "Max=%.4f".format(maxV),
-            "Range=%.4f".format(range),
+            "Range=$rangeLabel",
             "Q1=%.4f".format(q1),
             "Q3=%.4f".format(q3),
-            "IQR=%.4f".format(q3 - q1),
+            "IQR=$iqrLabel",
             "Unique=${raw.toSet().size}",
             "Duplicate count=${raw.size - raw.toSet().size}",
             "Zero count=${raw.count { it == 0.0 }}",
