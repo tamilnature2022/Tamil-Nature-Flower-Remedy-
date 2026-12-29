@@ -1,6 +1,7 @@
 
 plugins {
     id("com.android.application")
+    id("org.jetbrains.kotlin.android")
 }
 
 android {
@@ -24,6 +25,21 @@ android {
         }
     }
 
+    sourceSets {
+        getByName("main") {
+            java.srcDir("../ephemera-test/src/main/java")
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    kotlinOptions {
+        jvmTarget = "17"
+    }
+
     buildTypes {
         getByName("release") {
             signingConfig = signingConfigs.getByName("release")
@@ -34,4 +50,5 @@ android {
 
 dependencies {
     implementation("androidx.core:core:1.13.1")
+    implementation("com.github.intellecat:ephemera:0.4.1")
 }

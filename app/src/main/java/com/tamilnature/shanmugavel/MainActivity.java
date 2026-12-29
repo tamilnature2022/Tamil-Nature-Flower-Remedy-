@@ -86,6 +86,11 @@ public class MainActivity extends Activity {
                 "AndroidShare"
         );
 
+        webView.addJavascriptInterface(
+                new AstrologyBridge(),
+                "Astrology"
+        );
+
         webView.setWebViewClient(new WebViewClient());
 
         // ------------------------------------
@@ -161,6 +166,24 @@ public class MainActivity extends Activity {
         });
 
         webView.loadUrl("file:///android_asset/index.html");
+    }
+
+    // ------------------------------------
+    // ASTROLOGY MODULE BRIDGE
+    // ------------------------------------
+
+    private class AstrologyBridge {
+        @JavascriptInterface
+        public void openAstrology() {
+            handler.post(() -> {
+                try {
+                    startActivity(new Intent(MainActivity.this,
+                            com.tamilnature.ephemeratest.MainActivity.class));
+                } catch (Exception e) {
+                    showError(e);
+                }
+            });
+        }
     }
 
     // ------------------------------------
