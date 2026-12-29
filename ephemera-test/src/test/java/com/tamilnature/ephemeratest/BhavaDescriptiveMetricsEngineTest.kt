@@ -77,8 +77,10 @@ class BhavaDescriptiveMetricsEngineTest {
         )
 
         assertTrue(metrics.contains("Range=Overflow"))
-        assertTrue(metrics.contains("Q1=-1.0000e+308"))
-        assertTrue(metrics.contains("Q3=1.0000e+308"))
+        val q1 = metrics.first { it.startsWith("Q1=") }.substringAfter("=").toDouble()
+        val q3 = metrics.first { it.startsWith("Q3=") }.substringAfter("=").toDouble()
+        assertEquals(-1.0e308, q1, 1.0e293)
+        assertEquals(1.0e308, q3, 1.0e293)
         assertTrue(metrics.contains("IQR=Overflow"))
     }
 
