@@ -17,17 +17,27 @@ object BhavaDescriptiveMetricsEngine {
     fun metrics(raw: List<Double>, edgeCount: Int, coreCount: Int): List<String> {
         require(raw.isNotEmpty() && raw.all { it.isFinite() }) { "At least one finite observation is required; NaN and Infinity are not supported" }
         val sorted = raw.sorted()
-        var mean = 0.0
-        var sumSquaredDeviations = 0.0
-        raw.forEachIndexed { index, value ->
+        // Normalize before Welford updates so subtracting opposite extreme
+        // finite values cannot overflow while calculating the mean.
+        val scale = raw.maxOf { kotlin.math.abs(it) }
+        val normalized = if (scale == 0.0) raw else raw.map { it / scale }
+        var normalizedMean = 0.0
+        var normalizedSumSquaredDeviations = 0.0
+        normalized.forEachIndexed { index, value ->
             val count = index + 1
-            val delta = value - mean
-            mean += delta / count
-            val deltaAfterMeanUpdate = value - mean
-            sumSquaredDeviations += delta * deltaAfterMeanUpdate
+            val delta = value - normalizedMean
+            normalizedMean += delta / count
+            val deltaAfterMeanUpdate = value - normalizedMean
+            normalizedSumSquaredDeviations += delta * deltaAfterMeanUpdate
         }
-        val variance = if (raw.size > 1) sumSquaredDeviations / (raw.size - 1) else 0.0
-        val sd = kotlin.math.sqrt(variance)
+        val mean = if (scale == 0.0) 0.0 else normalizedMean * scale
+        val normalizedVariance = if (raw.size > 1) {
+            normalizedSumSquaredDeviations / (raw.size - 1)
+        } else {
+            0.0
+        }
+        val sd = if (scale == 0.0) 0.0 else kotlin.math.sqrt(normalizedVariance) * scale
+        val variance = sd * sd
         val median = if (sorted.size % 2 == 1) {
             sorted[sorted.size / 2]
         } else {
@@ -41,12 +51,13 @@ object BhavaDescriptiveMetricsEngine {
         val iqr = q3 - q1
         val rangeLabel = if (range.isFinite()) "%.4f".format(range) else "Overflow"
         val iqrLabel = if (iqr.isFinite()) "%.4f".format(iqr) else "Overflow"
+        val varianceLabel = if (variance.isFinite()) "%.4f".format(variance) else "Overflow"
         return listOf(
             "Count=${raw.size}",
             "Mean=%.4f".format(mean),
             "Median=%.4f".format(median),
             "SD=%.4f".format(sd),
-            "Variance=%.4f".format(variance),
+            "Variance=$varianceLabel",
             "Min=%.4f".format(minV),
             "Max=%.4f".format(maxV),
             "Range=$rangeLabel",

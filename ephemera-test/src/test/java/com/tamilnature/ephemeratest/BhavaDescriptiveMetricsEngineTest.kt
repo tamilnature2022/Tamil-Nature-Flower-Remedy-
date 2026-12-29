@@ -98,6 +98,20 @@ class BhavaDescriptiveMetricsEngineTest {
     }
 
     @Test
+    fun meanRemainsFiniteForOppositeExtremeFiniteValues() {
+        val metrics = BhavaDescriptiveMetricsEngine.metrics(
+            raw = listOf(-1.0e308, 1.0e308),
+            edgeCount = 2,
+            coreCount = 2
+        )
+
+        assertTrue(metrics.contains("Mean=0.0000"))
+        assertTrue(metrics.contains("Median=0.0000"))
+        assertTrue(metrics.contains("Variance=Overflow"))
+        assertTrue(metrics.any { it.startsWith("SD=") && !it.contains("Infinity") && !it.contains("NaN") })
+    }
+
+    @Test
     fun verySmallFiniteValuesAreNotTreatedAsNonFinite() {
         val tiny = 1.0e-200
         val metrics = BhavaDescriptiveMetricsEngine.metrics(
