@@ -143,6 +143,37 @@ class BhavaDescriptiveMetricsEngineTest {
     }
 
     @Test
+    fun extremeFiniteStatisticsRemainStableAcrossInputOrder() {
+        val ascending = BhavaDescriptiveMetricsEngine.metrics(
+            raw = listOf(-1.0e308, 1.0e308, 1.0e308),
+            edgeCount = 3,
+            coreCount = 3
+        )
+        val reordered = BhavaDescriptiveMetricsEngine.metrics(
+            raw = listOf(1.0e308, -1.0e308, 1.0e308),
+            edgeCount = 3,
+            coreCount = 3
+        )
+
+        assertEquals(ascending, reordered)
+        assertTrue(ascending.contains("Finite=true"))
+        assertTrue(ascending.contains("Variance=Overflow"))
+    }
+
+    @Test
+    fun zeroAndSubnormalFiniteInputsRemainAccepted() {
+        val metrics = BhavaDescriptiveMetricsEngine.metrics(
+            raw = listOf(0.0, Double.MIN_VALUE, Double.MIN_VALUE * 2.0),
+            edgeCount = 3,
+            coreCount = 3
+        )
+
+        assertTrue(metrics.contains("Finite=true"))
+        assertTrue(metrics.contains("Count=3"))
+        assertTrue(metrics.any { it.startsWith("Mean=") && !it.contains("NaN") && !it.contains("Infinity") })
+    }
+
+    @Test
     fun verySmallFiniteValuesAreNotTreatedAsNonFinite() {
         val tiny = 1.0e-200
         val metrics = BhavaDescriptiveMetricsEngine.metrics(
