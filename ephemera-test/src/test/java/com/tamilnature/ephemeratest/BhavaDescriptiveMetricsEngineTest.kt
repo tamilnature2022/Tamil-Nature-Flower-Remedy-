@@ -112,6 +112,37 @@ class BhavaDescriptiveMetricsEngineTest {
     }
 
     @Test
+    fun normalizedMeanAndStandardDeviationHandleUnevenExtremeValues() {
+        val metrics = BhavaDescriptiveMetricsEngine.metrics(
+            raw = listOf(-1.0e308, 1.0e308, 1.0e308),
+            edgeCount = 3,
+            coreCount = 3
+        )
+
+        val mean = metrics.first { it.startsWith("Mean=") }.substringAfter("=").toDouble()
+        val sd = metrics.first { it.startsWith("SD=") }.substringAfter("=").toDouble()
+
+        assertEquals(3.3333e307, mean, 1.0e303)
+        assertEquals(1.1547e308, sd, 1.0e304)
+        assertTrue(metrics.contains("Variance=Overflow"))
+        assertTrue(metrics.contains("Finite=true"))
+    }
+
+    @Test
+    fun identicalMaximumFiniteValuesKeepZeroDeviation() {
+        val metrics = BhavaDescriptiveMetricsEngine.metrics(
+            raw = listOf(Double.MAX_VALUE, Double.MAX_VALUE, Double.MAX_VALUE),
+            edgeCount = 3,
+            coreCount = 3
+        )
+
+        assertTrue(metrics.any { it.startsWith("Mean=") && !it.contains("Infinity") && !it.contains("NaN") })
+        assertTrue(metrics.contains("Variance=0.0000"))
+        assertTrue(metrics.contains("SD=0.0000"))
+        assertTrue(metrics.contains("Finite=true"))
+    }
+
+    @Test
     fun verySmallFiniteValuesAreNotTreatedAsNonFinite() {
         val tiny = 1.0e-200
         val metrics = BhavaDescriptiveMetricsEngine.metrics(
