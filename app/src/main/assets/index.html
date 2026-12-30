@@ -1448,6 +1448,21 @@ function writeClients(rows) {
   try { localStorage.setItem(tnScopedStorageKey(CLIENT_STORE_KEY), JSON.stringify(rows)); tnQueueCloudSync(); return true; }
   catch (e) { alert('Could not save client: ' + e.message); return false; }
 }
+window.tnAddClientFromAstrology = function(client, isNew) {
+  if (!client || !client.name) return false;
+  const rows = readClients();
+  const index = rows.findIndex(row => String(row.id) === String(client.id));
+  if (index >= 0) {
+    rows[index] = Object.assign({}, rows[index], client);
+  } else {
+    rows.push(Object.assign({age:'', gender:'', notes:''}, client));
+  }
+  if (writeClients(rows)) {
+    loadClientProfiles();
+    return true;
+  }
+  return false;
+};
 window.addEventListener('storage', event => {
   if (event.key === CLIENT_STORE_KEY) loadClientProfiles();
 });
@@ -1523,7 +1538,7 @@ function loadClientProfiles() {
     const c = readClients().find(x => x.id === b.dataset.clientAstrology);
     if (!c) return;
     if (window.Astrology && typeof window.Astrology.openAstrologyForClient === 'function') {
-      window.Astrology.openAstrologyForClient(String(c.id || ''), String(c.name || ''), String(c.mobile || ''), String(c.place || ''));
+      window.Astrology.openAstrologyForClient(String(c.id || ''), String(c.name || ''), String(c.mobile || ''), String(c.place || ''), JSON.stringify(readClients()));
     } else {
       alert('Astrology module unavailable');
     }
