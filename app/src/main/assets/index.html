@@ -1507,6 +1507,7 @@ function loadClientProfiles() {
     '<div class="muted small">Place: ' + esc(c.place || '—') + ' · Mobile: ' + esc(c.mobile || '—') + ' · Age: ' + esc(c.age || '—') + '</div>' +
     '<div class="actions" style="margin-top:8px">' +
     '<button type="button" class="secondary" data-client-view="' + esc(c.id) + '">View / பார்</button>' +
+    '<button type="button" class="primary" data-client-astrology="' + esc(c.id) + '">🪐 Astrology</button>' +
     '<button type="button" class="secondary" data-client-edit="' + esc(c.id) + '">Edit / திருத்து</button>' +
     '<button type="button" class="danger" data-client-delete="' + esc(c.id) + '">Delete / நீக்கு</button>' +
     '</div></article>').join('');
@@ -1517,6 +1518,15 @@ function loadClientProfiles() {
       '\\nID: ' + c.id + '\\nPlace: ' + (c.place || '—') + '\\nMobile: ' + (c.mobile || '—') +
       '\\nAge: ' + (c.age || '—') + '\\nGender: ' + (c.gender || '—') +
       '\\nNotes: ' + (c.notes || '—'));
+  }));
+  host.querySelectorAll('[data-client-astrology]').forEach(b => b.addEventListener('click', () => {
+    const c = readClients().find(x => x.id === b.dataset.clientAstrology);
+    if (!c) return;
+    if (window.Astrology && typeof window.Astrology.openAstrologyForClient === 'function') {
+      window.Astrology.openAstrologyForClient(String(c.id || ''), String(c.name || ''), String(c.mobile || ''), String(c.place || ''));
+    } else {
+      alert('Astrology module unavailable');
+    }
   }));
   host.querySelectorAll('[data-client-edit]').forEach(b => b.addEventListener('click', () => {
     const c = readClients().find(x => x.id === b.dataset.clientEdit);
