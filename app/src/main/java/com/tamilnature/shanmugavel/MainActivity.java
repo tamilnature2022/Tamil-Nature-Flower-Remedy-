@@ -175,10 +175,24 @@ public class MainActivity extends Activity {
     private class AstrologyBridge {
         @JavascriptInterface
         public void openAstrology() {
+            launchAstrology(null, null, null, null);
+        }
+
+        @JavascriptInterface
+        public void openAstrologyForClient(String clientId, String name, String mobile, String place) {
+            launchAstrology(clientId, name, mobile, place);
+        }
+
+        private void launchAstrology(String clientId, String name, String mobile, String place) {
             handler.post(() -> {
                 try {
-                    startActivity(new Intent(MainActivity.this,
-                            com.tamilnature.ephemeratest.MainActivity.class));
+                    Intent intent = new Intent(MainActivity.this,
+                            com.tamilnature.ephemeratest.MainActivity.class);
+                    if (clientId != null) intent.putExtra("tn_master_client_id", clientId);
+                    if (name != null) intent.putExtra("tn_master_client_name", name);
+                    if (mobile != null) intent.putExtra("tn_master_client_mobile", mobile);
+                    if (place != null) intent.putExtra("tn_master_client_place", place);
+                    startActivity(intent);
                 } catch (Exception e) {
                     showError(e);
                 }
