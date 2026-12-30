@@ -881,11 +881,11 @@ body.tn-admin-mode .sticky-shell{display:none!important}
 </div>
 <div class="panel" id="assessmentClientPanel"><h2>Participant · பங்கேற்பாளர்</h2>
 <div class="actions" style="margin:0 0 12px"><button type="button" class="primary" id="addParticipantClient">＋ New Client / புதிய வாடிக்கையாளர்</button></div>
-<div class="field" style="position:relative"><label for="participantSearch">Select Client / வாடிக்கையாளரைத் தேர்வு செய்யவும்</label>
-<input type="search" id="participantSearch" placeholder="Search and select client / பெயர் அல்லது மொபைல் தேடுக" autocomplete="off" aria-controls="participantSearchResults" aria-expanded="false">
+<div class="field" style="position:relative"><label for="participantSearch">Client / வாடிக்கையாளர்</label>
+<input type="search" id="participantSearch" placeholder="பெயர் அல்லது மொபைல் எண் தேடவும்" autocomplete="off" aria-controls="participantSearchResults" aria-expanded="false">
 <div id="participantSearchResults" class="panel" style="display:none;position:absolute;z-index:30;left:0;right:0;top:100%;max-height:240px;overflow-y:auto;margin:4px 0;padding:6px;background:#fff;box-shadow:0 8px 24px rgba(0,0,0,.14)"></div>
 <select id="participantSelect" style="display:none"><option value="">-- Select Client --</option></select></div>
-<p class="muted" id="selectedClientInfo">Assessment தொடங்க Client-ஐத் தேர்வு செய்யவும்.</p>
+<p class="muted" id="selectedClientInfo"></p>
 <div class="actions" id="createTaskAction" style="margin-top:12px;display:none">
   <button type="button" class="primary" id="showCreateTaskFormBtn">＋ Create Task / புதிய மதிப்பீடு</button>
 </div>
@@ -2047,7 +2047,7 @@ function tnRenderTasks() {
   const visitsHost = document.getElementById('assessmentVisitList');
   if (!host || !visitsHost) return;
   const clientId = tnCurrentClientId();
-  if (!clientId) { host.innerHTML = '<p class="muted">முதலில் Client-ஐத் தேர்வு செய்யவும்.</p>'; visitsHost.innerHTML = ''; return; }
+  if (!clientId) { host.innerHTML = ''; visitsHost.innerHTML = ''; return; }
   const tasks = tnReadTasks().filter(t => t.clientId === clientId);
   if (tnTaskDetailOpen && currentAssessmentTaskId && tasks.some(t => t.id === currentAssessmentTaskId)) {
     host.style.display = 'none';
