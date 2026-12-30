@@ -2406,11 +2406,17 @@ class MainActivity : Activity() {
             ))
         }
 
+        var applyingClientSelection = false
         fun applyChosenClient(chosen: JSONObject) {
+            applyingClientSelection = true
             selectedClientId = chosen.optString("id")
             masterClientId = selectedClientId
             nameInput.setText(chosen.optString("name"), false)
             phoneInput.setText(chosen.optString("mobile"), false)
+            nameInput.dismissDropDown()
+            phoneInput.dismissDropDown()
+            applyingClientSelection = false
+            nameInput.clearFocus()
         }
 
         refreshNameSuggestions()
@@ -2434,16 +2440,20 @@ class MainActivity : Activity() {
         nameInput.addTextChangedListener(object : android.text.TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                refreshNameSuggestions(s?.toString() ?: "")
-                if (s.isNullOrBlank()) selectedClientId = null
+                if (!applyingClientSelection) {
+                    refreshNameSuggestions(s?.toString() ?: "")
+                    if (s.isNullOrBlank()) selectedClientId = null
+                }
             }
             override fun afterTextChanged(s: android.text.Editable?) {}
         })
         phoneInput.addTextChangedListener(object : android.text.TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                refreshPhoneSuggestions(s?.toString() ?: "")
-                if (s.isNullOrBlank()) selectedClientId = null
+                if (!applyingClientSelection) {
+                    refreshPhoneSuggestions(s?.toString() ?: "")
+                    if (s.isNullOrBlank()) selectedClientId = null
+                }
             }
             override fun afterTextChanged(s: android.text.Editable?) {}
         })
