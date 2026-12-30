@@ -2378,10 +2378,7 @@ class MainActivity : Activity() {
         }
 
         val countryInput = createInput("Country", "India")
-        placeInput = createInput(
-            "Birth Place / City",
-            intent.getStringExtra("tn_master_client_place") ?: "Oddanchatram, Tamil Nadu"
-        )
+        placeInput = createInput("Birth Place / City", "")
         val latitudeInput = createInput("Latitude", "10.48013")
         val longitudeInput = createInput("Longitude", "77.74977")
 
@@ -2414,7 +2411,6 @@ class MainActivity : Activity() {
             masterClientId = selectedClientId
             nameInput.setText(chosen.optString("name"), false)
             phoneInput.setText(chosen.optString("mobile"), false)
-            placeInput.setText(chosen.optString("place"))
         }
 
         refreshNameSuggestions()
