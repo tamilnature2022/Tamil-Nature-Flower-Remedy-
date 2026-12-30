@@ -12,6 +12,8 @@ import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.*
+import org.json.JSONArray
+import org.json.JSONObject
 import io.github.intellecat.ephemera.*
 import java.util.Calendar
 import java.util.TimeZone
@@ -2238,7 +2240,10 @@ class MainActivity : Activity() {
     }
 
     private var masterClientId: String? = null
-    private lateinit var nameInput: EditText
+    private lateinit var nameInput: AutoCompleteTextView
+    private lateinit var phoneInput: EditText
+    private val astrologyClients = mutableListOf<JSONObject>()
+    private var selectedClientId: String? = null
     private lateinit var dateInput: EditText
     private lateinit var timeInput: EditText
     private lateinit var placeInput: EditText
@@ -2262,6 +2267,11 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         masterClientId = intent.getStringExtra("tn_master_client_id")
+        selectedClientId = masterClientId
+        try {
+            val rows = JSONArray(intent.getStringExtra("tn_master_clients_json") ?: "[]")
+            for (i in 0 until rows.length()) rows.optJSONObject(i)?.let { astrologyClients.add(it) }
+        } catch (_: Exception) { }
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -2337,10 +2347,16 @@ class MainActivity : Activity() {
             inputCard.addView(field, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = bottom })
         }
 
-        nameInput = createInput("Name *", "").apply {
-            setText(intent.getStringExtra("tn_master_client_name") ?: "")
+        nameInput = AutoCompleteTextView(this).apply {
+            hint = "Search client name *"
+            threshold = 1
+            setSingleLine(true)
+            setTextColor(Color.rgb(35, 45, 50))
+            setHintTextColor(Color.rgb(120, 130, 140))
+            background = outlinedFieldBackground()
+            setPadding(16, 14, 16, 14)
         }
-        val phoneInput = createInput("Phone Number *", "").apply {
+        phoneInput = createInput("Phone Number *", "").apply {
             setText(intent.getStringExtra("tn_master_client_mobile") ?: "")
         }
         phoneInput.inputType = android.text.InputType.TYPE_CLASS_PHONE
@@ -2362,7 +2378,49 @@ class MainActivity : Activity() {
         val latitudeInput = createInput("Latitude", "10.48013")
         val longitudeInput = createInput("Longitude", "77.74977")
 
-        styleField(nameInput)
+        fun refreshClientSuggestions(query: String = "") {
+            val q = query.trim().lowercase(Locale.ROOT)
+            val matches = astrologyClients.filter {
+                it.optString("name").lowercase(Locale.ROOT).contains(q) ||
+                    it.optString("mobile").contains(q)
+            }
+            val labels = matches.map { "${it.optString("name")}  ·  ${it.optString("mobile")}" }
+            nameInput.setAdapter(ArrayAdapter(this, android.R.layout.simple_dropdown_item_1line, labels))
+        }
+        refreshClientSuggestions()
+        nameInput.setOnItemClickListener { _, _, position, _ ->
+            val label = nameInput.adapter.getItem(position).toString()
+            val chosenName = label.substringBefore("  ·  ")
+            val chosen = astrologyClients.firstOrNull { it.optString("name") == chosenName }
+            if (chosen != null) {
+                selectedClientId = chosen.optString("id")
+                masterClientId = selectedClientId
+                phoneInput.setText(chosen.optString("mobile"))
+                placeInput.setText(chosen.optString("place"))
+            }
+        }
+        nameInput.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                refreshClientSuggestions(s?.toString() ?: "")
+            }
+            override fun afterTextChanged(s: android.text.Editable?) {}
+        })
+        val nameRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        nameRow.addView(nameInput, LinearLayout.LayoutParams(0, -2, 1f).apply { rightMargin = 8 })
+        val addClientButton = Button(this).apply {
+            text = "+"
+            textSize = 24f
+            isAllCaps = false
+            contentDescription = "Add new client"
+            setTextColor(Color.WHITE)
+            setBackgroundColor(Color.rgb(36, 115, 78))
+            setOnClickListener { showAddAstrologyClientDialog() }
+        }
+        nameRow.addView(addClientButton, LinearLayout.LayoutParams((52 * resources.displayMetrics.density).toInt(), -2))
+        inputCard.addView(nameRow, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 10 })
+        val initialName = intent.getStringExtra("tn_master_client_name") ?: ""
+        if (initialName.isNotBlank()) nameInput.setText(initialName, false)
         styleField(phoneInput)
         styleField(countryInput)
         styleField(placeInput)
@@ -2542,7 +2600,26 @@ class MainActivity : Activity() {
             setPadding(12, 18, 12, 18)
         }
         calculateButtonRef = calculateButton
-        root.addView(calculateButton, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 16 })
+        root.addView(calculateButton, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 6 })
+
+        val saveButton = Button(this).apply {
+            text = "💾  SAVE CLIENT"
+            textSize = 15f
+            isAllCaps = false
+            setTextColor(Color.rgb(36, 75, 56))
+            setBackgroundColor(Color.rgb(226, 239, 231))
+            setOnClickListener {
+                val result = Intent().apply {
+                    putExtra("tn_astrology_client_id", selectedClientId ?: "")
+                    putExtra("tn_astrology_client_name", nameInput.text.toString().trim())
+                    putExtra("tn_astrology_client_mobile", phoneInput.text.toString().trim())
+                    putExtra("tn_astrology_client_place", placeInput.text.toString().trim())
+                }
+                setResult(Activity.RESULT_OK, result)
+                Toast.makeText(this@MainActivity, "Press Back to return and save client details", Toast.LENGTH_SHORT).show()
+            }
+        }
+        root.addView(saveButton, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 16 })
 
         outputLayout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -2709,6 +2786,33 @@ class MainActivity : Activity() {
         setContentView(scroll)
     }
 
+
+    private fun showAddAstrologyClientDialog() {
+        val panel = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(20, 8, 20, 4) }
+        val newName = EditText(this).apply { hint = "Client name *"; setSingleLine(true) }
+        val newMobile = EditText(this).apply { hint = "Mobile number"; inputType = android.text.InputType.TYPE_CLASS_PHONE }
+        val newPlace = EditText(this).apply { hint = "Place / City"; setSingleLine(true) }
+        panel.addView(newName); panel.addView(newMobile); panel.addView(newPlace)
+        android.app.AlertDialog.Builder(this)
+            .setTitle("＋ New Client")
+            .setView(panel)
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Continue") { _, _ ->
+                val name = newName.text.toString().trim()
+                if (name.isBlank()) {
+                    Toast.makeText(this, "Client name is required", Toast.LENGTH_SHORT).show()
+                    return@setPositiveButton
+                }
+                val result = Intent().apply {
+                    putExtra("tn_astrology_client_new", true)
+                    putExtra("tn_astrology_client_name", name)
+                    putExtra("tn_astrology_client_mobile", newMobile.text.toString().trim())
+                    putExtra("tn_astrology_client_place", newPlace.text.toString().trim())
+                }
+                setResult(Activity.RESULT_OK, result)
+                finish()
+            }.show()
+    }
 
     private fun appendStep70Analysis(
         result: StringBuilder,
