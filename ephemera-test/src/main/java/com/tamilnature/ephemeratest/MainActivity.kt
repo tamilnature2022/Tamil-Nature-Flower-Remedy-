@@ -2241,7 +2241,7 @@ class MainActivity : Activity() {
 
     private var masterClientId: String? = null
     private lateinit var nameInput: AutoCompleteTextView
-    private lateinit var phoneInput: EditText
+    private lateinit var phoneInput: AutoCompleteTextView
     private val astrologyClients = mutableListOf<JSONObject>()
     private var selectedClientId: String? = null
     private lateinit var dateInput: EditText
@@ -2356,10 +2356,17 @@ class MainActivity : Activity() {
             background = outlinedFieldBackground()
             setPadding(16, 14, 16, 14)
         }
-        phoneInput = createInput("Phone Number *", "").apply {
+        phoneInput = AutoCompleteTextView(this).apply {
+            hint = "Search phone number *"
+            threshold = 1
+            setSingleLine(true)
+            inputType = android.text.InputType.TYPE_CLASS_PHONE
             setText(intent.getStringExtra("tn_master_client_mobile") ?: "")
+            setTextColor(Color.rgb(35, 45, 50))
+            setHintTextColor(Color.rgb(120, 130, 140))
+            background = outlinedFieldBackground()
+            setPadding(16, 14, 16, 14)
         }
-        phoneInput.inputType = android.text.InputType.TYPE_CLASS_PHONE
         // Hidden normalized DOB field retained for existing calculation/report code.
         dateInput = createInput("Date DD-MM-YYYY", "19-11-1984").apply {
             visibility = View.GONE
@@ -2378,31 +2385,61 @@ class MainActivity : Activity() {
         val latitudeInput = createInput("Latitude", "10.48013")
         val longitudeInput = createInput("Longitude", "77.74977")
 
-        fun refreshClientSuggestions(query: String = "") {
+        fun clientLabel(client: JSONObject): String =
+            "${client.optString("name")}  ·  ${client.optString("mobile")}"
+
+        fun refreshNameSuggestions(query: String = "") {
             val q = query.trim().lowercase(Locale.ROOT)
             val matches = astrologyClients.filter {
                 it.optString("name").lowercase(Locale.ROOT).contains(q) ||
                     it.optString("mobile").contains(q)
             }
-            val labels = matches.map { "${it.optString("name")}  ·  ${it.optString("mobile")}" }
-            nameInput.setAdapter(ArrayAdapter(this, android.R.layout.simple_dropdown_item_1line, labels))
+            nameInput.setAdapter(ArrayAdapter(
+                this, android.R.layout.simple_dropdown_item_1line, matches.map { clientLabel(it) }
+            ))
         }
-        refreshClientSuggestions()
+
+        fun refreshPhoneSuggestions(query: String = "") {
+            val q = query.filter { it.isDigit() }
+            val matches = astrologyClients.filter {
+                it.optString("mobile").filter { ch -> ch.isDigit() }.contains(q)
+            }
+            phoneInput.setAdapter(ArrayAdapter(
+                this, android.R.layout.simple_dropdown_item_1line, matches.map { clientLabel(it) }
+            ))
+        }
+
+        fun applyChosenClient(chosen: JSONObject) {
+            selectedClientId = chosen.optString("id")
+            masterClientId = selectedClientId
+            nameInput.setText(chosen.optString("name"), false)
+            phoneInput.setText(chosen.optString("mobile"), false)
+            placeInput.setText(chosen.optString("place"))
+        }
+
+        refreshNameSuggestions()
+        refreshPhoneSuggestions()
         nameInput.setOnItemClickListener { _, _, position, _ ->
             val label = nameInput.adapter.getItem(position).toString()
-            val chosenName = label.substringBefore("  ·  ")
-            val chosen = astrologyClients.firstOrNull { it.optString("name") == chosenName }
-            if (chosen != null) {
-                selectedClientId = chosen.optString("id")
-                masterClientId = selectedClientId
-                phoneInput.setText(chosen.optString("mobile"))
-                placeInput.setText(chosen.optString("place"))
-            }
+            astrologyClients.firstOrNull { clientLabel(it) == label }?.let { applyChosenClient(it) }
+        }
+        phoneInput.setOnItemClickListener { _, _, position, _ ->
+            val label = phoneInput.adapter.getItem(position).toString()
+            astrologyClients.firstOrNull { clientLabel(it) == label }?.let { applyChosenClient(it) }
         }
         nameInput.addTextChangedListener(object : android.text.TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                refreshClientSuggestions(s?.toString() ?: "")
+                refreshNameSuggestions(s?.toString() ?: "")
+                if (s.isNullOrBlank()) selectedClientId = null
+            }
+            override fun afterTextChanged(s: android.text.Editable?) {}
+        })
+        phoneInput.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                refreshPhoneSuggestions(s?.toString() ?: "")
+                if (s.isNullOrBlank()) selectedClientId = null
             }
             override fun afterTextChanged(s: android.text.Editable?) {}
         })
