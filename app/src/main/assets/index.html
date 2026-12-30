@@ -617,6 +617,21 @@ button.danger{box-shadow:0 2px 7px rgba(130,45,30,.08)}
  button,.tab,.home-card{transition:none!important}
 }
 
+
+/* V30: visible profile shortcut in the main app header */
+.app-header-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.app-header-title{min-width:0}
+.tn-profile-button{
+ flex:0 0 44px;width:44px;height:44px;padding:0!important;
+ display:inline-flex;align-items:center;justify-content:center;
+ border-radius:50%!important;border:1px solid #d8c16e!important;
+ color:#fff!important;font-size:1.55rem;line-height:1;
+ background:linear-gradient(145deg,#2b7652,#0a3b29)!important;
+ box-shadow:0 4px 12px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.28)!important;
+}
+.tn-profile-button:focus-visible{outline:3px solid #f2d982;outline-offset:3px}
+#tnAccountBar{border:1px solid #d8c16e;border-radius:0 0 15px 15px;background:linear-gradient(145deg,#fffefa,#edf4ed);box-shadow:0 5px 14px rgba(12,57,36,.1)}
+
 </style><style id="tn-track-score-styles">
 .tn-track-table{width:100%;table-layout:fixed}.tn-track-table th,.tn-track-table td{vertical-align:top;width:33.333%;min-width:0}
 .tn-track-remedy{display:block;font-weight:700;white-space:normal}
@@ -709,7 +724,7 @@ body.tn-admin-mode .sticky-shell{display:none!important}
 </section>
 <main id="tnCustomerApp">
 <div class="sticky-shell">
-<header class="app-header"><div class="app-header-title">TAMIL NATURE <span>FLOWER REMEDY</span></div><div class="app-header-subtitle">மலர் மருந்து மதிப்பீடு மற்றும் ஆய்வு செயலி</div></header>
+<header class="app-header"><div class="app-header-top"><div class="app-header-title">TAMIL NATURE <span>FLOWER REMEDY</span></div><button type="button" class="tn-profile-button" id="tnProfileButton" aria-label="Open profile and account options" title="Profile" onclick="tnToggleProfileMenu()"><span aria-hidden="true">♙</span></button></div><div class="app-header-subtitle">மலர் மருந்து மதிப்பீடு மற்றும் ஆய்வு செயலி</div></header>
 <nav class="tabs no-print" aria-label="Main navigation"><button type="button" class="tab active" data-tab="home" onclick="return showTab('home')">Home · முகப்பு</button></nav>
 <nav id="tnPersistentBreadcrumb" class="tn-breadcrumb" aria-label="Breadcrumb"></nav>
 </div>
@@ -2987,6 +3002,13 @@ async function tnCheckAccountAccess(){
   }
   return true;
 }
+function tnToggleProfileMenu(){
+  const bar=document.getElementById('tnAccountBar');
+  if(!bar)return;
+  if(bar.classList.contains('hidden'))bar.classList.remove('hidden');
+  else bar.classList.add('hidden');
+}
+
 function tnEnterApp(user, profile) {
   tnCurrentUser=user; tnCurrentProfile=profile;
   document.getElementById('tnAuthGate').classList.add('hidden');
