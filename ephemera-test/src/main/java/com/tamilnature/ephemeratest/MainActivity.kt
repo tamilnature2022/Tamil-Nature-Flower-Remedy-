@@ -2681,7 +2681,8 @@ class MainActivity : Activity() {
                     putExtra("tn_astrology_client_place", placeInput.text.toString().trim())
                 }
                 setResult(Activity.RESULT_OK, result)
-                Toast.makeText(this@MainActivity, "Press Back to return and save client details", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@MainActivity, "Client details saved", Toast.LENGTH_SHORT).show()
+                finish()
             }
         }
         actionButtonRow.addView(saveButton, buttonParams)
