@@ -2147,10 +2147,11 @@ class MainActivity : Activity() {
                     isSunya -> Color.rgb(255, 230, 153)
                     else -> Color.rgb(255, 249, 196)
                 }
-                val borderColor = if (isMudakku) Color.rgb(190, 35, 35) else Color.rgb(230, 126, 34)
+                // Mudakku is indicated by the warning symbol only.
+                // Keep the standard chart border color and width for every rasi box.
                 cell.background = android.graphics.drawable.GradientDrawable().apply {
                     setColor(fillColor)
-                    setStroke(if (isMudakku) (2f * resources.displayMetrics.density).toInt().coerceAtLeast(2) else chartBorderWidth, borderColor)
+                    setStroke(chartBorderWidth, Color.rgb(230, 126, 34))
                     cornerRadius = 0f
                 }
                 cell.setOnClickListener {
