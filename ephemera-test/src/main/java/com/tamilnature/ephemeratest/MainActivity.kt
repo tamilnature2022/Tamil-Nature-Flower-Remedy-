@@ -2647,28 +2647,31 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
         }
 
+        val buttonParams = LinearLayout.LayoutParams(0, -2, 1f).apply {
+            marginStart = 3
+            marginEnd = 3
+        }
+
         val calculateButton = Button(this).apply {
-            text = "✦ CALCULATE CHART"
-            textSize = 14f
+            text = "✦ HOROSCOPE"
+            textSize = 12f
             typeface = Typeface.DEFAULT_BOLD
             isAllCaps = false
             setTextColor(Color.WHITE)
-            setBackgroundColor(Color.rgb(25, 70, 55))
-            setPadding(6, 16, 6, 16)
+            setBackgroundColor(Color.rgb(24, 76, 54))
+            setPadding(3, 16, 3, 16)
         }
         calculateButtonRef = calculateButton
-        actionButtonRow.addView(calculateButton, LinearLayout.LayoutParams(0, -2, 1f).apply {
-            rightMargin = 5
-        })
+        actionButtonRow.addView(calculateButton, buttonParams)
 
         val saveButton = Button(this).apply {
             text = "💾 SAVE"
-            textSize = 14f
+            textSize = 12f
             typeface = Typeface.DEFAULT_BOLD
             isAllCaps = false
-            setTextColor(Color.rgb(36, 75, 56))
-            setBackgroundColor(Color.rgb(226, 239, 231))
-            setPadding(6, 16, 6, 16)
+            setTextColor(Color.WHITE)
+            setBackgroundColor(Color.rgb(43, 119, 78))
+            setPadding(3, 16, 3, 16)
             setOnClickListener {
                 val result = Intent().apply {
                     putExtra("tn_astrology_client_id", selectedClientId ?: "")
@@ -2680,9 +2683,33 @@ class MainActivity : Activity() {
                 Toast.makeText(this@MainActivity, "Press Back to return and save client details", Toast.LENGTH_SHORT).show()
             }
         }
-        actionButtonRow.addView(saveButton, LinearLayout.LayoutParams(0, -2, 1f).apply {
-            leftMargin = 5
-        })
+        actionButtonRow.addView(saveButton, buttonParams)
+
+        val deleteButton = Button(this).apply {
+            text = "🗑 DELETE"
+            textSize = 12f
+            typeface = Typeface.DEFAULT_BOLD
+            isAllCaps = false
+            setTextColor(Color.rgb(36, 75, 56))
+            setBackgroundColor(Color.rgb(220, 237, 225))
+            setPadding(3, 16, 3, 16)
+            setOnClickListener {
+                if (outputLayout.childCount == 0) {
+                    Toast.makeText(this@MainActivity, "No Horoscope to delete", Toast.LENGTH_SHORT).show()
+                    return@setOnClickListener
+                }
+                AlertDialog.Builder(this@MainActivity)
+                    .setTitle("Delete Horoscope?")
+                    .setMessage("இந்த Horoscope report மட்டும் நீக்கப்படும். Client Profile நீக்கப்படாது.")
+                    .setNegativeButton("Cancel", null)
+                    .setPositiveButton("Delete") { _, _ ->
+                        outputLayout.removeAllViews()
+                        Toast.makeText(this@MainActivity, "Horoscope report deleted", Toast.LENGTH_SHORT).show()
+                    }
+                    .show()
+            }
+        }
+        actionButtonRow.addView(deleteButton, buttonParams)
         root.addView(actionButtonRow, LinearLayout.LayoutParams(-1, -2).apply {
             bottomMargin = 16
         })
