@@ -2385,28 +2385,20 @@ class MainActivity : Activity() {
         fun clientLabel(client: JSONObject): String =
             "${client.optString("name")}  ·  ${client.optString("mobile")}"
 
-        fun refreshNameSuggestions(query: String = "") {
-            val q = query.trim().lowercase(Locale.ROOT)
-            val matches = astrologyClients.filter {
-                it.optString("name").lowercase(Locale.ROOT).contains(q) ||
-                    it.optString("mobile").contains(q)
-            }
-            nameInput.setAdapter(ArrayAdapter(
-                this, android.R.layout.simple_dropdown_item_1line, matches.map { clientLabel(it) }
-            ))
-        }
-
-        fun refreshPhoneSuggestions(query: String = "") {
-            val q = query.filter { it.isDigit() }
-            val matches = astrologyClients.filter {
-                it.optString("mobile").filter { ch -> ch.isDigit() }.contains(q)
-            }
-            phoneInput.setAdapter(ArrayAdapter(
-                this, android.R.layout.simple_dropdown_item_1line, matches.map { clientLabel(it) }
-            ))
-        }
+        // Attach each adapter once. AutoCompleteTextView filters its adapter
+        // internally; replacing adapters from TextWatchers while a popup item is
+        // being selected can interrupt the Activity and reopen the login flow.
+        val clientLabels = astrologyClients.map { clientLabel(it) }
+        nameInput.setAdapter(ArrayAdapter(
+            this, android.R.layout.simple_dropdown_item_1line, clientLabels
+        ))
+        phoneInput.setAdapter(ArrayAdapter(
+            this, android.R.layout.simple_dropdown_item_1line, clientLabels
+        ))
 
         var applyingClientSelection = false
+        var selectedClientDisplayName = ""
+        var selectedClientDisplayMobile = ""
         fun applyChosenClient(chosen: JSONObject) {
             // Apply after the AutoCompleteTextView finishes its popup item-click
             // dispatch. Updating adapters/focus inside that callback can interrupt
@@ -2416,6 +2408,8 @@ class MainActivity : Activity() {
                 try {
                     selectedClientId = chosen.optString("id")
                     masterClientId = selectedClientId
+                    selectedClientDisplayName = chosen.optString("name")
+                    selectedClientDisplayMobile = chosen.optString("mobile")
                     nameInput.dismissDropDown()
                     phoneInput.dismissDropDown()
                     nameInput.setText(chosen.optString("name"), false)
@@ -2428,8 +2422,6 @@ class MainActivity : Activity() {
             }
         }
 
-        refreshNameSuggestions()
-        refreshPhoneSuggestions()
         nameInput.setOnClickListener { nameInput.showDropDown() }
         nameInput.setOnFocusChangeListener { _, hasFocus ->
             if (hasFocus && astrologyClients.isNotEmpty()) nameInput.post { nameInput.showDropDown() }
@@ -2449,9 +2441,8 @@ class MainActivity : Activity() {
         nameInput.addTextChangedListener(object : android.text.TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                if (!applyingClientSelection) {
-                    refreshNameSuggestions(s?.toString() ?: "")
-                    if (s.isNullOrBlank()) selectedClientId = null
+                if (!applyingClientSelection && s?.toString() != selectedClientDisplayName) {
+                    selectedClientId = null
                 }
             }
             override fun afterTextChanged(s: android.text.Editable?) {}
@@ -2459,9 +2450,8 @@ class MainActivity : Activity() {
         phoneInput.addTextChangedListener(object : android.text.TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                if (!applyingClientSelection) {
-                    refreshPhoneSuggestions(s?.toString() ?: "")
-                    if (s.isNullOrBlank()) selectedClientId = null
+                if (!applyingClientSelection && s?.toString() != selectedClientDisplayMobile) {
+                    selectedClientId = null
                 }
             }
             override fun afterTextChanged(s: android.text.Editable?) {}
