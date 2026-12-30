@@ -2349,7 +2349,7 @@ class MainActivity : Activity() {
 
         nameInput = AutoCompleteTextView(this).apply {
             hint = "Search client name *"
-            threshold = 1
+            threshold = 0
             setSingleLine(true)
             setTextColor(Color.rgb(35, 45, 50))
             setHintTextColor(Color.rgb(120, 130, 140))
@@ -2358,7 +2358,7 @@ class MainActivity : Activity() {
         }
         phoneInput = AutoCompleteTextView(this).apply {
             hint = "Search phone number *"
-            threshold = 1
+            threshold = 0
             setSingleLine(true)
             inputType = android.text.InputType.TYPE_CLASS_PHONE
             setText(intent.getStringExtra("tn_master_client_mobile") ?: "")
@@ -2415,6 +2415,14 @@ class MainActivity : Activity() {
 
         refreshNameSuggestions()
         refreshPhoneSuggestions()
+        nameInput.setOnClickListener { nameInput.showDropDown() }
+        nameInput.setOnFocusChangeListener { _, hasFocus ->
+            if (hasFocus && astrologyClients.isNotEmpty()) nameInput.post { nameInput.showDropDown() }
+        }
+        phoneInput.setOnClickListener { phoneInput.showDropDown() }
+        phoneInput.setOnFocusChangeListener { _, hasFocus ->
+            if (hasFocus && astrologyClients.isNotEmpty()) phoneInput.post { phoneInput.showDropDown() }
+        }
         nameInput.setOnItemClickListener { _, _, position, _ ->
             val label = nameInput.adapter.getItem(position).toString()
             astrologyClients.firstOrNull { clientLabel(it) == label }?.let { applyChosenClient(it) }
