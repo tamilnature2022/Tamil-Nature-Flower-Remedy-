@@ -709,6 +709,22 @@ button.danger{box-shadow:0 2px 7px rgba(130,45,30,.08)}
 @media(prefers-reduced-motion:reduce){
   .flower-scan-icon .scan-line,.flower-scan-icon .scan-flower{animation:none}
 }
+
+/* V31 dedicated Profile page */
+.tn-profile-page{max-width:720px;margin:18px auto;padding:22px!important}
+.tn-profile-heading{display:flex;align-items:center;gap:15px;margin:22px 0}
+.tn-profile-avatar{width:66px;height:66px;flex:0 0 66px;display:flex;align-items:center;justify-content:center;border-radius:20px;background:linear-gradient(145deg,#e8f4eb,#fff8df);border:1px solid #d8c16e;color:#176344;font-size:2.5rem;box-shadow:0 6px 16px rgba(15,68,43,.12)}
+.tn-profile-heading h1{margin:0;font-size:1.5rem}
+.tn-profile-heading p{margin:4px 0 0}
+.tn-profile-details{border:1px solid #dce8df;border-radius:16px;overflow:hidden;background:#fbfdfb}
+.tn-profile-detail{padding:14px 16px;border-bottom:1px solid #e5eee7;display:flex;flex-direction:column;gap:5px}
+.tn-profile-detail:last-child{border-bottom:0}
+.tn-profile-detail span{font-size:.82rem;color:#65766b}
+.tn-profile-detail strong{font-size:1rem;color:#173b29;overflow-wrap:anywhere}
+.tn-profile-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:20px}
+.tn-profile-actions button{min-height:48px;margin:0}
+@media(max-width:480px){.tn-profile-page{padding:16px!important}.tn-profile-actions{grid-template-columns:1fr}.tn-profile-heading h1{font-size:1.3rem}}
+
 </style><style id="tn-track-score-styles">
 .tn-track-table{width:100%;table-layout:fixed}.tn-track-table th,.tn-track-table td{vertical-align:top;width:33.333%;min-width:0}
 .tn-track-remedy{display:block;font-weight:700;white-space:normal}
@@ -801,7 +817,7 @@ body.tn-admin-mode .sticky-shell{display:none!important}
 </section>
 <main id="tnCustomerApp">
 <div class="sticky-shell">
-<header class="app-header"><div class="app-header-top"><div class="app-header-title">TAMIL NATURE <span>FLOWER REMEDY</span></div><button type="button" class="tn-profile-button" id="tnProfileButton" aria-label="Open profile and account options" title="Profile" onclick="tnToggleProfileMenu()"><span aria-hidden="true">♙</span></button></div><div class="app-header-subtitle">மலர் மருந்து மதிப்பீடு மற்றும் ஆய்வு செயலி</div></header>
+<header class="app-header"><div class="app-header-top"><div class="app-header-title">TAMIL NATURE <span>FLOWER REMEDY</span></div><button type="button" class="tn-profile-button" id="tnProfileButton" aria-label="Open profile and account options" title="Profile" onclick="showTab('profile')"><span aria-hidden="true">♙</span></button></div><div class="app-header-subtitle">மலர் மருந்து மதிப்பீடு மற்றும் ஆய்வு செயலி</div></header>
 <nav class="tabs no-print" aria-label="Main navigation"><button type="button" class="tab active" data-tab="home" onclick="return showTab('home')">Home · முகப்பு</button></nav>
 <nav id="tnPersistentBreadcrumb" class="tn-breadcrumb" aria-label="Breadcrumb"></nav>
 </div>
@@ -816,6 +832,24 @@ body.tn-admin-mode .sticky-shell{display:none!important}
     <button class="home-card" type="button" data-home-tab="combinations"><span class="home-icon">💐</span><strong>108 Flower Remedy Combinations</strong><span>12 Categories · தமிழ் + English<br>Combination Library · Draft</span></button>
   </div>
   <div class="notice">Screening results are preliminary signals for educational/research use and are not a medical diagnosis or a substitute for professional care.</div>
+</section>
+
+<section id="profile" class="page-section hidden" style="display:none">
+  <div class="panel tn-profile-page">
+    <button type="button" class="secondary" onclick="showTab('home')">← Dashboard · முகப்பு</button>
+    <div class="tn-profile-heading"><span class="tn-profile-avatar" aria-hidden="true">♙</span><div><h1>My Profile</h1><p class="muted">எனது கணக்கு விவரங்கள்</p></div></div>
+    <div class="tn-profile-details">
+      <div class="tn-profile-detail"><span>Account Name / பெயர்</span><strong id="tnProfileName">—</strong></div>
+      <div class="tn-profile-detail"><span>Email Address / மின்னஞ்சல்</span><strong id="tnProfileEmail">—</strong></div>
+      <div class="tn-profile-detail"><span>Mobile / கைபேசி</span><strong id="tnProfilePhone">—</strong></div>
+      <div class="tn-profile-detail"><span>Account Type / கணக்கு வகை</span><strong id="tnProfileRole">—</strong></div>
+      <div class="tn-profile-detail"><span>Sync Status / ஒத்திசைவு நிலை</span><strong id="tnProfileSyncStatus">Account connected</strong></div>
+    </div>
+    <div class="tn-profile-actions">
+      <button type="button" class="primary" onclick="document.getElementById('tnSyncNow').click()">↻ Sync now</button>
+      <button type="button" class="danger" onclick="document.getElementById('tnLogout').click()">Logout / வெளியேறு</button>
+    </div>
+  </div>
 </section>
 
 <section id="bachInfo" class="page-section hidden" style="display:none">
@@ -1243,7 +1277,7 @@ document.getElementById("startAssessmentBtn").addEventListener("click",()=>{
 /* V7: Records view and navigation. The earlier build called these functions
    but did not define them, so saved local records were never rendered. */
 function showTab(tabId, options = {}) {
-  const allowed = ['home', 'assessment', 'records', 'dashboard', 'bachInfo', 'combinations'];
+  const allowed = ['home', 'assessment', 'records', 'dashboard', 'bachInfo', 'combinations', 'profile'];
   if (!allowed.includes(tabId)) tabId = 'home';
 
   const currentTab = document.querySelector('section.page-section.active');
@@ -3080,18 +3114,26 @@ async function tnCheckAccountAccess(){
   return true;
 }
 function tnToggleProfileMenu(){
-  const bar=document.getElementById('tnAccountBar');
-  if(!bar)return;
-  if(bar.classList.contains('hidden'))bar.classList.remove('hidden');
-  else bar.classList.add('hidden');
+  if(typeof showTab==='function') showTab('profile');
 }
 
 function tnEnterApp(user, profile) {
   tnCurrentUser=user; tnCurrentProfile=profile;
   document.getElementById('tnAuthGate').classList.add('hidden');
-  document.getElementById('tnAccountBar').classList.remove('hidden');
+  // Keep the legacy account action strip hidden; account controls live on Profile page.
+  const accountBar=document.getElementById('tnAccountBar');
+  if(accountBar){accountBar.classList.add('hidden');accountBar.style.display='none';}
   const label=document.getElementById('tnAccountLabel');
   if(label)label.textContent=(profile.full_name||user.email||'User')+' · '+profile.role;
+  const profileFields={
+    tnProfileName:profile.full_name||'—',
+    tnProfileEmail:user.email||profile.email||'—',
+    tnProfilePhone:profile.phone||'—',
+    tnProfileRole:profile.role||'Customer'
+  };
+  Object.entries(profileFields).forEach(([id,value])=>{const el=document.getElementById(id);if(el)el.textContent=value;});
+  const syncStatus=document.getElementById('tnProfileSyncStatus');
+  if(syncStatus)syncStatus.textContent='Account connected';
   const adminBtn=document.getElementById('tnAdminToggle');
   if(profile.role==='admin'){
     document.body.classList.add('tn-admin-mode');
