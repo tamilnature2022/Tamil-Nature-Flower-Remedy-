@@ -2246,6 +2246,26 @@ class MainActivity : Activity() {
     private lateinit var phoneInput: AutoCompleteTextView
     private val astrologyClients = mutableListOf<JSONObject>()
     private var selectedClientId: String? = null
+    private var restoreSelectedAstrologyClient: (() -> Unit)? = null
+
+    private fun astrologyHistoryStore() =
+        getSharedPreferences("tn_astrology_history_v1", MODE_PRIVATE)
+
+    private fun astrologyReportText(view: View): String {
+        val parts = mutableListOf<String>()
+        fun collect(node: View) {
+            if (node is TextView) {
+                val value = node.text?.toString()?.trim().orEmpty()
+                if (value.isNotEmpty()) parts.add(value)
+            }
+            if (node is ViewGroup) {
+                for (i in 0 until node.childCount) collect(node.getChildAt(i))
+            }
+        }
+        collect(view)
+        return parts.distinct().joinToString("\\n")
+    }
+
     private lateinit var dateInput: EditText
     private lateinit var timeInput: EditText
     private lateinit var placeInput: EditText
@@ -2416,6 +2436,7 @@ class MainActivity : Activity() {
                     phoneInput.dismissDropDown()
                     nameInput.setText(chosen.optString("name"), false)
                     phoneInput.setText(chosen.optString("mobile"), false)
+                    restoreSelectedAstrologyClient?.invoke()
                 } catch (e: Exception) {
                     Toast.makeText(this, "Client select error: ${e.message ?: "Please try again"}", Toast.LENGTH_LONG).show()
                 } finally {
@@ -2674,15 +2695,44 @@ class MainActivity : Activity() {
             setBackgroundColor(Color.rgb(43, 119, 78))
             setPadding(3, 16, 3, 16)
             setOnClickListener {
+                val clientId = selectedClientId?.takeIf { it.isNotBlank() }
+                    ?: "tn_astro_" + System.currentTimeMillis()
+                selectedClientId = clientId
+                val report = astrologyReportText(outputLayout)
+                if (report.isBlank()) {
+                    Toast.makeText(this@MainActivity, "முதலில் HOROSCOPE கணக்கிடுங்கள்", Toast.LENGTH_LONG).show()
+                    return@setOnClickListener
+                }
+                val entry = JSONObject().apply {
+                    put("id", "astro_" + System.currentTimeMillis())
+                    put("client_id", clientId)
+                    put("client_name", nameInput.text.toString().trim())
+                    put("client_mobile", phoneInput.text.toString().trim())
+                    put("dob", dateInput.text.toString().trim())
+                    put("birth_time", timeInput.text.toString().trim())
+                    put("country", countryInput.text.toString().trim())
+                    put("birth_place", placeInput.text.toString().trim())
+                    put("latitude", latitudeInput.text.toString().trim())
+                    put("longitude", longitudeInput.text.toString().trim())
+                    put("report", report)
+                    put("saved_at", System.currentTimeMillis())
+                }
+                val key = "client_" + clientId
+                val history = try {
+                    JSONArray(astrologyHistoryStore().getString(key, "[]") ?: "[]")
+                } catch (_: Exception) { JSONArray() }
+                history.put(entry)
+                astrologyHistoryStore().edit().putString(key, history.toString()).apply()
+
                 val result = Intent().apply {
-                    putExtra("tn_astrology_client_id", selectedClientId ?: "")
+                    putExtra("tn_astrology_client_id", clientId)
                     putExtra("tn_astrology_client_name", nameInput.text.toString().trim())
                     putExtra("tn_astrology_client_mobile", phoneInput.text.toString().trim())
                     putExtra("tn_astrology_client_place", placeInput.text.toString().trim())
+                    putExtra("tn_astrology_client_new", selectedClientId?.startsWith("tn_astro_") == true)
                 }
                 setResult(Activity.RESULT_OK, result)
-                Toast.makeText(this@MainActivity, "Client details saved", Toast.LENGTH_SHORT).show()
-                finish()
+                Toast.makeText(this@MainActivity, "Client + Horoscope saved. Astrology page-லேயே தொடரலாம்.", Toast.LENGTH_LONG).show()
             }
         }
         actionButtonRow.addView(saveButton, buttonParams)
@@ -2721,6 +2771,42 @@ class MainActivity : Activity() {
             setPadding(4, 4, 4, 4)
         }
         root.addView(outputLayout)
+
+        restoreSelectedAstrologyClient = {
+            val clientId = selectedClientId.orEmpty()
+            if (clientId.isNotBlank()) {
+                val saved = astrologyHistoryStore().getString("client_$clientId", null)
+                if (!saved.isNullOrBlank()) {
+                    try {
+                        val history = JSONArray(saved)
+                        if (history.length() > 0) {
+                            val latest = history.optJSONObject(history.length() - 1)
+                            if (latest != null) {
+                                dateInput.setText(latest.optString("dob"))
+                                timeInput.setText(latest.optString("birth_time"))
+                                placeInput.setText(latest.optString("birth_place"))
+                                countryInput.setText(latest.optString("country", "India"))
+                                latitudeInput.setText(latest.optString("latitude"))
+                                longitudeInput.setText(latest.optString("longitude"))
+                                outputLayout.removeAllViews()
+                                val report = latest.optString("report")
+                                if (report.isNotBlank()) {
+                                    outputLayout.addView(TextView(this).apply {
+                                        text = report
+                                        textSize = 14f
+                                        setTextColor(Color.rgb(35, 45, 50))
+                                        setPadding(12, 12, 12, 12)
+                                    })
+                                }
+                                Toast.makeText(this, "Saved Horoscope loaded", Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                    } catch (_: Exception) { }
+                } else {
+                    outputLayout.removeAllViews()
+                }
+            }
+        }
 
         calculateButton.setOnClickListener {
 
