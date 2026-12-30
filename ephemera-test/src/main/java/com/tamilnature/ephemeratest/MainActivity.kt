@@ -2237,6 +2237,7 @@ class MainActivity : Activity() {
         }
     }
 
+    private var masterClientId: String? = null
     private lateinit var nameInput: EditText
     private lateinit var dateInput: EditText
     private lateinit var timeInput: EditText
@@ -2260,6 +2261,7 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        masterClientId = intent.getStringExtra("tn_master_client_id")
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -2335,8 +2337,12 @@ class MainActivity : Activity() {
             inputCard.addView(field, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = bottom })
         }
 
-        nameInput = createInput("Name *", "")
-        val phoneInput = createInput("Phone Number *", "")
+        nameInput = createInput("Name *", "").apply {
+            setText(intent.getStringExtra("tn_master_client_name") ?: "")
+        }
+        val phoneInput = createInput("Phone Number *", "").apply {
+            setText(intent.getStringExtra("tn_master_client_mobile") ?: "")
+        }
         phoneInput.inputType = android.text.InputType.TYPE_CLASS_PHONE
         // Hidden normalized DOB field retained for existing calculation/report code.
         dateInput = createInput("Date DD-MM-YYYY", "19-11-1984").apply {
@@ -2349,7 +2355,10 @@ class MainActivity : Activity() {
         }
 
         val countryInput = createInput("Country", "India")
-        placeInput = createInput("Birth Place / City", "Oddanchatram, Tamil Nadu")
+        placeInput = createInput(
+            "Birth Place / City",
+            intent.getStringExtra("tn_master_client_place") ?: "Oddanchatram, Tamil Nadu"
+        )
         val latitudeInput = createInput("Latitude", "10.48013")
         val longitudeInput = createInput("Longitude", "77.74977")
 
