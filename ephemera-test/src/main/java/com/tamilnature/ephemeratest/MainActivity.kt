@@ -2408,15 +2408,24 @@ class MainActivity : Activity() {
 
         var applyingClientSelection = false
         fun applyChosenClient(chosen: JSONObject) {
-            applyingClientSelection = true
-            selectedClientId = chosen.optString("id")
-            masterClientId = selectedClientId
-            nameInput.setText(chosen.optString("name"), false)
-            phoneInput.setText(chosen.optString("mobile"), false)
-            nameInput.dismissDropDown()
-            phoneInput.dismissDropDown()
-            applyingClientSelection = false
-            nameInput.clearFocus()
+            // Apply after the AutoCompleteTextView finishes its popup item-click
+            // dispatch. Updating adapters/focus inside that callback can interrupt
+            // the hosting Activity on some Android versions.
+            nameInput.post {
+                applyingClientSelection = true
+                try {
+                    selectedClientId = chosen.optString("id")
+                    masterClientId = selectedClientId
+                    nameInput.dismissDropDown()
+                    phoneInput.dismissDropDown()
+                    nameInput.setText(chosen.optString("name"), false)
+                    phoneInput.setText(chosen.optString("mobile"), false)
+                } catch (e: Exception) {
+                    Toast.makeText(this, "Client select error: ${e.message ?: "Please try again"}", Toast.LENGTH_LONG).show()
+                } finally {
+                    applyingClientSelection = false
+                }
+            }
         }
 
         refreshNameSuggestions()
