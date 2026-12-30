@@ -537,6 +537,86 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 #tnAccountBar{display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap;padding:8px 12px;background:#eef5ef;border-bottom:1px solid #dbe4dc;font-size:.85rem}
 #tnAccountBar button{padding:7px 11px}
 
+
+/* V29 Premium Glossy Emerald + Pearl + Soft Gold UI */
+:root{
+ --green:#12543a;--pale:#edf5ef;--ink:#172a20;--muted:#64736a;
+ --line:#dce6dc;--bg:#f5f7f1;--gold:#c9a64a;--gold-soft:#f5e9bd;
+}
+body{
+ background:radial-gradient(ellipse at 15% 0%,#e8f1e8 0%,transparent 42%),linear-gradient(180deg,#f8f9f4 0%,#eef3ed 100%);
+ color:#172a20;
+}
+header,.app-header{
+ background:linear-gradient(135deg,#092f22 0%,#12543a 52%,#287653 100%);
+ border:1px solid #b9d1bd;
+ box-shadow:0 8px 24px rgba(8,48,31,.2),inset 0 1px 0 rgba(255,255,255,.22);
+}
+.panel,.record,.category,.scorebox{
+ background:linear-gradient(145deg,#fffefa 0%,#f8f8f0 100%);
+ border:1px solid #dfe5d7;
+ border-radius:19px;
+ box-shadow:0 7px 18px rgba(29,57,39,.075),inset 0 1px 0 rgba(255,255,255,.95);
+}
+button,.tab{
+ border-radius:13px;
+ box-shadow:0 3px 8px rgba(25,57,39,.09),inset 0 1px 0 rgba(255,255,255,.3);
+}
+button.primary,.tab.active{
+ color:#fff!important;
+ background:linear-gradient(145deg,#23764f 0%,#0e4b32 62%,#093923 100%)!important;
+ border:1px solid #b99a45!important;
+ box-shadow:0 5px 12px rgba(12,68,43,.2),inset 0 1px 0 rgba(255,255,255,.25);
+}
+button.secondary,.tab{
+ background:linear-gradient(145deg,#fffefa,#edf3eb);
+ border:1px solid #d9e3d8;
+ color:#17553a;
+}
+button.danger{box-shadow:0 2px 7px rgba(130,45,30,.08)}
+.field input,.field select,.field textarea{
+ background:linear-gradient(180deg,#fff 0%,#fbfcf8 100%);
+ border:1px solid #cbd9cc;
+ box-shadow:inset 0 1px 3px rgba(25,55,35,.045);
+}
+.home-hero{
+ background:linear-gradient(135deg,#0b3828 0%,#176344 55%,#4b8060 100%);
+ border:1px solid #c5aa58;
+ box-shadow:0 12px 27px rgba(12,57,36,.2),inset 0 1px 0 rgba(255,255,255,.22);
+}
+.home-card{
+ background:linear-gradient(145deg,#fffefa 0%,#f6f6ed 100%);
+ border:1px solid #e0e4d7;
+ box-shadow:0 7px 16px rgba(22,54,34,.09),inset 0 1px 0 #fff;
+ transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease;
+}
+.home-card:hover{
+ transform:translateY(-2px);
+ border-color:#c9b15e;
+ box-shadow:0 10px 20px rgba(22,54,34,.13),inset 0 1px 0 #fff;
+}
+.home-icon{color:#176344;text-shadow:0 1px 0 #fff}
+.tabs.no-print{
+ background:rgba(247,249,242,.94);
+ border:1px solid #d8e3d7;
+ box-shadow:0 5px 16px rgba(18,55,35,.09),inset 0 1px 0 #fff;
+}
+.pill{
+ background:linear-gradient(145deg,#f6f2dc,#e5efdf);
+ border:1px solid #d9e2cf;
+}
+.notice{
+ background:linear-gradient(145deg,#fff9e9,#fff2cf);
+ border-color:#e7d49a;
+ box-shadow:0 3px 10px rgba(118,91,27,.06);
+}
+.opt:has(input:checked){
+ box-shadow:0 0 0 1px rgba(23,91,57,.14),0 3px 8px rgba(23,91,57,.08);
+}
+@media(prefers-reduced-motion:reduce){
+ button,.tab,.home-card{transition:none!important}
+}
+
 </style><style id="tn-track-score-styles">
 .tn-track-table{width:100%;table-layout:fixed}.tn-track-table th,.tn-track-table td{vertical-align:top;width:33.333%;min-width:0}
 .tn-track-remedy{display:block;font-weight:700;white-space:normal}
