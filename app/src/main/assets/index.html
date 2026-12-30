@@ -1070,9 +1070,23 @@ document.getElementById("startAssessmentBtn").addEventListener("click",()=>{
 
 /* V7: Records view and navigation. The earlier build called these functions
    but did not define them, so saved local records were never rendered. */
-function showTab(tabId) {
+function showTab(tabId, options = {}) {
   const allowed = ['home', 'assessment', 'records', 'dashboard', 'bachInfo', 'combinations'];
   if (!allowed.includes(tabId)) tabId = 'home';
+
+  const currentTab = document.querySelector('section.page-section.active');
+  const currentTabId = currentTab ? currentTab.id : '';
+  if (!options.fromHistory && currentTabId !== tabId) {
+    try {
+      history.pushState({
+        tnMainTabNavigation: true,
+        tnAppNavigation: true,
+        tabId,
+        mode: tnAppNavMode || 'list',
+        taskId: currentAssessmentTaskId || null
+      }, '', '#' + tabId);
+    } catch (_) {}
+  }
 
   document.querySelectorAll('section.page-section').forEach(section => {
     const active = section.id === tabId;
@@ -1096,12 +1110,23 @@ function showTab(tabId) {
   if (tabId === 'records') loadRecords();
   if (tabId === 'dashboard') renderDashboard();
 
-  try { location.hash = tabId; } catch (_) {}
+  try {
+    if (location.hash !== '#' + tabId) history.replaceState(
+      Object.assign({}, history.state || {}, {tabId}), '', '#' + tabId
+    );
+  } catch (_) {}
   try { window.scrollTo(0, 0); } catch (_) {}
   return false;
 }
 
 window.showTab = showTab;
+
+// Restore the previous main module when Android Back/WebView history is used.
+window.addEventListener('popstate', event => {
+  const state = event.state;
+  if (!state || !state.tnMainTabNavigation || !state.tabId) return;
+  showTab(state.tabId, {fromHistory:true});
+});
 
 
 
@@ -1721,9 +1746,11 @@ function tnSetAssessmentScreen(mode) {
     try {
       history.pushState({
         tnAppNavigation: true,
+        tnMainTabNavigation: true,
+        tabId: 'assessment',
         mode,
         taskId: currentAssessmentTaskId || null
-      }, '', location.href);
+      }, '', '#assessment');
     } catch (e) {}
   }
   tnAppNavMode = mode;
@@ -1777,6 +1804,9 @@ function tnRestoreAssessmentNavigation(state) {
   }
 }
 window.addEventListener('popstate', event => {
+  // Main-tab history is restored by the shared tab handler above. Do not
+  // collapse an in-progress Task/Assessment stack while returning between tabs.
+  if (event.state && event.state.tnMainTabNavigation && !event.state.tnAppNavigation) return;
   // Persist the open questionnaire before Android/browser Back restores the prior page.
   tnPersistCurrentVisitBeforeNavigation();
   // Back from Task Assessment returns to Task Details; another Back returns to the main assessment list.
@@ -1786,7 +1816,14 @@ window.addEventListener('popstate', event => {
 });
 try {
   if (!history.state || !history.state.tnAppNavigation) {
-    history.replaceState({tnAppNavigation:true, mode:'list', taskId:null}, '', location.href);
+    const active = document.querySelector('section.page-section.active');
+    history.replaceState({
+      tnAppNavigation:true,
+      tnMainTabNavigation:true,
+      tabId:active ? active.id : 'home',
+      mode:'list',
+      taskId:null
+    }, '', location.href);
   }
 } catch (e) {}
 function tnRenderTasks() {
