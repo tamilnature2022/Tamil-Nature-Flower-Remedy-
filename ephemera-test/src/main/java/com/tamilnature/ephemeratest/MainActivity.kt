@@ -2591,23 +2591,33 @@ class MainActivity : Activity() {
 
         root.addView(inputCard, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 18 })
 
+        val actionButtonRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+
         val calculateButton = Button(this).apply {
-            text = "✦  CALCULATE CHART  ✦"
-            textSize = 17f
+            text = "✦ CALCULATE CHART"
+            textSize = 14f
             typeface = Typeface.DEFAULT_BOLD
+            isAllCaps = false
             setTextColor(Color.WHITE)
             setBackgroundColor(Color.rgb(25, 70, 55))
-            setPadding(12, 18, 12, 18)
+            setPadding(6, 16, 6, 16)
         }
         calculateButtonRef = calculateButton
-        root.addView(calculateButton, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 6 })
+        actionButtonRow.addView(calculateButton, LinearLayout.LayoutParams(0, -2, 1f).apply {
+            rightMargin = 5
+        })
 
         val saveButton = Button(this).apply {
-            text = "💾  SAVE CLIENT"
-            textSize = 15f
+            text = "💾 SAVE"
+            textSize = 14f
+            typeface = Typeface.DEFAULT_BOLD
             isAllCaps = false
             setTextColor(Color.rgb(36, 75, 56))
             setBackgroundColor(Color.rgb(226, 239, 231))
+            setPadding(6, 16, 6, 16)
             setOnClickListener {
                 val result = Intent().apply {
                     putExtra("tn_astrology_client_id", selectedClientId ?: "")
@@ -2619,7 +2629,12 @@ class MainActivity : Activity() {
                 Toast.makeText(this@MainActivity, "Press Back to return and save client details", Toast.LENGTH_SHORT).show()
             }
         }
-        root.addView(saveButton, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 16 })
+        actionButtonRow.addView(saveButton, LinearLayout.LayoutParams(0, -2, 1f).apply {
+            leftMargin = 5
+        })
+        root.addView(actionButtonRow, LinearLayout.LayoutParams(-1, -2).apply {
+            bottomMargin = 16
+        })
 
         outputLayout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
