@@ -41,6 +41,7 @@ import java.nio.charset.StandardCharsets;
 
 public class MainActivity extends Activity {
 
+    private static final int ASTROLOGY_REQUEST_CODE = 4107;
     private WebView webView;
     private FrameLayout rootLayout;
 
@@ -168,6 +169,26 @@ public class MainActivity extends Activity {
         webView.loadUrl("file:///android_asset/index.html");
     }
 
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != ASTROLOGY_REQUEST_CODE || resultCode != RESULT_OK || data == null) return;
+        String name = data.getStringExtra("tn_astrology_client_name");
+        if (name == null || name.trim().isEmpty()) return;
+        String mobile = data.getStringExtra("tn_astrology_client_mobile");
+        String place = data.getStringExtra("tn_astrology_client_place");
+        String clientId = data.getStringExtra("tn_astrology_client_id");
+        boolean isNew = data.getBooleanExtra("tn_astrology_client_new", false);
+        String payload = "{"
+                + "\"id\":" + org.json.JSONObject.quote(clientId == null || clientId.isEmpty() ? "tn_" + System.currentTimeMillis() : clientId) + ","
+                + "\"name\":" + org.json.JSONObject.quote(name) + ","
+                + "\"mobile\":" + org.json.JSONObject.quote(mobile == null ? "" : mobile) + ","
+                + "\"place\":" + org.json.JSONObject.quote(place == null ? "" : place) + "}";
+        if (webView != null) {
+            webView.evaluateJavascript("window.tnAddClientFromAstrology && window.tnAddClientFromAstrology(" + payload + "," + isNew + ")", null);
+        }
+    }
+
     // ------------------------------------
     // ASTROLOGY MODULE BRIDGE
     // ------------------------------------
@@ -180,10 +201,19 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void openAstrologyForClient(String clientId, String name, String mobile, String place) {
-            launchAstrology(clientId, name, mobile, place);
+            launchAstrology(clientId, name, mobile, place, "[]");
+        }
+
+        @JavascriptInterface
+        public void openAstrologyForClient(String clientId, String name, String mobile, String place, String clientsJson) {
+            launchAstrology(clientId, name, mobile, place, clientsJson);
         }
 
         private void launchAstrology(String clientId, String name, String mobile, String place) {
+            launchAstrology(clientId, name, mobile, place, "[]");
+        }
+
+        private void launchAstrology(String clientId, String name, String mobile, String place, String clientsJson) {
             handler.post(() -> {
                 try {
                     Intent intent = new Intent(MainActivity.this,
@@ -192,7 +222,8 @@ public class MainActivity extends Activity {
                     if (name != null) intent.putExtra("tn_master_client_name", name);
                     if (mobile != null) intent.putExtra("tn_master_client_mobile", mobile);
                     if (place != null) intent.putExtra("tn_master_client_place", place);
-                    startActivity(intent);
+                    intent.putExtra("tn_master_clients_json", clientsJson == null ? "[]" : clientsJson);
+                    startActivityForResult(intent, ASTROLOGY_REQUEST_CODE);
                 } catch (Exception e) {
                     showError(e);
                 }
