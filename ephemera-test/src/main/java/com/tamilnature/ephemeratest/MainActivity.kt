@@ -2248,6 +2248,7 @@ class MainActivity : Activity() {
     private var selectedClientId: String? = null
     private var restoreSelectedAstrologyClient: (() -> Unit)? = null
     @Volatile private var latestAstrologyReportText: String = ""
+    private var selectedClientProfilePlace: String = ""
 
     private fun astrologyHistoryStore() =
         getSharedPreferences("tn_astrology_history_v1", MODE_PRIVATE)
@@ -2433,6 +2434,7 @@ class MainActivity : Activity() {
                     masterClientId = selectedClientId
                     selectedClientDisplayName = chosen.optString("name")
                     selectedClientDisplayMobile = chosen.optString("mobile")
+                    selectedClientProfilePlace = chosen.optString("place")
                     nameInput.dismissDropDown()
                     phoneInput.dismissDropDown()
                     nameInput.setText(chosen.optString("name"), false)
@@ -2729,7 +2731,7 @@ class MainActivity : Activity() {
                     putExtra("tn_astrology_client_id", clientId)
                     putExtra("tn_astrology_client_name", nameInput.text.toString().trim())
                     putExtra("tn_astrology_client_mobile", phoneInput.text.toString().trim())
-                    putExtra("tn_astrology_client_place", placeInput.text.toString().trim())
+                    putExtra("tn_astrology_client_place", selectedClientProfilePlace)
                     putExtra("tn_astrology_client_new", selectedClientId?.startsWith("tn_astro_") == true)
                     putExtra("tn_astrology_history_json", history.toString())
                 }
@@ -2975,7 +2977,7 @@ class MainActivity : Activity() {
         val panel = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(20, 8, 20, 4) }
         val newName = EditText(this).apply { hint = "Client name *"; setSingleLine(true) }
         val newMobile = EditText(this).apply { hint = "Mobile number"; inputType = android.text.InputType.TYPE_CLASS_PHONE }
-        val newPlace = EditText(this).apply { hint = "Place / City"; setSingleLine(true) }
+        val newPlace = EditText(this).apply { hint = "Client Profile City / Place"; setSingleLine(true) }
         panel.addView(newName); panel.addView(newMobile); panel.addView(newPlace)
         android.app.AlertDialog.Builder(this)
             .setTitle("＋ New Client")
@@ -2987,14 +2989,24 @@ class MainActivity : Activity() {
                     Toast.makeText(this, "Client name is required", Toast.LENGTH_SHORT).show()
                     return@setPositiveButton
                 }
-                val result = Intent().apply {
-                    putExtra("tn_astrology_client_new", true)
-                    putExtra("tn_astrology_client_name", name)
-                    putExtra("tn_astrology_client_mobile", newMobile.text.toString().trim())
-                    putExtra("tn_astrology_client_place", newPlace.text.toString().trim())
+                val mobile = newMobile.text.toString().trim()
+                val profilePlace = newPlace.text.toString().trim()
+                val clientId = "tn_astro_" + System.currentTimeMillis()
+                val client = JSONObject().apply {
+                    put("id", clientId)
+                    put("name", name)
+                    put("mobile", mobile)
+                    put("place", profilePlace)
                 }
-                setResult(Activity.RESULT_OK, result)
-                finish()
+                astrologyClients.add(client)
+                selectedClientId = clientId
+                masterClientId = clientId
+                selectedClientProfilePlace = profilePlace
+                (nameInput.adapter as? ArrayAdapter<String>)?.add("$name  ·  $mobile")
+                (phoneInput.adapter as? ArrayAdapter<String>)?.add("$name  ·  $mobile")
+                nameInput.setText(name, false)
+                phoneInput.setText(mobile, false)
+                Toast.makeText(this, "New client added. Astrology page-ல் தொடரலாம்; Horoscope SAVE செய்யவும்.", Toast.LENGTH_LONG).show()
             }.show()
     }
 
