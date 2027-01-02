@@ -2730,6 +2730,7 @@ class MainActivity : Activity() {
                     putExtra("tn_astrology_client_mobile", phoneInput.text.toString().trim())
                     putExtra("tn_astrology_client_place", placeInput.text.toString().trim())
                     putExtra("tn_astrology_client_new", selectedClientId?.startsWith("tn_astro_") == true)
+                    putExtra("tn_astrology_history_json", history.toString())
                 }
                 setResult(Activity.RESULT_OK, result)
                 Toast.makeText(this@MainActivity, "Client + Horoscope saved. Astrology page-லேயே தொடரலாம்.", Toast.LENGTH_LONG).show()
