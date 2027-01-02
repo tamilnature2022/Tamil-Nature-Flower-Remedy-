@@ -2247,6 +2247,7 @@ class MainActivity : Activity() {
     private val astrologyClients = mutableListOf<JSONObject>()
     private var selectedClientId: String? = null
     private var restoreSelectedAstrologyClient: (() -> Unit)? = null
+    @Volatile private var latestAstrologyReportText: String = ""
 
     private fun astrologyHistoryStore() =
         getSharedPreferences("tn_astrology_history_v1", MODE_PRIVATE)
@@ -2698,8 +2699,8 @@ class MainActivity : Activity() {
                 val clientId = selectedClientId?.takeIf { it.isNotBlank() }
                     ?: "tn_astro_" + System.currentTimeMillis()
                 selectedClientId = clientId
-                val report = astrologyReportText(outputLayout)
-                if (report.isBlank()) {
+                val report = latestAstrologyReportText.trim().ifBlank { astrologyReportText(outputLayout).trim() }
+                if (report.isBlank() || calculationRunning) {
                     Toast.makeText(this@MainActivity, "முதலில் HOROSCOPE கணக்கிடுங்கள்", Toast.LENGTH_LONG).show()
                     return@setOnClickListener
                 }
@@ -2757,6 +2758,7 @@ class MainActivity : Activity() {
                     .setNegativeButton("Cancel", null)
                     .setPositiveButton("Delete") { _, _ ->
                         outputLayout.removeAllViews()
+                        latestAstrologyReportText = ""
                         Toast.makeText(this@MainActivity, "Horoscope report deleted", Toast.LENGTH_SHORT).show()
                     }
                     .show()
@@ -3429,6 +3431,7 @@ private fun appendStep114RankAgreementRobustness(
         }
         calculationRunning = true
         calculationCancelled = false
+        latestAstrologyReportText = ""
         calculateButtonRef.isEnabled = false
         outputLayout.removeAllViews()
         val progressCard = LinearLayout(this).apply {
@@ -4644,6 +4647,7 @@ private fun appendStep114RankAgreementRobustness(
         }
 
         val reportText = result.toString()
+        latestAstrologyReportText = if (reportText.contains("CALCULATION COMPLETE")) reportText else ""
 
         runOnUiThread {
             outputLayout.removeAllViews()
