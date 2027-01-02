@@ -176,6 +176,7 @@ public class MainActivity extends Activity {
         String name = data.getStringExtra("tn_astrology_client_name");
         if (name == null || name.trim().isEmpty()) return;
         String mobile = data.getStringExtra("tn_astrology_client_mobile");
+        String place = data.getStringExtra("tn_astrology_client_place");
         String clientId = data.getStringExtra("tn_astrology_client_id");
         boolean isNew = data.getBooleanExtra("tn_astrology_client_new", false);
         String historyJson = data.getStringExtra("tn_astrology_history_json");
@@ -184,6 +185,7 @@ public class MainActivity extends Activity {
                 + "\"id\":" + org.json.JSONObject.quote(clientId == null || clientId.isEmpty() ? "tn_" + System.currentTimeMillis() : clientId) + ","
                 + "\"name\":" + org.json.JSONObject.quote(name) + ","
                 + "\"mobile\":" + org.json.JSONObject.quote(mobile == null ? "" : mobile) + ","
+                + "\"place\":" + org.json.JSONObject.quote(place == null ? "" : place) + ","
                 + "\"astrologyHistory\":" + historyJson + "}";
         if (webView != null) {
             webView.evaluateJavascript("window.tnAddClientFromAstrology && window.tnAddClientFromAstrology(" + payload + "," + isNew + ")", null);
