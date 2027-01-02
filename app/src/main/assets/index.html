@@ -1448,20 +1448,42 @@ function writeClients(rows) {
   try { localStorage.setItem(tnScopedStorageKey(CLIENT_STORE_KEY), JSON.stringify(rows)); tnQueueCloudSync(); return true; }
   catch (e) { alert('Could not save client: ' + e.message); return false; }
 }
+const ASTROLOGY_HISTORY_STORE_KEY = 'tns_astrology_history_v1';
+function readAstrologyHistory() {
+  try {
+    const rows = JSON.parse(localStorage.getItem(tnScopedStorageKey(ASTROLOGY_HISTORY_STORE_KEY)) || '[]');
+    return Array.isArray(rows) ? rows : [];
+  } catch (_) { return []; }
+}
+function writeAstrologyHistory(rows) {
+  try {
+    localStorage.setItem(tnScopedStorageKey(ASTROLOGY_HISTORY_STORE_KEY), JSON.stringify(rows));
+    tnQueueCloudSync();
+    return true;
+  } catch (e) {
+    console.warn('Astrology history local save failed:', e);
+    return false;
+  }
+}
 window.tnAddClientFromAstrology = function(client, isNew) {
   if (!client || !client.name) return false;
   const rows = readClients();
   const index = rows.findIndex(row => String(row.id) === String(client.id));
+  const cleanClient = Object.assign({}, client);
+  delete cleanClient.astrologyHistory;
   if (index >= 0) {
-    rows[index] = Object.assign({}, rows[index], client);
+    rows[index] = Object.assign({}, rows[index], cleanClient);
   } else {
-    rows.push(Object.assign({age:'', gender:'', notes:''}, client));
+    rows.push(Object.assign({age:'', gender:'', notes:''}, cleanClient));
   }
-  if (writeClients(rows)) {
-    loadClientProfiles();
-    return true;
-  }
-  return false;
+  const existingHistory = readAstrologyHistory();
+  const incomingHistory = Array.isArray(client.astrologyHistory) ? client.astrologyHistory : [];
+  const mergedHistory = tnMergeRows(existingHistory, incomingHistory,
+    row => row.id || ((row.client_id || '') + '_' + (row.saved_at || '')));
+  if (!writeClients(rows)) return false;
+  if (!writeAstrologyHistory(mergedHistory)) return false;
+  loadClientProfiles();
+  return true;
 };
 window.addEventListener('storage', event => {
   if (event.key === CLIENT_STORE_KEY) loadClientProfiles();
@@ -3588,6 +3610,7 @@ function tnBuildCloudPayload() {
     records:localRead(),
     clients:readClients(),
     tasks:tnReadTasks(),
+    astrologyHistory:readAstrologyHistory(),
     updated_at:new Date().toISOString(),
     schema_version:1
   };
@@ -3695,13 +3718,16 @@ async function tnLoadCloudData() {
     console.warn('Cloud restore failed:',error.message);return;
   }
   const payload=data&&data.payload?data.payload:{};
-  const localRecords=localRead(),localClients=readClients(),localTasks=tnReadTasks();
+  const localRecords=localRead(),localClients=readClients(),localTasks=tnReadTasks(),localAstrologyHistory=readAstrologyHistory();
   const mergedRecords=tnMergeRows(payload.records,localRecords,r=>r.assessmentVisitId||((r.participantId||'')+'_'+(r.date||'')));
   const mergedClients=tnMergeRows(payload.clients,localClients,r=>r.id||r.clientId||r.phone||r.name);
   const mergedTasks=tnMergeRows(payload.tasks,localTasks,r=>r.id||r.taskId||r.name);
+  const mergedAstrologyHistory=tnMergeRows(payload.astrologyHistory,localAstrologyHistory,
+    r=>r.id||((r.client_id||'')+'_'+(r.saved_at||'')));
   localStorage.setItem(tnScopedStorageKey('tns_bach_records_v4'),JSON.stringify(mergedRecords));
   localStorage.setItem(tnScopedStorageKey(CLIENT_STORE_KEY),JSON.stringify(mergedClients));
   localStorage.setItem(tnScopedStorageKey(TN_TASK_KEY),JSON.stringify(mergedTasks));
+  localStorage.setItem(tnScopedStorageKey(ASTROLOGY_HISTORY_STORE_KEY),JSON.stringify(mergedAstrologyHistory));
   tnCloudReady=true;
   await tnSaveCloudData();
   const label=document.getElementById('tnAccountLabel');
